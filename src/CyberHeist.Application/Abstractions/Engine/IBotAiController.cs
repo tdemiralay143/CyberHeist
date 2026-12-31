@@ -17,5 +17,6 @@ public interface IBotAiController
         IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
         DifficultyConfig config,
         bool shouldMoveThisTick,
-        bool isLaserActive = false);
+        bool isLaserActive = false,
+        bool isSpawnProtectionActive = false);
 }

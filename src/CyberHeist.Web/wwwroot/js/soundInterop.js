@@ -18,10 +18,12 @@ window.cyberHeistSound = (function () {
 
     let globalListenersInstalled = false;
     let musicPlaying = false;
+    let autoAmbientSuppressed = false;
     let musicTimerId = null;
     let musicStep = 0;
     let activePadNodes = [];
     let lastStepSoundAt = 0;
+    let softNoiseBuffer = null;
 
     function getLevelTier(level) {
         const lvl = Number(level) || 0;
@@ -164,6 +166,17 @@ window.cyberHeistSound = (function () {
                 const env = Math.exp(-i / (sampleRate * 0.006));
                 data[i] = (Math.random() * 2 - 1) * env;
             }
+
+            // Sinematik sistem kapanma / yankılı statik sönümlenme için çift-filtrelenmiş yumuşak tampon (1.8 sn)
+            const softLen = Math.floor(sampleRate * 1.8);
+            softNoiseBuffer = audioCtx.createBuffer(1, softLen, sampleRate);
+            const softData = softNoiseBuffer.getChannelData(0);
+            let lp = 0;
+            for (let i = 0; i < softLen; i++) {
+                const w = Math.random() * 2 - 1;
+                lp = lp * 0.88 + w * 0.12;
+                softData[i] = lp;
+            }
         }
 
         if (audioCtx.state === 'suspended') {
@@ -187,10 +200,10 @@ window.cyberHeistSound = (function () {
         const safeType = opts.type === 'triangle' ? 'triangle' : 'sine';
         osc.type = safeType;
 
-        const startF = Math.max(36, opts.startFreq || 220);
+        const startF = Math.max(20, opts.startFreq || 220);
         osc.frequency.setValueAtTime(startF, now);
         if (opts.endFreq && opts.endFreq !== startF) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(36, opts.endFreq), now + dur);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.endFreq), now + dur);
         }
         if (opts.detune) {
             osc.detune.setValueAtTime(opts.detune, now);
@@ -679,11 +692,78 @@ window.cyberHeistSound = (function () {
         syncNavAudioUi();
     }
 
+    function stopMusicImmediate(suppressAuto) {
+        if (suppressAuto) {
+            autoAmbientSuppressed = true;
+        }
+
+        if (musicTimerId !== null) {
+            window.clearInterval(musicTimerId);
+            musicTimerId = null;
+        }
+
+        musicPlaying = false;
+
+        if (audioCtx && musicGain) {
+            try {
+                const now = audioCtx.currentTime;
+                musicGain.gain.cancelScheduledValues(now);
+                musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), now);
+                musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.03);
+            } catch (_) {
+                // Yoksay
+            }
+        }
+
+        stopActivePads();
+        syncNavAudioUi();
+    }
+
+    function playFilteredStaticDecay(ctx, opts) {
+        if (!softNoiseBuffer) {
+            return;
+        }
+
+        const now = ctx.currentTime + (opts.offset || 0);
+        const dur = Math.max(0.15, opts.duration || 1.4);
+        const src = ctx.createBufferSource();
+        src.buffer = softNoiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(opts.startFreq || 950, now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(120, opts.endFreq || 180), now + dur);
+        filter.Q.setValueAtTime(opts.q || 1.2, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(opts.volume || 0.14, now + Math.min(0.08, dur * 0.2));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+
+        if (opts.reverb && reverbSend) {
+            const wet = ctx.createGain();
+            wet.gain.setValueAtTime(opts.reverb, now);
+            gain.connect(wet);
+            wet.connect(reverbSend);
+        }
+
+        src.start(now);
+        src.stop(now + dur + 0.05);
+    }
+
     function playSoundInternal(cue) {
         try {
             const ctx = ensureAudioGraph();
             if (!ctx || !cue) {
                 return;
+            }
+
+            if (cue === 'win' || cue === 'lose') {
+                stopMusicImmediate(true);
             }
 
             switch (cue) {
@@ -1026,84 +1106,143 @@ window.cyberHeistSound = (function () {
                 }
 
                 case 'win': {
-                    // Zafer (~2.6 sn): Yükselen atmosferik zafer arpeji (D4 -> F4 -> A4 -> C#5 -> D5) + sıcak yankılı pad kapanışı
-                    const winArp = [293.66, 349.23, 440.00, 554.37, 587.33];
-                    for (let i = 0; i < winArp.length; i++) {
-                        playGlassBellNote(ctx, winArp[i], {
-                            offset: i * 0.19,
-                            duration: 1.45,
-                            volume: 0.14,
-                            reverb: 0.90
-                        });
-                    }
-                    // Sıcak yankılı pad kapanışı (~2.6 sn)
-                    const warmPad = [146.83, 220.00, 349.23, 440.00, 587.33];
-                    for (let i = 0; i < warmPad.length; i++) {
+                    // Epik Sinematik Zafer (~3.0 sn):
+                    // 1) Güçlü bas temeli (D2 -> F2 -> C2 -> D2)
+                    const winBass = [
+                        { freq: 73.42, offset: 0.00, dur: 0.62, vol: 0.34 },
+                        { freq: 87.31, offset: 0.56, dur: 0.62, vol: 0.34 },
+                        { freq: 65.41, offset: 1.12, dur: 0.62, vol: 0.36 },
+                        { freq: 73.42, offset: 1.68, dur: 1.38, vol: 0.42 }
+                    ];
+                    for (let i = 0; i < winBass.length; i++) {
+                        const b = winBass[i];
                         playCleanTone(ctx, {
-                            type: i % 2 === 0 ? 'sine' : 'triangle',
-                            startFreq: warmPad[i],
-                            detune: i % 2 === 0 ? -4 : 4,
-                            offset: 0.45,
-                            duration: 2.15,
-                            volume: 0.072,
-                            filterStart: 1400,
-                            filterEnd: 460,
-                            attack: 0.45,
-                            reverb: 0.88
+                            type: 'sine',
+                            startFreq: b.freq,
+                            offset: b.offset,
+                            duration: b.dur,
+                            volume: b.vol,
+                            filterStart: 280,
+                            filterEnd: 130,
+                            attack: 0.03,
+                            reverb: 0.48
                         });
                     }
-                    // Temiz sıcak alt sine temel
-                    playCleanTone(ctx, {
-                        type: 'sine',
-                        startFreq: 73.42,
-                        offset: 0.1,
-                        duration: 2.45,
-                        volume: 0.20,
-                        filterStart: 220,
-                        filterEnd: 120,
-                        attack: 0.25,
-                        reverb: 0.55
-                    });
+
+                    // 2) 4 kademeli yükselen sinematik karanlık zafer akor dizisi (Dm -> F -> C -> Dmaj9)
+                    const winChords = [
+                        { offset: 0.00, dur: 0.72, vol: 0.14, notes: [293.66, 349.23, 440.00] },                       // Dm
+                        { offset: 0.56, dur: 0.72, vol: 0.15, notes: [349.23, 440.00, 523.25] },                       // F
+                        { offset: 1.12, dur: 0.74, vol: 0.16, notes: [261.63, 329.63, 392.00, 523.25] },               // C
+                        { offset: 1.68, dur: 1.42, vol: 0.18, notes: [293.66, 369.99, 440.00, 554.37, 659.25] }        // Dmaj9
+                    ];
+                    for (let c = 0; c < winChords.length; c++) {
+                        const ch = winChords[c];
+                        for (let n = 0; n < ch.notes.length; n++) {
+                            playCleanTone(ctx, {
+                                type: n % 2 === 0 ? 'triangle' : 'sine',
+                                startFreq: ch.notes[n],
+                                detune: n % 2 === 0 ? -4 : 4,
+                                offset: ch.offset + n * 0.025,
+                                duration: ch.dur,
+                                volume: ch.vol,
+                                filterStart: 2400,
+                                filterEnd: 780,
+                                attack: 0.035,
+                                reverb: 0.85
+                            });
+                        }
+                    }
+
+                    // 3) Yükselen kristal melodi vurgusu + parlak yankılı final parıltısı
+                    const winMelody = [
+                        { freq: 587.33, offset: 0.04, dur: 0.55, vol: 0.18 },
+                        { freq: 698.46, offset: 0.60, dur: 0.55, vol: 0.19 },
+                        { freq: 783.99, offset: 1.16, dur: 0.58, vol: 0.20 },
+                        { freq: 880.00, offset: 1.70, dur: 1.25, vol: 0.22 },
+                        { freq: 1174.66, offset: 1.84, dur: 1.20, vol: 0.18 },
+                        { freq: 1479.98, offset: 1.98, dur: 1.15, vol: 0.14 }
+                    ];
+                    for (let i = 0; i < winMelody.length; i++) {
+                        const m = winMelody[i];
+                        playGlassBellNote(ctx, m.freq, {
+                            offset: m.offset,
+                            duration: m.dur,
+                            volume: m.vol,
+                            reverb: 0.94
+                        });
+                    }
                     break;
                 }
 
                 case 'lose': {
-                    // Ölüm/Yakalanma (~2.4 sn): Yankılı düşen minör piyano/çan notaları (Eb4 -> D4 -> Bb3 -> A3)
-                    // + temiz saf sine bas sönümlenmesi (110Hz -> 55Hz, sıfır cızırtı!)
-                    const loseNotes = [311.13, 293.66, 233.08, 220.00]; // Eb4, D4, Bb3, A3
+                    // Sinematik Ölüm / Bağlantı Kesildi (~2.8 sn, belirgin & dramatik):
+                    // 1) Derin ağır sub-bass çöküşü (120Hz -> 24Hz)
+                    playCleanTone(ctx, {
+                        type: 'sine',
+                        startFreq: 120.0,
+                        endFreq: 24.0,
+                        offset: 0.0,
+                        duration: 2.75,
+                        volume: 0.44,
+                        filterStart: 320,
+                        filterEnd: 85,
+                        attack: 0.02,
+                        reverb: 0.58
+                    });
+
+                    // 2) Sistem kapanma uğultusu (power-down düşüşü)
+                    playCleanTone(ctx, {
+                        type: 'triangle',
+                        startFreq: 260.0,
+                        endFreq: 48.0,
+                        offset: 0.04,
+                        duration: 2.35,
+                        volume: 0.22,
+                        filterStart: 1250,
+                        filterEnd: 150,
+                        attack: 0.03,
+                        reverb: 0.72
+                    });
+
+                    // 3) Karanlık minör-ikili gerilim akoru (D3 + Eb3 + A3 + Bb3)
+                    const tensionChord = [146.83, 155.56, 220.00, 233.08];
+                    for (let i = 0; i < tensionChord.length; i++) {
+                        playCleanTone(ctx, {
+                            type: i % 2 === 0 ? 'triangle' : 'sine',
+                            startFreq: tensionChord[i],
+                            endFreq: tensionChord[i] * 0.92,
+                            detune: i % 2 === 0 ? -6 : 6,
+                            offset: 0.06 + i * 0.03,
+                            duration: 2.35,
+                            volume: 0.145,
+                            filterStart: 1350,
+                            filterEnd: 260,
+                            attack: 0.06,
+                            reverb: 0.88
+                        });
+                    }
+
+                    // 4) Düşen sinematik çan/piyano vuruşları (Eb4 -> D4 -> Bb3 -> A3)
+                    const loseNotes = [311.13, 293.66, 233.08, 220.00];
                     for (let i = 0; i < loseNotes.length; i++) {
                         playGlassBellNote(ctx, loseNotes[i], {
-                            offset: i * 0.34,
-                            duration: 1.35,
-                            volume: 0.15 - i * 0.012,
+                            offset: i * 0.36,
+                            duration: 1.55,
+                            volume: 0.24 - i * 0.018,
                             reverb: 0.92
                         });
                     }
-                    // Temiz saf sine bas sönümlenmesi (110Hz -> 55Hz)
-                    playCleanTone(ctx, {
-                        type: 'sine',
-                        startFreq: 110.00,
-                        endFreq: 55.00,
-                        offset: 0.02,
-                        duration: 2.35,
-                        volume: 0.24,
-                        filterStart: 260,
-                        filterEnd: 95,
-                        attack: 0.04,
-                        reverb: 0.65
-                    });
-                    // Karanlık sönen minör pad fısıltısı
-                    playCleanTone(ctx, {
-                        type: 'triangle',
-                        startFreq: 146.83,
-                        endFreq: 110.00,
-                        offset: 0.25,
-                        duration: 2.05,
-                        volume: 0.065,
-                        filterStart: 580,
-                        filterEnd: 180,
-                        attack: 0.25,
-                        reverb: 0.85
+
+                    // 5) Yankılı sistem kapanma statik sönümlenmesi
+                    playFilteredStaticDecay(ctx, {
+                        offset: 0.18,
+                        duration: 1.75,
+                        startFreq: 1150,
+                        endFreq: 170,
+                        q: 1.1,
+                        volume: 0.16,
+                        reverb: 0.86
                     });
                     break;
                 }
@@ -1163,7 +1302,7 @@ window.cyberHeistSound = (function () {
     }
 
     function tryAutoStartAmbient() {
-        if (musicEnabled && !musicPlaying) {
+        if (musicEnabled && !musicPlaying && !autoAmbientSuppressed) {
             startMusicInternal(1.4);
         }
     }
@@ -1194,9 +1333,10 @@ window.cyberHeistSound = (function () {
                     musicEnabled = !musicEnabled;
                     persistPrefs();
                     if (musicEnabled) {
+                        autoAmbientSuppressed = false;
                         startMusicInternal(0.9);
                     } else {
-                        stopMusicInternal();
+                        stopMusicImmediate(false);
                     }
                     if (uiSoundsEnabled) {
                         playSoundInternal('ui_click');
@@ -1269,6 +1409,7 @@ window.cyberHeistSound = (function () {
             const prevTier = getLevelTier(currentLevel);
             const nextTier = getLevelTier(nextLevel);
             currentLevel = nextLevel;
+            autoAmbientSuppressed = false;
 
             try {
                 if (musicEnabled) {
@@ -1286,6 +1427,7 @@ window.cyberHeistSound = (function () {
         },
 
         startMusic: function () {
+            autoAmbientSuppressed = false;
             try {
                 if (musicEnabled) {
                     startMusicInternal(0.95);
@@ -1303,14 +1445,23 @@ window.cyberHeistSound = (function () {
             }
         },
 
+        stopMusicImmediate: function (suppressAuto) {
+            try {
+                stopMusicImmediate(Boolean(suppressAuto));
+            } catch (_) {
+                // Sessizce geç
+            }
+        },
+
         setMusicEnabled: function (enabled) {
             musicEnabled = Boolean(enabled);
             persistPrefs();
             try {
                 if (musicEnabled) {
+                    autoAmbientSuppressed = false;
                     startMusicInternal(0.9);
                 } else {
-                    stopMusicInternal();
+                    stopMusicImmediate(false);
                 }
             } catch (_) {
                 // Sessizce geç

@@ -2159,3 +2159,343 @@ html, body {
         padding: 0.55rem 1.1rem;
     }
 }
+
+
+/* =========================================================
+   CyberHeist v4.0 — Tam Ortalanmış Sahne, Kompakt Üst Şeritler,
+   Harita İçi Overlay Sonuç Kartı & 50 Seviyeli Sektör Seçici
+   ========================================================= */
+
+.ch-game-stage {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+.ch-tac-time {
+    color: #c8dcff;
+}
+
+.ch-bot-dots-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.5rem;
+    border-radius: 0.45rem;
+    background: rgba(5, 11, 24, 0.88);
+    border: 1px solid rgba(31, 51, 88, 0.9);
+}
+
+.ch-bot-dot-item {
+    font-size: 0.82rem;
+    line-height: 1;
+    cursor: default;
+}
+
+/* Üst Şerit 2: Kompakt Aksiyon Butonları */
+.ch-action-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.65rem;
+    background: rgba(9, 17, 34, 0.84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    border-radius: 0.7rem;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+}
+
+.ch-compact-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.65rem;
+    min-height: 32px;
+    border-radius: 0.45rem;
+    background: rgba(11, 21, 42, 0.9);
+    border: 1px solid rgba(45, 72, 120, 0.85);
+    color: var(--ch-text-main);
+    font-family: var(--ch-font-ui);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
+}
+
+.ch-compact-btn:hover:not(:disabled) {
+    border-color: var(--ch-neon-cyan);
+    background: rgba(0, 240, 255, 0.14);
+    color: #ffffff;
+}
+
+.ch-compact-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.ch-compact-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.ch-compact-btn-emp-ready {
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.24), rgba(255, 209, 102, 0.2));
+    border-color: var(--ch-neon-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.38);
+}
+
+.ch-compact-btn-muted {
+    color: var(--ch-text-muted);
+}
+
+.ch-compact-btn-active-cyan {
+    background: rgba(0, 240, 255, 0.2);
+    border-color: var(--ch-neon-cyan);
+    color: #e6fdff;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+}
+
+.ch-compact-btn-active-amber {
+    background: rgba(255, 190, 11, 0.2);
+    border-color: var(--ch-neon-amber);
+    color: #fff3cc;
+    box-shadow: 0 0 10px rgba(255, 190, 11, 0.3);
+}
+
+.ch-compact-btn-active-purple {
+    background: rgba(181, 101, 255, 0.2);
+    border-color: var(--ch-neon-purple);
+    color: #f3e4ff;
+    box-shadow: 0 0 10px rgba(181, 101, 255, 0.3);
+}
+
+.ch-compact-btn-active-green {
+    background: rgba(0, 255, 136, 0.2);
+    border-color: var(--ch-neon-green);
+    color: #d8ffec;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+}
+
+/* Harita İçi Ortalanmış Bulanık Cam Overlay (Ölüm / Kazanma Görev Raporu) */
+.ch-board-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem;
+    background: radial-gradient(circle at center, rgba(4, 10, 24, 0.8) 0%, rgba(3, 7, 16, 0.72) 100%);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    border-radius: inherit;
+    overflow-y: auto;
+}
+
+.ch-mission-overlay-card {
+    width: min(560px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    margin: auto;
+    padding: 1rem 1.15rem;
+}
+
+/* Tek Satırlık Sade Son Sistem Olayı Ticker'ı */
+.ch-event-ticker {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.75rem;
+    border-radius: 0.55rem;
+    background: rgba(6, 13, 28, 0.86);
+    border: 1px solid rgba(31, 51, 88, 0.85);
+    border-left: 3px solid var(--ch-neon-cyan);
+    font-size: 0.76rem;
+    color: #c2e8ff;
+    overflow: hidden;
+}
+
+.ch-event-ticker-prefix {
+    color: var(--ch-neon-cyan);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.ch-event-ticker-ts {
+    color: var(--ch-text-muted);
+    font-size: 0.7rem;
+    flex-shrink: 0;
+}
+
+.ch-event-ticker-msg {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ch-event-ticker-success {
+    border-left-color: var(--ch-neon-green);
+    color: #a9ffd3;
+}
+
+.ch-event-ticker-warning {
+    border-left-color: var(--ch-neon-amber);
+    color: #ffe399;
+}
+
+.ch-event-ticker-danger {
+    border-left-color: var(--ch-neon-red);
+    color: #ffa6ba;
+}
+
+/* 50 Seviyeli Sektör Seçici (GameSetupPanel) */
+.ch-sector-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.ch-sector-tab {
+    padding: 0.42rem 0.35rem;
+    border-radius: 0.45rem;
+    background: rgba(8, 16, 32, 0.88);
+    border: 1px solid rgba(31, 51, 88, 0.9);
+    color: var(--ch-text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ch-sector-tab:hover {
+    border-color: rgba(0, 240, 255, 0.55);
+    color: #ffffff;
+}
+
+.ch-sector-tab-active {
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.24) 0%, rgba(181, 101, 255, 0.18) 100%);
+    border-color: var(--ch-neon-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.28);
+}
+
+.ch-level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.ch-level-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 54px;
+    padding: 0.4rem 0.25rem;
+    border-radius: 0.5rem;
+    background: linear-gradient(160deg, rgba(13, 24, 46, 0.9) 0%, rgba(7, 13, 27, 0.95) 100%);
+    border: 1px solid rgba(31, 51, 88, 0.95);
+    color: var(--ch-text-main);
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.ch-level-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(0, 240, 255, 0.65);
+    box-shadow: 0 6px 16px rgba(0, 240, 255, 0.16);
+}
+
+.ch-level-btn-selected {
+    background: linear-gradient(160deg, rgba(8, 42, 66, 0.95) 0%, rgba(12, 22, 48, 0.96) 100%);
+    border-color: var(--ch-neon-cyan);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.34), inset 0 0 12px rgba(0, 240, 255, 0.16);
+}
+
+.ch-level-btn-num {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1;
+}
+
+.ch-level-btn-selected .ch-level-btn-num {
+    color: var(--ch-neon-cyan);
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+}
+
+.ch-level-btn-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.ch-level-summary {
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.6rem;
+    background: rgba(6, 14, 30, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    box-shadow: inset 0 0 16px rgba(0, 240, 255, 0.06);
+}
+
+.ch-level-summary-kicker {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: var(--ch-neon-cyan);
+}
+
+.ch-level-summary-name {
+    font-family: var(--ch-font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 0.12rem;
+}
+
+@media (max-width: 576px) {
+    .ch-action-strip {
+        padding: 0.38rem 0.45rem;
+        gap: 0.32rem;
+    }
+
+    .ch-compact-btn {
+        padding: 0.28rem 0.48rem;
+        font-size: 0.73rem;
+        min-height: 30px;
+    }
+
+    .ch-board-overlay {
+        padding: 0.45rem;
+    }
+
+    .ch-mission-overlay-card {
+        padding: 0.75rem;
+    }
+
+    .ch-sector-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ch-level-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.32rem;
+    }
+
+    .ch-level-btn {
+        min-height: 46px;
+        padding: 0.3rem 0.15rem;
+    }
+
+    .ch-level-btn-num {
+        font-size: 0.84rem;
+    }
+}

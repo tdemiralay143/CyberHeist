@@ -1,12 +1,13 @@
+@using CyberHeist.Application.Engine
 @using CyberHeist.Application.Engine.Models
 
 <div class="ch-card ch-chamfer-card overflow-hidden">
-    <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
+    <div class="ch-card-header p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div class="d-flex align-items-center gap-2">
             <span class="ch-header-bar-accent" aria-hidden="true"></span>
             <span class="ch-neon-title">GÖREV YAPILANDIRMASI</span>
         </div>
-        <span class="badge ch-tac-level-badge font-monospace">BÖLÜM 1 // BAŞLANGIÇ</span>
+        <span class="badge ch-tac-level-badge font-monospace">BÖLÜM @_selectedLevel / @DataCenterMapGenerator.MaxLevel</span>
     </div>
     <div class="p-3 p-md-4">
         <div class="row g-3">
@@ -26,9 +27,9 @@
             <div class="col-md-6">
                 <label class="form-label fw-semibold" for="setup-difficulty">Veri Merkezi / Güvenlik Zorluğu</label>
                 <select id="setup-difficulty" class="form-select" @bind="_selectedDifficulty">
-                    <option value="@DifficultyLevel.Easy">Kolay (2 Bot • 5 sn VPN • %30 Öğrenme)</option>
-                    <option value="@DifficultyLevel.Medium">Orta (3 Bot • 4 sn VPN • %50 Öğrenme)</option>
-                    <option value="@DifficultyLevel.Hard">Zor (4 Bot • 3 sn VPN • %70 Öğrenme)</option>
+                    <option value="@DifficultyLevel.Easy">Kolay (2 Bot • 5 sn VPN • %30 Öğrenme • 50 Bölüm)</option>
+                    <option value="@DifficultyLevel.Medium">Orta (3 Bot • 4 sn VPN • %50 Öğrenme • 50 Bölüm)</option>
+                    <option value="@DifficultyLevel.Hard">Zor (4 Bot • 3 sn VPN • %70 Öğrenme • 50 Bölüm)</option>
                 </select>
             </div>
 
@@ -47,47 +48,91 @@
 
         <div class="mt-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <span class="form-label fw-semibold mb-0">6 Bölümlük Sızma Kampanyası</span>
-                <span class="small font-monospace text-info">Kazandıkça Otomatik İlerler</span>
+                <span class="form-label fw-semibold mb-0">50 Seviyeli Sızma Kampanyası — Sektör Seçici</span>
+                <span class="small font-monospace text-info">🌀 Portal &nbsp;•&nbsp; 🔴 Lazer &nbsp;•&nbsp; ⚡ Overclock</span>
             </div>
 
-            <div class="ch-campaign-strip" role="list" aria-label="6 bölümlük kampanya yolculuğu">
-                @for (int i = 0; i < CampaignStages.Length; i++)
+            <div class="ch-sector-tabs mb-2" role="tablist" aria-label="Bölüm aralığı sekmeleri">
+                @for (int tab = 0; tab < SectorTabs.Length; tab++)
                 {
-                    var stage = CampaignStages[i];
-                    bool isFirst = i == 0;
-                    <div class="ch-campaign-step @(isFirst ? "ch-campaign-step-start" : string.Empty)" role="listitem">
-                        <div class="ch-campaign-step-top">
-                            <span class="ch-campaign-num font-monospace">0@(stage.Level)</span>
-                            @if (isFirst)
-                            {
-                                <span class="ch-campaign-start-pill font-monospace">BAŞLANGIÇ</span>
-                            }
-                            else
-                            {
-                                <span class="ch-campaign-lock-pill font-monospace">BÖLÜM @(stage.Level)</span>
-                            }
-                        </div>
-                        <div class="ch-campaign-title">@stage.Title</div>
-                        <div class="ch-campaign-tags">
-                            @foreach (var tag in GetMapFeatures(stage.MapKey))
-                            {
-                                <span class="ch-map-tag @tag.CssClass">@tag.Label</span>
-                            }
-                        </div>
-                    </div>
+                    int tabIndex = tab;
+                    var range = SectorTabs[tabIndex];
+                    bool isActiveTab = _activeSectorTab == tabIndex;
+                    <button type="button"
+                            role="tab"
+                            aria-selected="@isActiveTab"
+                            class="ch-sector-tab font-monospace @(isActiveTab ? "ch-sector-tab-active" : string.Empty)"
+                            @onclick="() => SelectSectorTab(tabIndex)">
+                        @range.Label
+                    </button>
+                }
+            </div>
 
-                    @if (i < CampaignStages.Length - 1)
-                    {
-                        <span class="ch-campaign-arrow" aria-hidden="true">➔</span>
-                    }
+            @{
+                var activeRange = SectorTabs[_activeSectorTab];
+                var selectedMapInfo = FindMapInfo(_selectedLevel);
+                var selectedTags = GetLevelFeatures(_selectedLevel);
+            }
+
+            <div class="ch-level-grid" role="radiogroup" aria-label="Sektör @activeRange.Label bölümleri">
+                @for (int lvl = activeRange.Start; lvl <= activeRange.End; lvl++)
+                {
+                    int currentLevel = lvl;
+                    bool isSelected = _selectedLevel == currentLevel;
+                    bool hasPortal = HasPortals(currentLevel);
+                    bool hasLaser = HasLasers(currentLevel);
+                    string levelTitle = DataCenterMapGenerator.GetLevelMapName(currentLevel);
+
+                    <button type="button"
+                            role="radio"
+                            aria-checked="@isSelected"
+                            title="@levelTitle"
+                            class="ch-level-btn font-monospace @(isSelected ? "ch-level-btn-selected" : string.Empty)"
+                            @onclick="() => SelectLevel(currentLevel)">
+                        <span class="ch-level-btn-num">@currentLevel.ToString("00")</span>
+                        <span class="ch-level-btn-icons" aria-hidden="true">
+                            @if (hasPortal)
+                            {
+                                <span>🌀</span>
+                            }
+                            @if (hasLaser)
+                            {
+                                <span>🔴</span>
+                            }
+                            @if (!hasPortal && !hasLaser)
+                            {
+                                <span class="opacity-50">⚡</span>
+                            }
+                        </span>
+                    </button>
+                }
+            </div>
+
+            <div class="ch-level-summary mt-3" aria-live="polite">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="ch-level-summary-kicker font-monospace">
+                            SEÇİLİ HEDEF // BÖLÜM @_selectedLevel / @DataCenterMapGenerator.MaxLevel (@DataCenterMapGenerator.GetLevelMapKey(_selectedLevel))
+                        </div>
+                        <div class="ch-level-summary-name">@DataCenterMapGenerator.GetLevelMapName(_selectedLevel)</div>
+                    </div>
+                    <div class="ch-map-tags mt-0">
+                        @foreach (var tag in selectedTags)
+                        {
+                            <span class="ch-map-tag @tag.CssClass">@tag.Label</span>
+                        }
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(selectedMapInfo?.Description))
+                {
+                    <div class="small text-secondary mt-1">@selectedMapInfo.Description</div>
                 }
             </div>
         </div>
 
         <div class="mt-4 d-flex flex-wrap gap-2">
             <button type="button" class="btn ch-btn-neon-cyan fw-bold px-4 py-2" @onclick="StartAsync">
-                ▶ Bölüm 1 Sızmasını Başlat
+                ▶ Bölüm @_selectedLevel Sızmasını Başlat
             </button>
             @if (ShowCancelButton)
             {
@@ -115,41 +160,91 @@
     private GameMode _selectedMode = GameMode.SinglePlayer;
     private DifficultyLevel _selectedDifficulty = DifficultyLevel.Medium;
     private DifficultyLevel _selectedRivalDifficulty = DifficultyLevel.Medium;
+    private int _selectedLevel = 1;
+    private int _activeSectorTab;
 
     private readonly record struct MapFeatureTag(string Label, string CssClass);
-    private readonly record struct CampaignStage(int Level, string MapKey, string Title);
+    private readonly record struct SectorTab(string Label, int Start, int End);
 
-    private static readonly CampaignStage[] CampaignStages =
+    private static readonly SectorTab[] SectorTabs =
     [
-        new(1, "dc-alpha", "Sunucu Çekirdeği"),
-        new(2, "dc-beta", "Çift Labirent"),
-        new(3, "dc-omega", "Güvenlik Kasası"),
-        new(4, "dc-nexus", "Fiber Kavşak"),
-        new(5, "dc-vault", "Kuantum Kasa"),
-        new(6, "dc-citadel", "Ana Kale")
+        new("1–10", 1, 10),
+        new("11–20", 11, 20),
+        new("21–30", 21, 30),
+        new("31–40", 31, 40),
+        new("41–50", 41, 50)
     ];
+
+    private void SelectSectorTab(int tabIndex)
+    {
+        _activeSectorTab = Math.Clamp(tabIndex, 0, SectorTabs.Length - 1);
+    }
+
+    private void SelectLevel(int level)
+    {
+        _selectedLevel = Math.Clamp(level, 1, DataCenterMapGenerator.MaxLevel);
+        _activeSectorTab = (_selectedLevel - 1) / 10;
+    }
+
+    private MapTemplateInfo? FindMapInfo(int level)
+    {
+        string key = DataCenterMapGenerator.GetLevelMapKey(level);
+        for (int i = 0; i < AvailableMaps.Count; i++)
+        {
+            if (string.Equals(AvailableMaps[i].MapKey, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return AvailableMaps[i];
+            }
+        }
+
+        return null;
+    }
 
     private Task StartAsync()
     {
-        string firstMapKey = AvailableMaps.Count > 0 ? AvailableMaps[0].MapKey : "dc-alpha";
+        int clampedLevel = Math.Clamp(_selectedLevel, 1, DataCenterMapGenerator.MaxLevel);
+        string selectedMapKey = DataCenterMapGenerator.GetLevelMapKey(clampedLevel);
+
         var request = new NewGameRequestDto(
             Mode: _selectedMode,
             Difficulty: _selectedDifficulty,
             RivalDifficulty: _selectedMode == GameMode.VsAi ? _selectedRivalDifficulty : null,
-            LevelNumber: 1,
-            MapKey: firstMapKey);
+            LevelNumber: clampedLevel,
+            MapKey: selectedMapKey);
 
         return OnStartGame.InvokeAsync(request);
     }
 
-    private static IReadOnlyList<MapFeatureTag> GetMapFeatures(string mapKey) => mapKey.ToLowerInvariant() switch
+    private static bool HasPortals(int level) => level switch
     {
-        "dc-omega" => [new("🌀 Portal", "ch-tag-portal"), new("⚡ Overclock", "ch-tag-overclock")],
-        "dc-nexus" => [new("🌀 Portal", "ch-tag-portal"), new("⚡ Overclock", "ch-tag-overclock")],
-        "dc-vault" => [new("🔴 Lazer", "ch-tag-laser"), new("⚡ Overclock", "ch-tag-overclock")],
-        "dc-citadel" => [new("🌀 Portal", "ch-tag-portal"), new("🔴 Lazer", "ch-tag-laser"), new("⚡ Overclock", "ch-tag-overclock")],
-        _ => [new("⚡ Overclock", "ch-tag-overclock")]
+        1 or 2 or 5 => false,
+        3 or 4 or 6 => true,
+        _ => level >= 25 || level % 2 == 0
     };
+
+    private static bool HasLasers(int level) => level switch
+    {
+        1 or 2 or 3 or 4 => false,
+        5 or 6 => true,
+        _ => level >= 20 || level % 3 == 0
+    };
+
+    private static IReadOnlyList<MapFeatureTag> GetLevelFeatures(int level)
+    {
+        var tags = new List<MapFeatureTag>(3);
+        if (HasPortals(level))
+        {
+            tags.Add(new("🌀 Siber Portal", "ch-tag-portal"));
+        }
+
+        if (HasLasers(level))
+        {
+            tags.Add(new("🔴 Lazer Bariyeri", "ch-tag-laser"));
+        }
+
+        tags.Add(new("⚡ Overclock", "ch-tag-overclock"));
+        return tags;
+    }
 
     private static string GetModeDescription(GameMode mode) => mode switch
     {

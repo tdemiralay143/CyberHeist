@@ -83,7 +83,8 @@ public sealed class BotAiController : IBotAiController
         IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
         DifficultyConfig config,
         bool shouldMoveThisTick,
-        bool isLaserActive = false)
+        bool isLaserActive = false,
+        bool isSpawnProtectionActive = false)
     {
         ArgumentNullException.ThrowIfNull(bot);
         ArgumentNullException.ThrowIfNull(grid);
@@ -98,17 +99,28 @@ public sealed class BotAiController : IBotAiController
             return;
         }
 
-        var visiblePlayer = FindClosestVisiblePlayer(bot.Position, grid, players, config.BotVisionRange);
-
-        if (visiblePlayer is not null)
+        if (isSpawnProtectionActive)
         {
-            bot.State = BotState.Chase;
-            bot.TargetPosition = visiblePlayer.Position;
-            bot.SearchTicksRemaining = DefaultChaseMemoryTicks;
+            bot.State = BotState.Patrol;
+            if (bot.TargetPosition is null || bot.Position == bot.TargetPosition.Value)
+            {
+                bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config, isLaserActive);
+            }
         }
         else
         {
-            HandleNoVisiblePlayer(bot, grid, footprints, historicalHeatmap, config, isLaserActive);
+            var visiblePlayer = FindClosestVisiblePlayer(bot.Position, grid, players, config.BotVisionRange);
+
+            if (visiblePlayer is not null)
+            {
+                bot.State = BotState.Chase;
+                bot.TargetPosition = visiblePlayer.Position;
+                bot.SearchTicksRemaining = DefaultChaseMemoryTicks;
+            }
+            else
+            {
+                HandleNoVisiblePlayer(bot, grid, footprints, historicalHeatmap, config, isLaserActive);
+            }
         }
 
         if (bot.TargetPosition is null)

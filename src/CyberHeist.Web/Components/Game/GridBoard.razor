@@ -56,6 +56,13 @@
                     </div>
                 </div>
             }
+
+            @if (OverlayContent is not null)
+            {
+                <div class="ch-board-overlay" role="dialog" aria-modal="false" aria-label="Görev sonuç raporu">
+                    @OverlayContent
+                </div>
+            }
         </div>
     </div>
 
@@ -166,6 +173,9 @@
 
     [Parameter]
     public bool IsCountdownGo { get; set; }
+
+    [Parameter]
+    public RenderFragment? OverlayContent { get; set; }
 
     private readonly record struct CellVisual(
         char Symbol,

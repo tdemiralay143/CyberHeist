@@ -24,29 +24,29 @@ public static class DifficultyPresets
         DifficultyLevel.Easy => new DifficultyConfig(
             Level: DifficultyLevel.Easy,
             BotCount: 2,
-            BotMoveIntervalTicks: 3,
-            BotVisionRange: 5,
-            VpnDurationSeconds: 5.0,
-            FootprintTtlSeconds: 4.0,
-            HeatmapPatrolWeight: 0.30),
+            BotMoveIntervalTicks: 5,
+            BotVisionRange: 4,
+            VpnDurationSeconds: 6.0,
+            FootprintTtlSeconds: 3.5,
+            HeatmapPatrolWeight: 0.25),
 
         DifficultyLevel.Medium => new DifficultyConfig(
             Level: DifficultyLevel.Medium,
             BotCount: 3,
-            BotMoveIntervalTicks: 2,
-            BotVisionRange: 7,
-            VpnDurationSeconds: 4.0,
-            FootprintTtlSeconds: 6.0,
-            HeatmapPatrolWeight: 0.50),
+            BotMoveIntervalTicks: 3,
+            BotVisionRange: 5,
+            VpnDurationSeconds: 5.0,
+            FootprintTtlSeconds: 5.0,
+            HeatmapPatrolWeight: 0.45),
 
         DifficultyLevel.Hard => new DifficultyConfig(
             Level: DifficultyLevel.Hard,
             BotCount: 4,
-            BotMoveIntervalTicks: 1,
-            BotVisionRange: 9,
-            VpnDurationSeconds: 3.0,
-            FootprintTtlSeconds: 8.0,
-            HeatmapPatrolWeight: 0.70),
+            BotMoveIntervalTicks: 2,
+            BotVisionRange: 7,
+            VpnDurationSeconds: 4.0,
+            FootprintTtlSeconds: 6.5,
+            HeatmapPatrolWeight: 0.65),
 
         _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Desteklenmeyen zorluk seviyesi.")
     };

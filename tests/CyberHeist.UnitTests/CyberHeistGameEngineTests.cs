@@ -21,7 +21,7 @@ public sealed class CyberHeistGameEngineTests
     {
         var generator = new DataCenterMapGenerator(new AStarPathfinder());
 
-        Assert.Equal(6, generator.GetAvailableMaps().Count);
+        Assert.Equal(DataCenterMapGenerator.MaxLevel, generator.GetAvailableMaps().Count);
 
         var map = generator.Generate(mapKey);
 
@@ -29,6 +29,10 @@ public sealed class CyberHeistGameEngineTests
         Assert.Equal(15, map.Height);
         Assert.Equal(5, map.TotalServers);
         Assert.True(map.BotSpawns.Count >= 4);
+        Assert.All(map.BotSpawns, spawn =>
+            Assert.True(
+                map.PlayerOneSpawn.ManhattanDistance(spawn) >= DataCenterMapGenerator.MinBotSpawnManhattanDistance,
+                $"Harita '{mapKey}' içinde bot doğuş noktası {spawn} oyuncuya çok yakın."));
 
         int empCount = 0;
         int overclockCount = 0;
@@ -68,6 +72,118 @@ public sealed class CyberHeistGameEngineTests
         if (mapKey is "dc-vault" or "dc-citadel")
         {
             Assert.True(laserCount > 0);
+        }
+    }
+
+    [Fact]
+    public void DataCenterMapGenerator_AllFiftyLevels_AreValidReachableAndHaveSafeBotSpawns()
+    {
+        var pathfinder = new AStarPathfinder();
+        var generator = new DataCenterMapGenerator(pathfinder);
+
+        Assert.Equal(50, DataCenterMapGenerator.MaxLevel);
+        Assert.Equal(50, generator.GetAvailableMaps().Count);
+
+        for (int level = 1; level <= DataCenterMapGenerator.MaxLevel; level++)
+        {
+            string expectedKey = DataCenterMapGenerator.GetLevelMapKey(level);
+            var map = generator.Generate(expectedKey, level);
+            var deterministicRepeat = generator.Generate(expectedKey, level);
+
+            Assert.Equal(expectedKey, map.MapKey);
+            Assert.False(string.IsNullOrWhiteSpace(map.MapName));
+            Assert.Equal(21, map.Width);
+            Assert.Equal(15, map.Height);
+            Assert.Equal(5, map.TotalServers);
+            Assert.Equal(map.ExitPosition, deterministicRepeat.ExitPosition);
+            Assert.Equal(map.BotSpawns, deterministicRepeat.BotSpawns);
+
+            // Dış çerçeve tamamen duvar olmalı
+            for (int x = 0; x < map.Width; x++)
+            {
+                Assert.Equal(TileType.Wall, map.Tiles[x, 0]);
+                Assert.Equal(TileType.Wall, map.Tiles[x, map.Height - 1]);
+            }
+
+            for (int y = 0; y < map.Height; y++)
+            {
+                Assert.Equal(TileType.Wall, map.Tiles[0, y]);
+                Assert.Equal(TileType.Wall, map.Tiles[map.Width - 1, y]);
+            }
+
+            var servers = new List<GridPosition>();
+            int exitCount = 0;
+            int vpnCount = 0;
+            int empCount = 0;
+            int overclockCount = 0;
+            int portalCount = 0;
+            int laserCount = 0;
+
+            for (int x = 0; x < map.Width; x++)
+            {
+                for (int y = 0; y < map.Height; y++)
+                {
+                    Assert.Equal(map.Tiles[x, y], deterministicRepeat.Tiles[x, y]);
+
+                    switch (map.Tiles[x, y])
+                    {
+                        case TileType.DataServer:
+                            servers.Add(new GridPosition(x, y));
+                            break;
+                        case TileType.ExitLocked:
+                            exitCount++;
+                            break;
+                        case TileType.VpnPickup:
+                            vpnCount++;
+                            break;
+                        case TileType.EmpPickup:
+                            empCount++;
+                            break;
+                        case TileType.OverclockPickup:
+                            overclockCount++;
+                            break;
+                        case TileType.Portal:
+                            portalCount++;
+                            break;
+                        case TileType.LaserBarrier:
+                            laserCount++;
+                            break;
+                    }
+                }
+            }
+
+            Assert.Equal(5, servers.Count);
+            Assert.Equal(1, exitCount);
+            Assert.True(vpnCount >= 1, $"Seviye {level} en az 1 VPN içermelidir.");
+            Assert.Equal(1, empCount);
+            Assert.Equal(1, overclockCount);
+
+            if (level >= 7)
+            {
+                bool expectPortals = level >= 25 || level % 2 == 0;
+                Assert.Equal(expectPortals ? 2 : 0, portalCount);
+
+                bool expectLasers = level >= 20 || level % 3 == 0;
+                Assert.Equal(expectLasers, laserCount > 0);
+            }
+
+            // Tüm sunucular ve çıkış başlangıçtan erişilebilir olmalı
+            foreach (var server in servers)
+            {
+                Assert.NotEmpty(pathfinder.FindPath(map.Tiles, map.PlayerOneSpawn, server, isLaserActive: false));
+            }
+
+            Assert.NotEmpty(pathfinder.FindPath(map.Tiles, map.PlayerOneSpawn, map.ExitPosition, isLaserActive: false));
+
+            // Tüm bot doğuş konumları Oyuncu 1 başlangıcından Manhattan >= 10 uzakta olmalı
+            Assert.True(map.BotSpawns.Count >= 4, $"Seviye {level} en az 4 bot başlangıç noktasına sahip olmalıdır.");
+            foreach (var botSpawn in map.BotSpawns)
+            {
+                int distance = map.PlayerOneSpawn.ManhattanDistance(botSpawn);
+                Assert.True(
+                    distance >= DataCenterMapGenerator.MinBotSpawnManhattanDistance,
+                    $"Seviye {level} ({map.MapKey}) bot doğuşu {botSpawn} çok yakın (mesafe: {distance}).");
+            }
         }
     }
 
@@ -121,7 +237,7 @@ public sealed class CyberHeistGameEngineTests
         var state = engine.StepTick(0.12);
 
         Assert.True(state.Players[0].IsVpnActive);
-        Assert.InRange(state.Players[0].VpnRemainingSeconds, 3.8, 4.0);
+        Assert.InRange(state.Players[0].VpnRemainingSeconds, 4.8, 5.0);
 
         // VPN aktifken adım atınca yeni ayak izi bırakmamalı
         int footprintsBefore = state.Footprints.Count;
@@ -361,11 +477,26 @@ public sealed class CyberHeistGameEngineTests
         engine.QueuePlayerInput(1, Direction.Right);
         var state = engine.StepTick(0.12);
 
-        // Bot (6,1) oyuncuyu (2,1) görüş menzilinde (mesafe 4 <= 5) görünce Chase'e geçer -> Combo 1.0'a sıfırlanır
+        // İlk 3 saniye başlangıç koruması aktif olduğu için bot Patrol modunda kalmalı
+        Assert.False(state.IsRedAlert);
+        Assert.Equal(0, state.AlertCount);
+        Assert.Equal(1.5, state.ComboMultiplier);
+
+        // 3 saniyelik başlangıç koruması dolunca bot (6,1) oyuncuyu (2,1) görüş menzilinde (mesafe 4 <= 4) görüp Chase'e geçer -> Combo 1.0'a sıfırlanır
+        bool alertCueObserved = false;
+        for (int i = 0; i < 30 && !state.IsRedAlert; i++)
+        {
+            state = engine.StepTick(0.12);
+            if (state.TickSoundCues.Contains("alert"))
+            {
+                alertCueObserved = true;
+            }
+        }
+
         Assert.True(state.IsRedAlert);
         Assert.Equal(1, state.AlertCount);
         Assert.Equal(1.0, state.ComboMultiplier);
-        Assert.Contains("alert", state.TickSoundCues);
+        Assert.True(alertCueObserved);
     }
 
     [Fact]

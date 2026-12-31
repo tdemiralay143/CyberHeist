@@ -24,6 +24,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private const double MinComboMultiplier = 1.0;
     private const double MaxComboMultiplier = 3.0;
     private const double ComboStep = 0.5;
+    private const double SpawnProtectionSeconds = 3.0;
     private const int SupportedSchemaVersion = 1;
 
     private readonly IMapGenerator _mapGenerator;
@@ -87,7 +88,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var generatedMap = _mapGenerator.Generate(request.MapKey, request.LevelNumber);
+        int clampedLevel = Math.Clamp(request.LevelNumber, 1, DataCenterMapGenerator.MaxLevel);
+        var generatedMap = _mapGenerator.Generate(request.MapKey, clampedLevel);
 
         _mode = request.Mode;
         _difficulty = request.Difficulty;
@@ -96,7 +98,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             : null;
         _securityConfig = DifficultyPresets.GetSecurityConfig(_difficulty);
         _rivalConfig = DifficultyPresets.GetRivalConfig(_rivalDifficulty ?? DifficultyLevel.Medium);
-        _levelNumber = Math.Max(1, request.LevelNumber);
+        _levelNumber = clampedLevel;
         _mapKey = generatedMap.MapKey;
         _mapName = generatedMap.MapName;
         _width = generatedMap.Width;
@@ -248,7 +250,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _rivalDifficulty = snapshot.RivalDifficulty;
         _securityConfig = DifficultyPresets.GetSecurityConfig(_difficulty);
         _rivalConfig = DifficultyPresets.GetRivalConfig(_rivalDifficulty ?? DifficultyLevel.Medium);
-        _levelNumber = snapshot.LevelNumber;
+        _levelNumber = Math.Clamp(snapshot.LevelNumber, 1, DataCenterMapGenerator.MaxLevel);
         _mapKey = snapshot.MapKey;
         _mapName = snapshot.MapName;
         _width = snapshot.Width;
@@ -751,6 +753,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private void ProcessBots()
     {
         bool shouldMove = _tickCount % Math.Max(1, _securityConfig.BotMoveIntervalTicks) == 0;
+        bool isSpawnProtectionActive = _elapsedSeconds < SpawnProtectionSeconds;
 
         foreach (var bot in _bots)
         {
@@ -764,7 +767,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 _historicalHeatmap,
                 _securityConfig,
                 shouldMove,
-                IsLaserActive);
+                IsLaserActive,
+                isSpawnProtectionActive);
 
             if (previousState != BotState.Chase && bot.State == BotState.Chase)
             {

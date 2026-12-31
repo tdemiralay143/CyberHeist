@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @implements IAsyncDisposable
 @using System.Globalization
+@using CyberHeist.Application.Engine
 @inject IGameEngine GameEngine
 @inject IMapGenerator MapGenerator
 @inject IGameSaveApiClient GameSaveApiClient
@@ -35,209 +36,286 @@ else
 {
     var p1 = _state.Players.FirstOrDefault(p => p.PlayerId == 1);
     int totalServers = Math.Max(1, _state.TotalServers);
+    int empCharges = p1?.EmpCharges ?? 0;
+    bool isGameOver = _state.Status is GameStatus.Won or GameStatus.Lost;
+    bool isPaused = _state.Status == GameStatus.Paused;
+    var latestEvent = _state.TerminalEvents.FirstOrDefault();
 
-    <div class="ch-tactical-bar mb-3" role="region" aria-label="Üst taktiksel durum çubuğu">
-        <div class="ch-tactical-group">
-            <span class="ch-tac-map-badge font-monospace">
-                <span class="ch-tac-dot @(_state.IsRedAlert ? "ch-tac-dot-alert" : _state.Status == GameStatus.Paused ? "ch-tac-dot-paused" : "ch-tac-dot-live")" aria-hidden="true"></span>
-                @_state.MapName
-            </span>
-            <span class="badge ch-tac-level-badge font-monospace">BÖLÜM @_state.LevelNumber</span>
-        </div>
-
-        <div class="ch-tactical-group ch-tac-servers" title="Hacklenen sunucu ilerlemesi (@_state.ServersHackedTotal / @_state.TotalServers)">
-            <span class="ch-tac-label">SUNUCU</span>
-            <div class="ch-led-strip @(_state.IsExitOpen ? "ch-led-strip-complete" : string.Empty)" aria-label="Hacklenen sunucu: @_state.ServersHackedTotal / @_state.TotalServers">
-                @for (int seg = 0; seg < totalServers; seg++)
-                {
-                    bool isLit = seg < _state.ServersHackedTotal;
-                    <span class="ch-led-seg @(isLit ? "ch-led-lit" : "ch-led-off")"></span>
-                }
-            </div>
-            <span class="ch-tac-val font-monospace @(_state.IsExitOpen ? "text-success" : "text-warning")">
-                @_state.ServersHackedTotal/@_state.TotalServers
-            </span>
-        </div>
-
-        <div class="ch-tactical-group">
-            <div class="ch-tac-pill ch-tac-score font-monospace">
-                <span class="ch-tac-label">SKOR</span>
-                <span class="ch-tac-val text-info">@(p1?.Score ?? 0)</span>
-            </div>
-            <span class="ch-tac-pill font-monospace @(_state.ComboMultiplier > 1.0 ? "ch-tac-combo-hot" : "ch-tac-combo")">
-                x@(_state.ComboMultiplier.ToString("0.0", CultureInfo.InvariantCulture))
-            </span>
-        </div>
-
-        <div class="ch-tactical-group">
-            @if (p1 is { IsOverclockActive: true })
-            {
-                <span class="ch-tac-pill font-monospace ch-tac-overclock-on" title="Overclock Turbo Aktif">
-                    ⚡ OC @($"{p1.OverclockRemainingSeconds:0.0}s")
+    <div class="ch-game-stage">
+        @* ÜST ŞERİT 1: Durum, LED Sunucular, Skor/Kombo/Süre, VPN/OC & Bot FSM Radarı *@
+        <div class="ch-tactical-bar mb-2" role="region" aria-label="Üst taktiksel durum ve bot radarı">
+            <div class="ch-tactical-group">
+                <span class="badge ch-tac-level-badge font-monospace">BÖLÜM @_state.LevelNumber / @DataCenterMapGenerator.MaxLevel</span>
+                <span class="ch-tac-map-badge font-monospace text-truncate">
+                    <span class="ch-tac-dot @(_state.IsRedAlert ? "ch-tac-dot-alert" : isPaused ? "ch-tac-dot-paused" : "ch-tac-dot-live")" aria-hidden="true"></span>
+                    @_state.MapName
                 </span>
-            }
-            <span class="ch-tac-pill font-monospace @(p1 is { IsVpnActive: true } ? "ch-tac-vpn-on" : "ch-tac-vpn-off")" title="VPN Gizlilik Durumu">
-                🛡 @(p1 is { IsVpnActive: true } ? $"{p1.VpnRemainingSeconds:0.0}s" : "VPN")
-            </span>
-            <span class="ch-tac-pill font-monospace @((p1?.EmpCharges ?? 0) > 0 ? "ch-tac-emp-on" : "ch-tac-emp-off")" title="EMP Şok Şarjı">
-                ⚡ @(p1?.EmpCharges ?? 0)
-            </span>
-            <button type="button"
-                    class="ch-tac-icon-btn @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
-                    aria-pressed="@_musicEnabled"
-                    title="@(_musicEnabled ? "Gerilim müziğini kapat" : "Gerilim müziğini aç")"
-                    @onclick="HandleToggleMusicAsync">
-                @(_musicEnabled ? "🎧" : "🔇")
-            </button>
-            <button type="button"
-                    class="ch-tac-icon-btn @(_soundEnabled ? "ch-tac-icon-active-green" : string.Empty)"
-                    aria-pressed="@_soundEnabled"
-                    title="@(_soundEnabled ? "Ses efektlerini kapat" : "Ses efektlerini aç")"
-                    @onclick="HandleToggleSoundAsync">
-                @(_soundEnabled ? "🔊" : "🔇")
-            </button>
-        </div>
-    </div>
+            </div>
 
-    <div class="row g-3 align-items-start">
-        <div class="col-xl-9 col-lg-8">
-            @if (!string.IsNullOrEmpty(_state.StatusMessage))
-            {
-                <div class="ch-status-ticker py-2 px-3 mb-3 small d-flex justify-content-between align-items-center">
-                    <span class="text-truncate me-2">@_state.StatusMessage</span>
-                    <span class="badge text-bg-dark border border-secondary-subtle font-monospace flex-shrink-0">Tick #@_state.TickCount</span>
-                </div>
-            }
-
-            @if (_state.Status is GameStatus.Won or GameStatus.Lost)
-            {
-                bool isVictory = _state.Status == GameStatus.Won;
-                <div class="ch-mission-report @(isVictory ? "ch-mission-victory" : "ch-mission-defeat") mb-3" role="status" aria-live="assertive">
-                    <div class="ch-mission-header">
-                        <div class="d-flex align-items-center gap-3">
-                            @if (!string.IsNullOrWhiteSpace(_state.MissionRank))
-                            {
-                                <div class="rank-badge rank-badge-lg @GetRankBadgeClass(_state.MissionRank)" aria-label="Bölüm sonu rütbesi @_state.MissionRank">
-                                    <span class="rank-badge-label">RÜTBE</span>
-                                    <span class="rank-badge-grade">@_state.MissionRank</span>
-                                </div>
-                            }
-                            <div>
-                                <div class="ch-mission-kicker font-monospace">
-                                    @(isVictory ? "OPERASYON RAPORU // SIZMA BAŞARILI" : "SİSTEM UYARISI // TERMİNAL KİLİTLENDİ")
-                                </div>
-                                <h4 class="ch-mission-title mb-1">
-                                    @(isVictory ? "GÖREV TAMAMLANDI" : "BAĞLANTI KESİLDİ")
-                                </h4>
-                                <div class="small text-light opacity-75">@_state.WinnerMessage</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row g-2 my-3">
-                        <div class="col-6 col-sm-3">
-                            <div class="ch-stat-mini">
-                                <span class="ch-stat-mini-label">SKOR</span>
-                                <span class="ch-stat-mini-value text-info font-monospace">@(p1?.Score ?? 0)</span>
-                            </div>
-                        </div>
-                        <div class="col-6 col-sm-3">
-                            <div class="ch-stat-mini">
-                                <span class="ch-stat-mini-label">SÜRE</span>
-                                <span class="ch-stat-mini-value text-light font-monospace">@_state.ElapsedSeconds.ToString("0.0") sn</span>
-                            </div>
-                        </div>
-                        <div class="col-6 col-sm-3">
-                            <div class="ch-stat-mini">
-                                <span class="ch-stat-mini-label">SUNUCU</span>
-                                <span class="ch-stat-mini-value text-success font-monospace">@_state.ServersHackedTotal / @_state.TotalServers</span>
-                            </div>
-                        </div>
-                        <div class="col-6 col-sm-3">
-                            <div class="ch-stat-mini">
-                                <span class="ch-stat-mini-label">ALARM</span>
-                                <span class="ch-stat-mini-value @(_state.AlertCount == 0 ? "text-success" : "text-danger") font-monospace">@_state.AlertCount</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    @{
-                        var achievements = GetEarnedAchievements(_state);
-                    }
-                    @if (achievements.Count > 0)
+            <div class="ch-tactical-group ch-tac-servers" title="Hacklenen sunucu ilerlemesi (@_state.ServersHackedTotal / @_state.TotalServers)">
+                <div class="ch-led-strip @(_state.IsExitOpen ? "ch-led-strip-complete" : string.Empty)" aria-label="Hacklenen sunucu: @_state.ServersHackedTotal / @_state.TotalServers">
+                    @for (int seg = 0; seg < totalServers; seg++)
                     {
-                        <div class="ch-achievements-wrap mb-3" aria-label="Kazanılan görev başarım rozetleri">
-                            <div class="ch-achievements-label font-monospace mb-2">KAZANILAN BAŞARIM ROZETLERİ</div>
-                            <div class="ch-achievements-list">
-                                @foreach (var badge in achievements)
-                                {
-                                    <span class="ch-achievement-medal @badge.CssClass" title="@badge.Description">
-                                        <span class="ch-achievement-icon" aria-hidden="true">@badge.Icon</span>
-                                        <span class="ch-achievement-name">@badge.Title</span>
-                                    </span>
-                                }
-                            </div>
-                        </div>
+                        bool isLit = seg < _state.ServersHackedTotal;
+                        <span class="ch-led-seg @(isLit ? "ch-led-lit" : "ch-led-off")"></span>
                     }
-
-                    <div class="d-flex flex-wrap gap-2">
-                        @if (isVictory)
-                        {
-                            <button type="button" class="btn btn-sm ch-btn-neon-green fw-semibold" disabled="@_isStarting" @onclick="StartNextLevelAsync">
-                                ▶ Sonraki Bölüm (Bölüm @(_state.LevelNumber + 1))
-                            </button>
-                        }
-                        <button type="button" class="btn btn-sm ch-btn-neon-cyan fw-semibold" disabled="@_isStarting" @onclick="RestartCurrentGameAsync">
-                            ↻ Tekrar Oyna
-                        </button>
-                        <a href="/leaderboard" class="btn btn-sm btn-outline-light">
-                            🏆 Liderlik Tablosu
-                        </a>
-                    </div>
                 </div>
-            }
+                <span class="ch-tac-val font-monospace @(_state.IsExitOpen ? "text-success" : "text-warning")">
+                    @_state.ServersHackedTotal/@_state.TotalServers
+                </span>
+            </div>
 
-            <GridBoard State="_state"
-                       UseVisualSprites="_useVisualSprites"
-                       BoardEffectClass="@_boardEffectClass"
-                       CountdownText="@_countdownText"
-                       IsCountdownGo="_isCountdownGo" />
+            <div class="ch-tactical-group">
+                <div class="ch-tac-pill ch-tac-score font-monospace" title="Toplam skor">
+                    <span class="ch-tac-label">SKOR</span>
+                    <span class="ch-tac-val text-info">@(p1?.Score ?? 0)</span>
+                </div>
+                <span class="ch-tac-pill font-monospace @(_state.ComboMultiplier > 1.0 ? "ch-tac-combo-hot" : "ch-tac-combo")" title="Kombo çarpanı">
+                    x@(_state.ComboMultiplier.ToString("0.0", CultureInfo.InvariantCulture))
+                </span>
+                <span class="ch-tac-pill font-monospace ch-tac-time" title="Geçen süre">
+                    ⏱ @_state.ElapsedSeconds.ToString("0.0", CultureInfo.InvariantCulture)s
+                </span>
+            </div>
 
-            <MobileDPad OnMove="HandleTouchMove"
-                        OnTogglePause="TogglePause"
-                        OnToggleAiPaths="ToggleAiPaths"
-                        OnTriggerEmp="HandleTriggerEmp"
-                        EmpCharges="@(p1?.EmpCharges ?? 0)"
-                        IsPaused="_state.Status == GameStatus.Paused"
-                        ShowAiPaths="_state.ShowAiPaths"
-                        Disabled="_isCountingDown || _state.Status is GameStatus.Won or GameStatus.Lost || _isSaveModalOpen" />
-
-            <div class="d-none d-lg-block mt-3 text-center small text-secondary">
-                @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
+            <div class="ch-tactical-group">
+                @if (p1 is { IsOverclockActive: true })
                 {
-                    <span>
-                        Oyuncu 1: <kbd>W A S D</kbd> &nbsp;•&nbsp;
-                        @(_state.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2"): <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp;
-                        EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd>
+                    <span class="ch-tac-pill font-monospace ch-tac-overclock-on" title="Overclock Turbo Aktif">
+                        ⚡ OC @($"{p1.OverclockRemainingSeconds:0.0}s")
                     </span>
                 }
-                else
+                <span class="ch-tac-pill font-monospace @(p1 is { IsVpnActive: true } ? "ch-tac-vpn-on" : "ch-tac-vpn-off")" title="VPN Gizlilik Durumu">
+                    🛡 @(p1 is { IsVpnActive: true } ? $"{p1.VpnRemainingSeconds:0.0}s" : "VPN")
+                </span>
+
+                @if (_state.Bots.Count > 0)
                 {
-                    <span>Hareket: <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp; EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd></span>
+                    <div class="ch-bot-dots-strip font-monospace" aria-label="Güvenlik botları FSM radarı">
+                        <span class="ch-tac-label">BOT</span>
+                        @foreach (var bot in _state.Bots)
+                        {
+                            string botIcon = bot.IsStunned
+                                ? "⚡"
+                                : bot.State switch
+                                {
+                                    BotState.Chase => "🔴",
+                                    BotState.Suspicious => "🟡",
+                                    _ => "🟢"
+                                };
+                            string botStateText = bot.IsStunned
+                                ? $"Sersemlemiş ({bot.StunRemainingSeconds:0.0}s)"
+                                : bot.State switch
+                                {
+                                    BotState.Chase => "Takip",
+                                    BotState.Suspicious => "Şüpheli",
+                                    _ => "Devriye"
+                                };
+                            <span class="ch-bot-dot-item" title="@bot.Name — @botStateText">@botIcon</span>
+                        }
+                    </div>
                 }
+
+                <button type="button"
+                        class="ch-tac-icon-btn @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
+                        aria-pressed="@_musicEnabled"
+                        title="@(_musicEnabled ? "Gerilim müziğini kapat" : "Gerilim müziğini aç")"
+                        @onclick="HandleToggleMusicAsync">
+                    @(_musicEnabled ? "🎧" : "🔇")
+                </button>
+                <button type="button"
+                        class="ch-tac-icon-btn @(_soundEnabled ? "ch-tac-icon-active-green" : string.Empty)"
+                        aria-pressed="@_soundEnabled"
+                        title="@(_soundEnabled ? "Ses efektlerini kapat" : "Ses efektlerini aç")"
+                        @onclick="HandleToggleSoundAsync">
+                    @(_soundEnabled ? "🔊" : "🔇")
+                </button>
             </div>
         </div>
 
-        <div class="col-xl-3 col-lg-4">
-            <HudPanel State="_state"
-                      UseVisualSprites="_useVisualSprites"
-                      OnToggleVisualMode="HandleToggleVisualMode"
-                      OnToggleHeatmap="HandleToggleHeatmap"
-                      OnTriggerEmp="HandleTriggerEmp"
-                      OnToggleAiPaths="ToggleAiPaths"
-                      OnTogglePause="TogglePause"
-                      OnOpenSaveModal="OpenSaveModal"
-                      OnNewGameSetup="OpenSetupPanel" />
+        @* ÜST ŞERİT 2: Kompakt Aksiyon Butonları *@
+        <div class="ch-action-strip mb-2" role="toolbar" aria-label="Oyun aksiyon kontrolleri">
+            <button type="button"
+                    class="ch-compact-btn font-monospace @(empCharges > 0 ? "ch-compact-btn-emp-ready" : "ch-compact-btn-muted")"
+                    disabled="@(empCharges <= 0 || _isCountingDown || _state.Status != GameStatus.Running)"
+                    title="EMP Şok Dalgası (Space)"
+                    @onclick="HandleTriggerEmp">
+                ⚡ EMP (@empCharges)
+            </button>
+            <button type="button"
+                    class="ch-compact-btn @(_state.ShowAiPaths ? "ch-compact-btn-active-cyan" : string.Empty)"
+                    aria-pressed="@_state.ShowAiPaths"
+                    @onclick="ToggleAiPaths">
+                🧭 YZ Yolu
+            </button>
+            <button type="button"
+                    class="ch-compact-btn @(_state.ShowHeatmap ? "ch-compact-btn-active-amber" : string.Empty)"
+                    aria-pressed="@_state.ShowHeatmap"
+                    @onclick="HandleToggleHeatmap">
+                🔥 Isı Haritası
+            </button>
+            <button type="button"
+                    class="ch-compact-btn @(_useVisualSprites ? "ch-compact-btn-active-purple" : string.Empty)"
+                    aria-pressed="@_useVisualSprites"
+                    @onclick="HandleToggleVisualMode">
+                @(_useVisualSprites ? "🎨 İkon" : "⌨ ASCII")
+            </button>
+            <button type="button"
+                    class="ch-compact-btn @(isPaused ? "ch-compact-btn-active-green" : string.Empty)"
+                    disabled="@(_isCountingDown || isGameOver)"
+                    @onclick="TogglePause">
+                @(isPaused ? "▶ Devam" : "⏸ Duraklat")
+            </button>
+            <button type="button"
+                    class="ch-compact-btn"
+                    disabled="@(_isCountingDown || isGameOver)"
+                    @onclick="OpenSaveModal">
+                💾 Kaydet
+            </button>
+            <button type="button"
+                    class="ch-compact-btn"
+                    @onclick="OpenSetupPanel">
+                ⚙ Yeni Oyun
+            </button>
+        </div>
+
+        @* HARİTA + ORTALANMIŞ ÖLÜM / KAZANMA OVERLAY'İ *@
+        <GridBoard State="_state"
+                   UseVisualSprites="_useVisualSprites"
+                   BoardEffectClass="@_boardEffectClass"
+                   CountdownText="@_countdownText"
+                   IsCountdownGo="_isCountdownGo">
+            <OverlayContent>
+                @if (isGameOver)
+                {
+                    bool isVictory = _state.Status == GameStatus.Won;
+                    bool hasNextLevel = _state.LevelNumber < DataCenterMapGenerator.MaxLevel;
+                    int nextLevelNumber = Math.Min(DataCenterMapGenerator.MaxLevel, _state.LevelNumber + 1);
+                    var achievements = GetEarnedAchievements(_state);
+
+                    <div class="ch-mission-report ch-mission-overlay-card @(isVictory ? "ch-mission-victory" : "ch-mission-defeat")" role="status" aria-live="assertive">
+                        <div class="ch-mission-header">
+                            <div class="d-flex align-items-center gap-3 text-start">
+                                @if (!string.IsNullOrWhiteSpace(_state.MissionRank))
+                                {
+                                    <div class="rank-badge rank-badge-lg @GetRankBadgeClass(_state.MissionRank)" aria-label="Bölüm sonu rütbesi @_state.MissionRank">
+                                        <span class="rank-badge-label">RÜTBE</span>
+                                        <span class="rank-badge-grade">@_state.MissionRank</span>
+                                    </div>
+                                }
+                                <div>
+                                    <div class="ch-mission-kicker font-monospace">
+                                        @(isVictory ? $"OPERASYON RAPORU // BÖLÜM {_state.LevelNumber} / {DataCenterMapGenerator.MaxLevel}" : "SİSTEM UYARISI // TERMİNAL KİLİTLENDİ")
+                                    </div>
+                                    <h4 class="ch-mission-title mb-1">
+                                        @(isVictory ? "GÖREV TAMAMLANDI" : "BAĞLANTI KESİLDİ")
+                                    </h4>
+                                    <div class="small text-light opacity-75">@_state.WinnerMessage</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 my-3 text-start">
+                            <div class="col-6 col-sm-3">
+                                <div class="ch-stat-mini">
+                                    <span class="ch-stat-mini-label">SKOR</span>
+                                    <span class="ch-stat-mini-value text-info font-monospace">@(p1?.Score ?? 0)</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <div class="ch-stat-mini">
+                                    <span class="ch-stat-mini-label">SÜRE</span>
+                                    <span class="ch-stat-mini-value text-light font-monospace">@_state.ElapsedSeconds.ToString("0.0") sn</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <div class="ch-stat-mini">
+                                    <span class="ch-stat-mini-label">SUNUCU</span>
+                                    <span class="ch-stat-mini-value text-success font-monospace">@_state.ServersHackedTotal / @_state.TotalServers</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <div class="ch-stat-mini">
+                                    <span class="ch-stat-mini-label">ALARM</span>
+                                    <span class="ch-stat-mini-value @(_state.AlertCount == 0 ? "text-success" : "text-danger") font-monospace">@_state.AlertCount</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (achievements.Count > 0)
+                        {
+                            <div class="ch-achievements-wrap mb-3 text-start" aria-label="Kazanılan görev başarım rozetleri">
+                                <div class="ch-achievements-label font-monospace mb-2">KAZANILAN BAŞARIM ROZETLERİ</div>
+                                <div class="ch-achievements-list">
+                                    @foreach (var badge in achievements)
+                                    {
+                                        <span class="ch-achievement-medal @badge.CssClass" title="@badge.Description">
+                                            <span class="ch-achievement-icon" aria-hidden="true">@badge.Icon</span>
+                                            <span class="ch-achievement-name">@badge.Title</span>
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            @if (isVictory && hasNextLevel)
+                            {
+                                <button type="button" class="btn btn-sm ch-btn-neon-green fw-semibold" disabled="@_isStarting" @onclick="StartNextLevelAsync">
+                                    ▶ Sonraki Bölüm (Bölüm @nextLevelNumber/@DataCenterMapGenerator.MaxLevel)
+                                </button>
+                            }
+                            <button type="button" class="btn btn-sm ch-btn-neon-cyan fw-semibold" disabled="@_isStarting" @onclick="RestartCurrentGameAsync">
+                                ↻ Tekrar Oyna
+                            </button>
+                            <a href="/leaderboard" class="btn btn-sm btn-outline-light">
+                                🏆 Liderlik Tablosu
+                            </a>
+                        </div>
+                    </div>
+                }
+            </OverlayContent>
+        </GridBoard>
+
+        @* TEK SATIRLIK SADE SON SİSTEM OLAYI TICKER'I *@
+        @if (latestEvent is not null)
+        {
+            <div class="ch-event-ticker ch-event-ticker-@latestEvent.Severity mt-2 font-monospace" role="status" aria-live="polite">
+                <span class="ch-event-ticker-prefix">&gt;_</span>
+                <span class="ch-event-ticker-ts">[@latestEvent.Timestamp]</span>
+                <span class="ch-event-ticker-msg text-truncate">@latestEvent.Message</span>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(_state.StatusMessage))
+        {
+            <div class="ch-event-ticker ch-event-ticker-info mt-2 font-monospace" role="status" aria-live="polite">
+                <span class="ch-event-ticker-prefix">&gt;_</span>
+                <span class="ch-event-ticker-msg text-truncate">@_state.StatusMessage</span>
+            </div>
+        }
+
+        <MobileDPad OnMove="HandleTouchMove"
+                    OnTogglePause="TogglePause"
+                    OnToggleAiPaths="ToggleAiPaths"
+                    OnTriggerEmp="HandleTriggerEmp"
+                    EmpCharges="@empCharges"
+                    IsPaused="isPaused"
+                    ShowAiPaths="_state.ShowAiPaths"
+                    Disabled="_isCountingDown || isGameOver || _isSaveModalOpen" />
+
+        <div class="d-none d-lg-block mt-2 text-center small text-secondary">
+            @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
+            {
+                <span>
+                    Oyuncu 1: <kbd>W A S D</kbd> &nbsp;•&nbsp;
+                    @(_state.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2"): <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp;
+                    EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd>
+                </span>
+            }
+            else
+            {
+                <span>Hareket: <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp; EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd></span>
+            }
         </div>
     </div>
 
@@ -594,10 +672,9 @@ else
 
     private Task StartNextLevelAsync()
     {
-        int nextLevel = _lastRequest.LevelNumber + 1;
-        string nextMapKey = _availableMaps.Count > 0
-            ? _availableMaps[(nextLevel - 1) % _availableMaps.Count].MapKey
-            : _lastRequest.MapKey;
+        int currentLevel = _state?.LevelNumber ?? _lastRequest.LevelNumber;
+        int nextLevel = Math.Min(DataCenterMapGenerator.MaxLevel, currentLevel + 1);
+        string nextMapKey = DataCenterMapGenerator.GetLevelMapKey(nextLevel);
 
         var nextRequest = _lastRequest with
         {
@@ -667,7 +744,7 @@ else
                         if (_state.Status is GameStatus.Won or GameStatus.Lost)
                         {
                             shouldExitLoop = true;
-                            await StopMusicSafeAsync();
+                            await StopMusicImmediateSafeAsync();
                             StateHasChanged();
 
                             if (!_matchResultSaved)
@@ -843,6 +920,18 @@ else
         try
         {
             await JsRuntime.InvokeVoidAsync("cyberHeistSound.stopMusic");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Sessizce geç
+        }
+    }
+
+    private async Task StopMusicImmediateSafeAsync()
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.stopMusicImmediate", true);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
         {
