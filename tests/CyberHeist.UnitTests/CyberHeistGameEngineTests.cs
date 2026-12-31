@@ -3,6 +3,7 @@ using CyberHeist.Application.DTOs.Engine;
 using CyberHeist.Application.DTOs.Heatmap;
 using CyberHeist.Application.Engine;
 using CyberHeist.Application.Engine.Models;
+using CyberHeist.Domain.Constants;
 using CyberHeist.Domain.Enums;
 using CyberHeist.Domain.ValueObjects;
 
@@ -76,15 +77,15 @@ public sealed class CyberHeistGameEngineTests
     }
 
     [Fact]
-    public void DataCenterMapGenerator_AllFiftyLevels_AreValidReachableAndHaveSafeBotSpawns()
+    public void DataCenterMapGenerator_AllOneHundredLevels_AreValidReachableAndHaveSafeBotSpawns()
     {
         var pathfinder = new AStarPathfinder();
         var generator = new DataCenterMapGenerator(pathfinder);
 
-        Assert.Equal(50, DataCenterMapGenerator.MaxLevel);
-        Assert.Equal(50, generator.GetAvailableMaps().Count);
+        Assert.Equal(100, DataCenterMapGenerator.MaxLevel);
+        Assert.Equal(100, generator.GetAvailableMaps().Count);
 
-        for (int level = 1; level <= DataCenterMapGenerator.MaxLevel; level++)
+        for (int level = 1; level <= 100; level++)
         {
             string expectedKey = DataCenterMapGenerator.GetLevelMapKey(level);
             var map = generator.Generate(expectedKey, level);
@@ -176,7 +177,10 @@ public sealed class CyberHeistGameEngineTests
             Assert.NotEmpty(pathfinder.FindPath(map.Tiles, map.PlayerOneSpawn, map.ExitPosition, isLaserActive: false));
 
             // Tüm bot doğuş konumları Oyuncu 1 başlangıcından Manhattan >= 10 uzakta olmalı
-            Assert.True(map.BotSpawns.Count >= 4, $"Seviye {level} en az 4 bot başlangıç noktasına sahip olmalıdır.");
+            int expectedMinBots = level >= 7 ? 6 : 4;
+            Assert.True(
+                map.BotSpawns.Count >= expectedMinBots,
+                $"Seviye {level} en az {expectedMinBots} bot başlangıç noktasına sahip olmalıdır (bulunan: {map.BotSpawns.Count}).");
             foreach (var botSpawn in map.BotSpawns)
             {
                 int distance = map.PlayerOneSpawn.ManhattanDistance(botSpawn);
@@ -185,6 +189,75 @@ public sealed class CyberHeistGameEngineTests
                     $"Seviye {level} ({map.MapKey}) bot doğuşu {botSpawn} çok yakın (mesafe: {distance}).");
             }
         }
+    }
+
+    [Fact]
+    public void DifficultyPresets_GetForLevel_ScalesDifficultyProgressively()
+    {
+        var easyLv1 = DifficultyPresets.GetForLevel(DifficultyLevel.Easy, 1);
+        var easyLv25 = DifficultyPresets.GetForLevel(DifficultyLevel.Easy, 25);
+        var easyLv45 = DifficultyPresets.GetForLevel(DifficultyLevel.Easy, 45);
+        var easyLv80 = DifficultyPresets.GetForLevel(DifficultyLevel.Easy, 80);
+
+        Assert.Equal(2, easyLv1.BotCount);
+        Assert.Equal(3, easyLv25.BotCount);
+        Assert.Equal(5, easyLv1.BotMoveIntervalTicks);
+        Assert.Equal(4, easyLv45.BotMoveIntervalTicks);
+        Assert.Equal(4, easyLv1.BotVisionRange);
+        Assert.Equal(5, easyLv25.BotVisionRange);
+        Assert.Equal(7, easyLv80.BotVisionRange);
+        Assert.True(easyLv80.HeatmapPatrolWeight > easyLv1.HeatmapPatrolWeight);
+
+        var mediumLv1 = DifficultyPresets.GetForLevel(DifficultyLevel.Medium, 1);
+        var mediumLv60 = DifficultyPresets.GetForLevel(DifficultyLevel.Medium, 60);
+        var mediumLv65 = DifficultyPresets.GetForLevel(DifficultyLevel.Medium, 65);
+
+        Assert.Equal(3, mediumLv1.BotCount);
+        Assert.Equal(4, mediumLv60.BotCount);
+        Assert.Equal(5, mediumLv65.BotCount);
+        Assert.Equal(3, mediumLv1.BotMoveIntervalTicks);
+        Assert.Equal(2, mediumLv60.BotMoveIntervalTicks);
+
+        var hardLv1 = DifficultyPresets.GetForLevel(DifficultyLevel.Hard, 1);
+        var hardLv25 = DifficultyPresets.GetForLevel(DifficultyLevel.Hard, 25);
+        var hardLv65 = DifficultyPresets.GetForLevel(DifficultyLevel.Hard, 65);
+        var hardLv100 = DifficultyPresets.GetForLevel(DifficultyLevel.Hard, 100);
+
+        Assert.Equal(4, hardLv1.BotCount);
+        Assert.Equal(5, hardLv25.BotCount);
+        Assert.Equal(6, hardLv65.BotCount);
+        Assert.Equal(6, hardLv100.BotCount);
+        Assert.Equal(10, hardLv100.BotVisionRange);
+        Assert.Equal(0.85, hardLv100.HeatmapPatrolWeight);
+    }
+
+    [Fact]
+    public void CyberHeistGameEngine_HighLevels_UseDynamicLaserCycleAndScaledBotCount()
+    {
+        var pathfinder = new AStarPathfinder();
+        var engine = new CyberHeistGameEngine(
+            new DataCenterMapGenerator(pathfinder),
+            new BotAiController(pathfinder),
+            new RivalAiController(pathfinder));
+
+        var lv100State = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Hard,
+            MapKey: DataCenterMapGenerator.GetLevelMapKey(100),
+            LevelNumber: 100));
+
+        Assert.Equal(100, lv100State.LevelNumber);
+        Assert.Equal(6, lv100State.Bots.Count);
+        Assert.True(lv100State.IsLaserActive);
+
+        // Seviye >= 60 için lazer periyodu 16 tick -> Tick 16'da lazer kapanmalı
+        for (int i = 0; i < 16; i++)
+        {
+            lv100State = engine.StepTick(0.12);
+        }
+
+        Assert.Equal(16, lv100State.TickCount);
+        Assert.False(lv100State.IsLaserActive);
     }
 
     [Fact]

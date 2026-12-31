@@ -171,7 +171,7 @@ html, body {
     background-color: #050811;
     border: 2px solid var(--ch-border);
     border-radius: 0.75rem;
-    padding: 0.75rem;
+    padding: 0.55rem;
     overflow: hidden;
     width: 100%;
     max-width: 100%;
@@ -187,8 +187,8 @@ html, body {
 }
 
 .ch-cell {
-    width: clamp(16px, min(3.7vw, 3.8vh), 38px);
-    height: clamp(16px, min(3.7vw, 3.8vh), 38px);
+    width: clamp(16px, min(4.1vw, 4.15vh), 40px);
+    height: clamp(16px, min(4.1vw, 4.15vh), 40px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2164,13 +2164,23 @@ html, body {
 
 /* =========================================================
    CyberHeist v4.0 — Tam Ortalanmış Sahne, Kompakt Üst Şeritler,
-   Harita İçi Overlay Sonuç Kartı & 50 Seviyeli Sektör Seçici
+   Harita İçi Overlay Sonuç Kartı & 100 Seviyeli Sektör Seçici
    ========================================================= */
 
 .ch-game-stage {
-    width: 100%;
-    max-width: 1080px;
+    width: fit-content;
+    max-width: 100%;
     margin: 0 auto;
+}
+
+/* Üst/alt şeritlerin genişliği yalnızca harita çerçevesine tam oturur */
+.ch-game-stage > .ch-tactical-bar,
+.ch-game-stage > .ch-action-strip,
+.ch-game-stage > .ch-legend-grid,
+.ch-game-stage > .ch-event-ticker {
+    width: 0;
+    min-width: 100%;
+    box-sizing: border-box;
 }
 
 .ch-tac-time {
@@ -2354,20 +2364,20 @@ html, body {
     color: #ffa6ba;
 }
 
-/* 50 Seviyeli Sektör Seçici (GameSetupPanel) */
+/* 100 Seviyeli Sektör Seçici (GameSetupPanel) */
 .ch-sector-tabs {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.4rem;
+    gap: 0.35rem;
 }
 
 .ch-sector-tab {
-    padding: 0.42rem 0.35rem;
+    padding: 0.36rem 0.25rem;
     border-radius: 0.45rem;
     background: rgba(8, 16, 32, 0.88);
     border: 1px solid rgba(31, 51, 88, 0.9);
     color: var(--ch-text-muted);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 700;
     cursor: pointer;
     transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
@@ -2392,6 +2402,7 @@ html, body {
 }
 
 .ch-level-btn {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2407,10 +2418,44 @@ html, body {
     transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
-.ch-level-btn:hover {
+.ch-level-btn:hover:not(:disabled) {
     transform: translateY(-1px);
     border-color: rgba(0, 240, 255, 0.65);
     box-shadow: 0 6px 16px rgba(0, 240, 255, 0.16);
+}
+
+.ch-level-btn-completed {
+    background: linear-gradient(160deg, rgba(6, 30, 26, 0.9) 0%, rgba(7, 15, 28, 0.95) 100%);
+    border-color: rgba(0, 255, 136, 0.48);
+}
+
+.ch-level-btn-completed .ch-level-btn-num {
+    color: #c8ffe3;
+}
+
+.ch-level-check-badge {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--ch-neon-green);
+    text-shadow: 0 0 6px rgba(0, 255, 136, 0.78);
+    pointer-events: none;
+}
+
+.ch-level-btn-locked {
+    background: linear-gradient(160deg, rgba(8, 12, 22, 0.88) 0%, rgba(5, 8, 16, 0.94) 100%);
+    border-color: rgba(31, 51, 88, 0.5);
+    color: var(--ch-text-muted);
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.ch-level-btn-locked .ch-level-btn-num {
+    color: var(--ch-text-muted);
 }
 
 .ch-level-btn-selected {
@@ -2463,6 +2508,10 @@ html, body {
 }
 
 @media (max-width: 576px) {
+    .ch-game-stage {
+        width: 100%;
+    }
+
     .ch-action-strip {
         padding: 0.38rem 0.45rem;
         gap: 0.32rem;
@@ -2483,7 +2532,13 @@ html, body {
     }
 
     .ch-sector-tabs {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.25rem;
+    }
+
+    .ch-sector-tab {
+        padding: 0.32rem 0.15rem;
+        font-size: 0.66rem;
     }
 
     .ch-level-grid {

@@ -51,6 +51,43 @@ public static class DifficultyPresets
         _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Desteklenmeyen zorluk seviyesi.")
     };
 
+    public static DifficultyConfig GetForLevel(DifficultyLevel difficulty, int levelNumber)
+    {
+        var baseConfig = GetSecurityConfig(difficulty);
+        int clampedLevel = Math.Clamp(levelNumber, 1, 100);
+
+        int extraBots = clampedLevel >= 65 ? 2 : clampedLevel >= 25 ? 1 : 0;
+        int botCount = Math.Min(6, baseConfig.BotCount + extraBots);
+
+        int extraVision = clampedLevel >= 80
+            ? 3
+            : clampedLevel >= 50
+                ? 2
+                : clampedLevel >= 20
+                    ? 1
+                    : 0;
+        int visionRange = baseConfig.BotVisionRange + extraVision;
+
+        int moveIntervalTicks = difficulty switch
+        {
+            DifficultyLevel.Easy => clampedLevel >= 45 ? 4 : baseConfig.BotMoveIntervalTicks,
+            DifficultyLevel.Medium => clampedLevel >= 60 ? 2 : baseConfig.BotMoveIntervalTicks,
+            _ => baseConfig.BotMoveIntervalTicks
+        };
+
+        double heatmapWeight = Math.Round(
+            Math.Min(0.85, baseConfig.HeatmapPatrolWeight + ((clampedLevel - 1) * 0.0025)),
+            2);
+
+        return baseConfig with
+        {
+            BotCount = botCount,
+            BotMoveIntervalTicks = moveIntervalTicks,
+            BotVisionRange = visionRange,
+            HeatmapPatrolWeight = heatmapWeight
+        };
+    }
+
     public static RivalDifficultyConfig GetRivalConfig(DifficultyLevel level) => level switch
     {
         DifficultyLevel.Easy => new RivalDifficultyConfig(

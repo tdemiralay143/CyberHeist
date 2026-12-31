@@ -16,4 +16,8 @@ public interface ILeaderboardService
         int pageNumber = 1,
         int pageSize = 15,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<LevelProgressDto>> GetUserLevelProgressAsync(
+        string userId,
+        CancellationToken cancellationToken = default);
 }

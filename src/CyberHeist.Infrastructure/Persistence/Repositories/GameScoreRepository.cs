@@ -101,4 +101,19 @@ public sealed class GameScoreRepository : IGameScoreRepository
         await _dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<IReadOnlyList<LevelProgressDto>> GetUserLevelProgressAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.GameScores
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && s.IsVictory)
+            .GroupBy(s => new { s.GameMode, s.Difficulty })
+            .Select(g => new LevelProgressDto(
+                g.Key.GameMode,
+                g.Key.Difficulty,
+                g.Max(s => s.LevelNumber)))
+            .ToListAsync(cancellationToken);
+    }
 }

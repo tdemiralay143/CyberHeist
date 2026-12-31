@@ -8,13 +8,14 @@ namespace CyberHeist.Application.Engine;
 
 public sealed class DataCenterMapGenerator : IMapGenerator
 {
-    public const int MaxLevel = 50;
+    public const int MaxLevel = 100;
     public const int MinBotSpawnManhattanDistance = 10;
 
     private const int ExpectedWidth = 21;
     private const int ExpectedHeight = 15;
     private const int RequiredServerCount = 5;
     private const int RequiredBotSpawnCount = 4;
+    private const int ProceduralBotSpawnCount = 6;
 
     private readonly IPathfinder _pathfinder;
 
@@ -73,7 +74,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         "Yıldız Topoloji Merkezi",
         "Kıyamet Yedekleme",
         "Apex Güvenlik Çekirdeği",
-        "Omega-50 Nihai Kasa"
+        "Omega Çekirdek Katı"
     ];
 
     private static readonly Dictionary<string, (MapTemplateInfo Info, string[] Rows)> Templates =
@@ -242,6 +243,11 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             return Templates[HandcraftedLevelKeys[clamped - 1]].Info.MapName;
         }
 
+        if (clamped == MaxLevel)
+        {
+            return $"Sektör {MaxLevel} — Omega-100 Nihai Kasa";
+        }
+
         string title = ProceduralSectorTitles[(clamped - 7) % ProceduralSectorTitles.Length];
         return $"Sektör {clamped:00} — {title}";
     }
@@ -405,7 +411,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             throw new DomainException($"Harita şablonu '{info.MapKey}' tam {RequiredServerCount} veri sunucusu içermelidir (bulunan: {serverPositions.Count}).");
         }
 
-        ValidateBotSpawns(p1Spawn.Value, botSpawns, info.MapKey);
+        ValidateBotSpawns(p1Spawn.Value, botSpawns, info.MapKey, RequiredBotSpawnCount);
         ValidateReachability(
             tiles,
             p1Spawn.Value,
@@ -511,7 +517,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         usedPositions.Add(exitPos);
         availablePool.Remove(exitPos);
 
-        // 5. 4 Güvenlik Botu Doğuş Noktası (Manhattan mesafesi >= 10 garantili)
+        // 5. En az 6 Güvenlik Botu Doğuş Noktası (Manhattan mesafesi >= 10 garantili)
         var botSpawns = SelectSafeBotSpawns(availablePool, p1Spawn, rng);
         foreach (var spawn in botSpawns)
         {
@@ -575,7 +581,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         patrolWaypoints.Add(overclockPos);
         patrolWaypoints.AddRange(botSpawns);
 
-        ValidateBotSpawns(p1Spawn, botSpawns, mapKey);
+        ValidateBotSpawns(p1Spawn, botSpawns, mapKey, ProceduralBotSpawnCount);
         ValidateReachability(
             tiles,
             p1Spawn,
@@ -744,19 +750,19 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             .Where(pos => p1Spawn.ManhattanDistance(pos) >= MinBotSpawnManhattanDistance)
             .ToList();
 
-        if (farCandidates.Count < RequiredBotSpawnCount)
+        if (farCandidates.Count < ProceduralBotSpawnCount)
         {
             throw new DomainException(
                 $"Prosedürel haritada güvenli bot doğuş mesafesi (>={MinBotSpawnManhattanDistance}) sağlayan yeterli kare bulunamadı.");
         }
 
-        var selected = new List<GridPosition>(RequiredBotSpawnCount);
+        var selected = new List<GridPosition>(ProceduralBotSpawnCount);
 
         // İlk geçişte botları birbirinden en az 3 Manhattan mesafe uzakta seç
         var shuffled = farCandidates.OrderBy(_ => rng.Next()).ToList();
         foreach (var candidate in shuffled)
         {
-            if (selected.Count == RequiredBotSpawnCount)
+            if (selected.Count == ProceduralBotSpawnCount)
             {
                 break;
             }
@@ -770,7 +776,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         // Eksik kalırsa kalan güvenli adaylardan tamamla
         foreach (var candidate in shuffled)
         {
-            if (selected.Count == RequiredBotSpawnCount)
+            if (selected.Count == ProceduralBotSpawnCount)
             {
                 break;
             }
@@ -840,7 +846,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         int levelNumber,
         Random rng)
     {
-        int desiredLasers = levelNumber >= 35 ? 4 : (levelNumber >= 20 ? 3 : 2);
+        int desiredLasers = levelNumber >= 70 ? 5 : (levelNumber >= 35 ? 4 : (levelNumber >= 20 ? 3 : 2));
 
         // İki yanında karşılıklı duvar olan koridor boğazları lazer için idealdir
         var chokePoints = availablePool
@@ -881,12 +887,13 @@ public sealed class DataCenterMapGenerator : IMapGenerator
     private static void ValidateBotSpawns(
         GridPosition p1Spawn,
         IReadOnlyList<GridPosition> botSpawns,
-        string mapKey)
+        string mapKey,
+        int minRequiredCount)
     {
-        if (botSpawns.Count < RequiredBotSpawnCount)
+        if (botSpawns.Count < minRequiredCount)
         {
             throw new DomainException(
-                $"Harita '{mapKey}' en az {RequiredBotSpawnCount} güvenlik botu başlangıç noktası içermelidir (bulunan: {botSpawns.Count}).");
+                $"Harita '{mapKey}' en az {minRequiredCount} güvenlik botu başlangıç noktası içermelidir (bulunan: {botSpawns.Count}).");
         }
 
         foreach (var botSpawn in botSpawns)

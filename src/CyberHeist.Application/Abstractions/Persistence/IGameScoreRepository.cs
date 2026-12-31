@@ -16,4 +16,8 @@ public interface IGameScoreRepository
         CancellationToken cancellationToken = default);
 
     Task<bool> SoftDeleteAsync(Guid scoreId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<LevelProgressDto>> GetUserLevelProgressAsync(
+        string userId,
+        CancellationToken cancellationToken = default);
 }

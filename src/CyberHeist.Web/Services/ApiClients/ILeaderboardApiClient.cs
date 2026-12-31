@@ -17,4 +17,8 @@ public interface ILeaderboardApiClient
         RecordScoreRequestDto request,
         string bearerToken,
         CancellationToken cancellationToken = default);
+
+    Task<ApiResult<IReadOnlyList<LevelProgressDto>>> GetUserLevelProgressAsync(
+        string bearerToken,
+        CancellationToken cancellationToken = default);
 }

@@ -27,6 +27,7 @@
 {
     <div class="mx-auto" style="max-width: 820px;">
         <GameSetupPanel AvailableMaps="_availableMaps"
+                        GetMaxUnlockedLevel="GetMaxUnlockedLevel"
                         ShowCancelButton="_state is not null && _state.Status != GameStatus.Ready"
                         OnStartGame="StartNewGameAsync"
                         OnCancel="CancelSetup" />
@@ -45,7 +46,7 @@ else
         @* ÜST ŞERİT 1: Durum, LED Sunucular, Skor/Kombo/Süre, VPN/OC & Bot FSM Radarı *@
         <div class="ch-tactical-bar mb-2" role="region" aria-label="Üst taktiksel durum ve bot radarı">
             <div class="ch-tactical-group">
-                <span class="badge ch-tac-level-badge font-monospace">BÖLÜM @_state.LevelNumber / @DataCenterMapGenerator.MaxLevel</span>
+                <span class="badge ch-tac-level-badge font-monospace">BÖLÜM @_state.LevelNumber</span>
                 <span class="ch-tac-map-badge font-monospace text-truncate">
                     <span class="ch-tac-dot @(_state.IsRedAlert ? "ch-tac-dot-alert" : isPaused ? "ch-tac-dot-paused" : "ch-tac-dot-live")" aria-hidden="true"></span>
                     @_state.MapName
@@ -206,7 +207,7 @@ else
                                 }
                                 <div>
                                     <div class="ch-mission-kicker font-monospace">
-                                        @(isVictory ? $"OPERASYON RAPORU // BÖLÜM {_state.LevelNumber} / {DataCenterMapGenerator.MaxLevel}" : "SİSTEM UYARISI // TERMİNAL KİLİTLENDİ")
+                                        @(isVictory ? $"OPERASYON RAPORU // BÖLÜM {_state.LevelNumber}" : "SİSTEM UYARISI // TERMİNAL KİLİTLENDİ")
                                     </div>
                                     <h4 class="ch-mission-title mb-1">
                                         @(isVictory ? "GÖREV TAMAMLANDI" : "BAĞLANTI KESİLDİ")
@@ -263,7 +264,7 @@ else
                             @if (isVictory && hasNextLevel)
                             {
                                 <button type="button" class="btn btn-sm ch-btn-neon-green fw-semibold" disabled="@_isStarting" @onclick="StartNextLevelAsync">
-                                    ▶ Sonraki Bölüm (Bölüm @nextLevelNumber/@DataCenterMapGenerator.MaxLevel)
+                                    ▶ Sonraki Bölüm (Bölüm @nextLevelNumber)
                                 </button>
                             }
                             <button type="button" class="btn btn-sm ch-btn-neon-cyan fw-semibold" disabled="@_isStarting" @onclick="RestartCurrentGameAsync">
@@ -336,6 +337,7 @@ else
     public Guid? SaveId { get; set; }
 
     private IReadOnlyList<CyberHeist.Application.Engine.Models.MapTemplateInfo> _availableMaps = [];
+    private readonly Dictionary<(GameMode Mode, DifficultyLevel Difficulty), int> _highestCompletedByKey = new();
     private GameStateDto? _state;
     private NewGameRequestDto _lastRequest = new();
     private string? _accessToken;
@@ -374,10 +376,51 @@ else
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         _accessToken = authState.User.FindFirst("access_token")?.Value;
 
+        if (!string.IsNullOrWhiteSpace(_accessToken))
+        {
+            await LoadUserLevelProgressAsync();
+        }
+
         if (SaveId.HasValue && !string.IsNullOrWhiteSpace(_accessToken))
         {
             await LoadSavedGameAsync(SaveId.Value);
         }
+    }
+
+    private async Task LoadUserLevelProgressAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_accessToken))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await LeaderboardApiClient.GetUserLevelProgressAsync(_accessToken);
+            if (result.IsSuccess && result.Data is not null)
+            {
+                _highestCompletedByKey.Clear();
+                foreach (var entry in result.Data)
+                {
+                    var key = (entry.GameMode, entry.Difficulty);
+                    int existing = _highestCompletedByKey.TryGetValue(key, out int prev) ? prev : 0;
+                    _highestCompletedByKey[key] = Math.Max(existing, entry.HighestCompletedLevel);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Kullanıcı bölüm ilerlemesi yüklenirken hata oluştu.");
+        }
+    }
+
+    private int GetMaxUnlockedLevel(GameMode mode, DifficultyLevel difficulty)
+    {
+        int highestCompleted = _highestCompletedByKey.TryGetValue((mode, difficulty), out int completed)
+            ? completed
+            : 0;
+
+        return Math.Clamp(highestCompleted + 1, 1, DataCenterMapGenerator.MaxLevel);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -485,6 +528,17 @@ else
         {
             await CancelCountdownAsync();
             await StopGameLoopAsync();
+
+            int maxUnlocked = GetMaxUnlockedLevel(request.Mode, request.Difficulty);
+            int clampedLevel = Math.Clamp(request.LevelNumber, 1, maxUnlocked);
+            if (clampedLevel != request.LevelNumber)
+            {
+                request = request with
+                {
+                    LevelNumber = clampedLevel,
+                    MapKey = DataCenterMapGenerator.GetLevelMapKey(clampedLevel)
+                };
+            }
 
             _lastRequest = request;
             _matchResultSaved = false;
@@ -745,6 +799,14 @@ else
                         if (_state.Status is GameStatus.Won or GameStatus.Lost)
                         {
                             shouldExitLoop = true;
+
+                            if (_state.Status == GameStatus.Won)
+                            {
+                                var progressKey = (_state.Mode, _state.Difficulty);
+                                int existing = _highestCompletedByKey.TryGetValue(progressKey, out int prev) ? prev : 0;
+                                _highestCompletedByKey[progressKey] = Math.Max(existing, _state.LevelNumber);
+                            }
+
                             await StopMusicImmediateSafeAsync();
                             StateHasChanged();
 

@@ -61,4 +61,21 @@ public sealed class LeaderboardController : ControllerBase
         await _leaderboardService.RecordMatchResultAsync(userId, request, cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("progress")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<LevelProgressDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<LevelProgressDto>>> GetUserLevelProgress(
+        CancellationToken cancellationToken)
+    {
+        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized();
+        }
+
+        var progress = await _leaderboardService.GetUserLevelProgressAsync(userId, cancellationToken);
+        return Ok(progress);
+    }
 }

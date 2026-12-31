@@ -19,7 +19,6 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private const int EmpRangeManhattan = 3;
     private const double EmpStunDurationSeconds = 3.0;
     private const double OverclockDurationSeconds = 5.0;
-    private const long LaserCycleTicks = 20;
     private const int MaxTerminalEvents = 8;
     private const double MinComboMultiplier = 1.0;
     private const double MaxComboMultiplier = 3.0;
@@ -57,7 +56,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private string? _winnerMessage;
     private string? _statusMessage;
 
-    private bool IsLaserActive => (_tickCount / LaserCycleTicks) % 2 == 0;
+    private long CurrentLaserCycleTicks => _levelNumber >= 60 ? 16 : (_levelNumber >= 30 ? 18 : 20);
+    private bool IsLaserActive => (_tickCount / CurrentLaserCycleTicks) % 2 == 0;
 
     private readonly List<PlayerAgent> _players = [];
     private readonly List<BotAgent> _bots = [];
@@ -96,9 +96,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _rivalDifficulty = request.Mode == GameMode.VsAi
             ? (request.RivalDifficulty ?? DifficultyLevel.Medium)
             : null;
-        _securityConfig = DifficultyPresets.GetSecurityConfig(_difficulty);
-        _rivalConfig = DifficultyPresets.GetRivalConfig(_rivalDifficulty ?? DifficultyLevel.Medium);
         _levelNumber = clampedLevel;
+        _securityConfig = DifficultyPresets.GetForLevel(_difficulty, _levelNumber);
+        _rivalConfig = DifficultyPresets.GetRivalConfig(_rivalDifficulty ?? DifficultyLevel.Medium);
         _mapKey = generatedMap.MapKey;
         _mapName = generatedMap.MapName;
         _width = generatedMap.Width;
@@ -248,9 +248,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _mode = snapshot.Mode;
         _difficulty = snapshot.Difficulty;
         _rivalDifficulty = snapshot.RivalDifficulty;
-        _securityConfig = DifficultyPresets.GetSecurityConfig(_difficulty);
-        _rivalConfig = DifficultyPresets.GetRivalConfig(_rivalDifficulty ?? DifficultyLevel.Medium);
         _levelNumber = Math.Clamp(snapshot.LevelNumber, 1, DataCenterMapGenerator.MaxLevel);
+        _securityConfig = DifficultyPresets.GetForLevel(_difficulty, _levelNumber);
+        _rivalConfig = DifficultyPresets.GetRivalConfig(_rivalDifficulty ?? DifficultyLevel.Medium);
         _mapKey = snapshot.MapKey;
         _mapName = snapshot.MapName;
         _width = snapshot.Width;

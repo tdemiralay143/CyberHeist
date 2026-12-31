@@ -89,4 +89,16 @@ public sealed class LeaderboardService : ILeaderboardService
             safeSize,
             cancellationToken);
     }
+
+    public Task<IReadOnlyList<LevelProgressDto>> GetUserLevelProgressAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            throw new DomainException("Bölüm ilerlemesi sorgusu için geçerli kullanıcı kimliği gereklidir.");
+        }
+
+        return _scoreRepository.GetUserLevelProgressAsync(userId, cancellationToken);
+    }
 }

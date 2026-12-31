@@ -107,6 +107,36 @@ public sealed class LeaderboardServiceTests
             service.RecordMatchResultAsync(" ", request));
     }
 
+    [Fact]
+    public async Task GetUserLevelProgressAsync_ReturnsHighestCompletedLevelPerModeAndDifficulty()
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        scoreRepo.Scores.AddRange(
+        [
+            new GameScore { Id = Guid.NewGuid(), UserId = "user-7", GameMode = GameMode.SinglePlayer, Difficulty = DifficultyLevel.Easy, LevelNumber = 3, IsVictory = true },
+            new GameScore { Id = Guid.NewGuid(), UserId = "user-7", GameMode = GameMode.SinglePlayer, Difficulty = DifficultyLevel.Easy, LevelNumber = 9, IsVictory = true },
+            new GameScore { Id = Guid.NewGuid(), UserId = "user-7", GameMode = GameMode.SinglePlayer, Difficulty = DifficultyLevel.Easy, LevelNumber = 12, IsVictory = false },
+            new GameScore { Id = Guid.NewGuid(), UserId = "user-7", GameMode = GameMode.VsAi, Difficulty = DifficultyLevel.Hard, LevelNumber = 5, IsVictory = true },
+            new GameScore { Id = Guid.NewGuid(), UserId = "other-user", GameMode = GameMode.SinglePlayer, Difficulty = DifficultyLevel.Easy, LevelNumber = 50, IsVictory = true }
+        ]);
+
+        var service = new LeaderboardService(scoreRepo, new FakeHeatmapRepository(), new FakeUnitOfWork());
+        var progress = await service.GetUserLevelProgressAsync("user-7");
+
+        Assert.Equal(2, progress.Count);
+        Assert.Contains(progress, p => p.GameMode == GameMode.SinglePlayer && p.Difficulty == DifficultyLevel.Easy && p.HighestCompletedLevel == 9);
+        Assert.Contains(progress, p => p.GameMode == GameMode.VsAi && p.Difficulty == DifficultyLevel.Hard && p.HighestCompletedLevel == 5);
+    }
+
+    [Fact]
+    public async Task GetUserLevelProgressAsync_EmptyUserId_ThrowsDomainException()
+    {
+        var service = new LeaderboardService(new FakeGameScoreRepository(), new FakeHeatmapRepository(), new FakeUnitOfWork());
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            service.GetUserLevelProgressAsync(" "));
+    }
+
     private sealed class FakeGameScoreRepository : IGameScoreRepository
     {
         public List<GameScore> Scores { get; } = [];
@@ -141,6 +171,22 @@ public sealed class LeaderboardServiceTests
 
             match.IsDeleted = true;
             return Task.FromResult(true);
+        }
+
+        public Task<IReadOnlyList<LevelProgressDto>> GetUserLevelProgressAsync(
+            string userId,
+            CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<LevelProgressDto> result = Scores
+                .Where(s => !s.IsDeleted && s.UserId == userId && s.IsVictory)
+                .GroupBy(s => new { s.GameMode, s.Difficulty })
+                .Select(g => new LevelProgressDto(
+                    g.Key.GameMode,
+                    g.Key.Difficulty,
+                    g.Max(s => s.LevelNumber)))
+                .ToList();
+
+            return Task.FromResult(result);
         }
     }
 

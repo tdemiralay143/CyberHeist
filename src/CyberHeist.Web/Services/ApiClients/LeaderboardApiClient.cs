@@ -56,4 +56,15 @@ public sealed class LeaderboardApiClient : ApiClientBase, ILeaderboardApiClient
             bearerToken,
             cancellationToken);
     }
+
+    public Task<ApiResult<IReadOnlyList<LevelProgressDto>>> GetUserLevelProgressAsync(
+        string bearerToken,
+        CancellationToken cancellationToken = default)
+    {
+        return SendAsync<IReadOnlyList<LevelProgressDto>>(
+            HttpMethod.Get,
+            "api/leaderboard/progress",
+            bearerToken: bearerToken,
+            cancellationToken: cancellationToken);
+    }
 }
