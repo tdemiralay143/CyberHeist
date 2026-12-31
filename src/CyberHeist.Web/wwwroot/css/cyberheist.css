@@ -26,10 +26,49 @@ html, body {
     max-width: 100%;
 }
 
+.ch-app-shell {
+    position: relative;
+    background-color: var(--ch-bg-dark);
+    isolation: isolate;
+}
+
+.ch-cyber-bg-mesh {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--ch-bg-dark);
+    background-image:
+        radial-gradient(circle at 15% 12%, rgba(0, 240, 255, 0.11), transparent 42%),
+        radial-gradient(circle at 86% 18%, rgba(181, 101, 255, 0.10), transparent 40%),
+        radial-gradient(circle at 52% 92%, rgba(0, 255, 136, 0.07), transparent 45%),
+        linear-gradient(rgba(0, 240, 255, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.032) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+    animation: ch-mesh-drift 28s linear infinite;
+}
+
+@keyframes ch-mesh-drift {
+    0% {
+        background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+    }
+    100% {
+        background-position: 0 0, 0 0, 0 0, 42px 42px, 42px 42px;
+    }
+}
+
 .ch-navbar {
-    background: linear-gradient(90deg, #091020 0%, #0f1b33 100%);
-    border-bottom: 1px solid var(--ch-border);
-    box-shadow: 0 4px 20px rgba(0, 240, 255, 0.08);
+    background: linear-gradient(90deg, rgba(8, 14, 28, 0.92) 0%, rgba(14, 26, 52, 0.88) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 240, 255, 0.22);
+    box-shadow: 0 4px 24px rgba(0, 240, 255, 0.1);
+}
+
+.ch-footer {
+    background: rgba(7, 11, 20, 0.82);
+    border-color: rgba(31, 51, 88, 0.75) !important;
+    backdrop-filter: blur(8px);
 }
 
 .ch-brand {
@@ -41,15 +80,17 @@ html, body {
 }
 
 .ch-card {
-    background-color: var(--ch-bg-panel);
-    border: 1px solid var(--ch-border);
-    border-radius: 0.75rem;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(180deg, rgba(16, 26, 48, 0.84) 0%, rgba(10, 17, 33, 0.88) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 240, 255, 0.18);
+    border-radius: 0.85rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .ch-card-header {
-    background-color: var(--ch-bg-panel-alt);
-    border-bottom: 1px solid var(--ch-border);
+    background: linear-gradient(90deg, rgba(19, 32, 60, 0.9) 0%, rgba(13, 23, 44, 0.85) 100%);
+    border-bottom: 1px solid rgba(0, 240, 255, 0.16);
     font-weight: 600;
     letter-spacing: 0.03em;
 }
@@ -131,11 +172,12 @@ html, body {
 }
 
 .ch-tile-exit-open {
-    background-color: rgba(0, 255, 136, 0.25);
+    background: radial-gradient(circle, rgba(0, 255, 136, 0.42) 0%, rgba(0, 255, 136, 0.14) 72%);
     color: var(--ch-neon-green);
     border: 1px solid var(--ch-neon-green);
-    text-shadow: 0 0 10px rgba(0, 255, 136, 0.9);
-    animation: ch-pulse 1.2s infinite ease-in-out;
+    text-shadow: 0 0 12px rgba(0, 255, 136, 0.95);
+    box-shadow: 0 0 14px rgba(0, 255, 136, 0.55), inset 0 0 10px rgba(0, 255, 136, 0.4);
+    animation: ch-portal-glow 1.25s infinite ease-in-out;
 }
 
 .ch-tile-vpn {
@@ -146,17 +188,40 @@ html, body {
 }
 
 .ch-entity-p1 {
-    background-color: rgba(0, 240, 255, 0.24);
+    background: radial-gradient(circle, rgba(0, 240, 255, 0.38) 0%, rgba(0, 240, 255, 0.15) 75%);
     color: var(--ch-neon-cyan);
     border: 1px solid var(--ch-neon-cyan);
-    text-shadow: 0 0 10px rgba(0, 240, 255, 0.9);
+    text-shadow: 0 0 12px rgba(0, 240, 255, 0.95);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.45), inset 0 0 8px rgba(0, 240, 255, 0.32);
 }
 
 .ch-entity-p1-vpn {
-    background-color: rgba(181, 101, 255, 0.30);
+    background: radial-gradient(circle, rgba(181, 101, 255, 0.45) 0%, rgba(181, 101, 255, 0.18) 75%);
     color: #ffffff;
     border: 1px dashed var(--ch-neon-purple);
-    text-shadow: 0 0 10px var(--ch-neon-purple);
+    text-shadow: 0 0 12px var(--ch-neon-purple);
+    box-shadow: 0 0 0 2px rgba(181, 101, 255, 0.35), 0 0 16px rgba(181, 101, 255, 0.75);
+    animation: ch-vpn-shield 1.1s infinite ease-in-out;
+}
+
+@keyframes ch-portal-glow {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 10px rgba(0, 255, 136, 0.45), inset 0 0 8px rgba(0, 255, 136, 0.35);
+    }
+    50% {
+        transform: scale(1.07);
+        box-shadow: 0 0 18px rgba(0, 255, 136, 0.85), inset 0 0 14px rgba(0, 255, 136, 0.65);
+    }
+}
+
+@keyframes ch-vpn-shield {
+    0%, 100% {
+        box-shadow: 0 0 0 1px rgba(181, 101, 255, 0.45), 0 0 12px rgba(181, 101, 255, 0.6);
+    }
+    50% {
+        box-shadow: 0 0 0 3px rgba(181, 101, 255, 0.75), 0 0 20px rgba(181, 101, 255, 0.95);
+    }
 }
 
 .ch-entity-p2 {
@@ -598,49 +663,609 @@ html, body {
     opacity: 0.55;
 }
 
-/* Canlı Hacker Terminal Olay Günlüğü */
-.cyber-terminal-log {
-    background-color: #040812;
+/* =========================================================
+   CyberHeist v3.0 — Komuta Çubuğu, HUD Köşeleri, Görev Raporu & Modern Terminal
+   ========================================================= */
+
+/* Üst Taktiksel Komuta Çubuğu */
+.ch-tactical-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+    padding: 0.6rem 0.95rem;
+    background: linear-gradient(90deg, rgba(11, 20, 40, 0.88) 0%, rgba(16, 29, 56, 0.84) 50%, rgba(11, 20, 40, 0.88) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 240, 255, 0.24);
+    border-radius: 0.85rem;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(0, 240, 255, 0.14);
+}
+
+.ch-tactical-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.ch-tac-map-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ch-text-main);
+    letter-spacing: 0.03em;
+}
+
+.ch-tac-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.ch-tac-dot-live {
+    background-color: var(--ch-neon-green);
+    box-shadow: 0 0 8px var(--ch-neon-green);
+    animation: ch-live-blink 1.6s infinite ease-in-out;
+}
+
+.ch-tac-dot-paused {
+    background-color: var(--ch-neon-amber);
+    box-shadow: 0 0 8px var(--ch-neon-amber);
+}
+
+.ch-tac-dot-alert {
+    background-color: var(--ch-neon-red);
+    box-shadow: 0 0 10px var(--ch-neon-red);
+    animation: ch-live-blink 0.55s infinite ease-in-out;
+}
+
+.ch-tac-level-badge {
+    background: rgba(0, 240, 255, 0.12);
+    color: var(--ch-neon-cyan);
+    border: 1px solid rgba(0, 240, 255, 0.38);
+    font-size: 0.72rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.ch-tac-label {
     font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
-    font-size: 0.76rem;
-    line-height: 1.45;
-    max-height: 185px;
-    overflow-y: auto;
-    padding: 0.65rem 0.75rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--ch-text-muted);
+    font-weight: 600;
+}
+
+.ch-tac-val {
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+/* 5+ Ayrı Parlayan LED Segmentli Sunucu İlerleme Çubuğu */
+.ch-led-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    background: rgba(4, 9, 20, 0.82);
+    border: 1px solid rgba(31, 51, 88, 0.85);
+    border-radius: 6px;
+}
+
+.ch-led-seg {
+    width: 16px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ch-led-off {
+    background-color: rgba(138, 160, 198, 0.16);
+    border: 1px solid rgba(138, 160, 198, 0.22);
+}
+
+.ch-led-lit {
+    background: linear-gradient(180deg, #ffd166 0%, #ffbe0b 100%);
+    border: 1px solid #ffe28a;
+    box-shadow: 0 0 8px rgba(255, 190, 11, 0.78), inset 0 0 4px rgba(255, 255, 255, 0.45);
+}
+
+.ch-led-strip-complete {
+    border-color: rgba(0, 255, 136, 0.55);
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.22);
+}
+
+.ch-led-strip-complete .ch-led-lit {
+    background: linear-gradient(180deg, #6effb8 0%, #00ff88 100%);
+    border-color: #b8ffdc;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.88), inset 0 0 4px rgba(255, 255, 255, 0.5);
+}
+
+.ch-tac-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.55rem;
+    border-radius: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(5, 11, 24, 0.85);
+    border: 1px solid rgba(31, 51, 88, 0.9);
+    color: var(--ch-text-main);
+}
+
+.ch-tac-combo {
+    color: var(--ch-text-muted);
+}
+
+.ch-tac-combo-hot {
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.22), rgba(0, 255, 136, 0.24));
+    border-color: var(--ch-neon-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+}
+
+.ch-tac-vpn-on {
+    background: rgba(181, 101, 255, 0.22);
+    border-color: var(--ch-neon-purple);
+    color: #f3e2ff;
+    box-shadow: 0 0 12px rgba(181, 101, 255, 0.45);
+}
+
+.ch-tac-vpn-off {
+    color: var(--ch-text-muted);
+    opacity: 0.7;
+}
+
+.ch-tac-emp-on {
+    background: rgba(0, 240, 255, 0.16);
+    border-color: rgba(0, 240, 255, 0.65);
+    color: #aef9ff;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.32);
+}
+
+.ch-tac-emp-off {
+    color: var(--ch-text-muted);
+    opacity: 0.65;
+}
+
+.ch-tac-icon-btn {
+    min-width: 34px;
+    height: 32px;
+    padding: 0 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.45rem;
+    background: rgba(5, 11, 24, 0.85);
+    border: 1px solid rgba(31, 51, 88, 0.95);
+    color: var(--ch-text-muted);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
+}
+
+.ch-tac-icon-btn:hover {
+    border-color: var(--ch-neon-cyan);
+    color: #ffffff;
+}
+
+.ch-tac-icon-btn:active {
+    transform: scale(0.94);
+}
+
+.ch-tac-icon-active {
+    background: rgba(0, 240, 255, 0.18);
+    border-color: var(--ch-neon-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.42);
+}
+
+.ch-tac-icon-active-green {
+    background: rgba(0, 255, 136, 0.14);
+    border-color: rgba(0, 255, 136, 0.65);
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+}
+
+.ch-btn-music-active {
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+.ch-status-ticker {
+    background: rgba(8, 15, 30, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 240, 255, 0.18);
+    border-radius: 0.6rem;
+    color: var(--ch-text-main);
+}
+
+/* Harita Siber Hedefleme Braketleri & Sarsıntı / EMP Şok Efektleri */
+.ch-board-shell {
+    position: relative;
+    border-radius: 0.85rem;
+}
+
+.ch-board-hud {
+    position: relative;
+    border: 1px solid rgba(0, 240, 255, 0.32);
+    background: radial-gradient(circle at center, rgba(10, 20, 40, 0.94) 0%, rgba(4, 8, 17, 0.98) 100%);
+    box-shadow: inset 0 0 32px rgba(0, 240, 255, 0.08), 0 12px 34px rgba(0, 0, 0, 0.6);
+}
+
+/* Üst Sol & Üst Sağ Siber Hedefleme Braketleri */
+.ch-board-hud::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) top left / 22px 2px no-repeat,
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) top left / 2px 22px no-repeat,
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) top right / 22px 2px no-repeat,
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) top right / 2px 22px no-repeat;
+    z-index: 3;
+    opacity: 0.9;
+}
+
+/* Alt Sol & Alt Sağ Siber Hedefleme Braketleri */
+.ch-hud-corners-bottom {
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) bottom left / 22px 2px no-repeat,
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) bottom left / 2px 22px no-repeat,
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) bottom right / 22px 2px no-repeat,
+        linear-gradient(var(--ch-neon-cyan), var(--ch-neon-cyan)) bottom right / 2px 22px no-repeat;
+    z-index: 3;
+    opacity: 0.9;
+}
+
+.board-red-alert::before,
+.board-red-alert .ch-hud-corners-bottom {
+    filter: hue-rotate(155deg) saturate(1.8);
+}
+
+.ch-alert-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #ff3864;
+    box-shadow: 0 0 10px #ff3864;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+    animation: ch-live-blink 0.55s infinite ease-in-out;
+}
+
+/* EMP Şok Dalgası & Alarm Ekran Sarsıntısı */
+.board-fx-emp {
+    animation: ch-emp-shockwave 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 1;
+}
+
+.board-fx-alert {
+    animation: ch-screen-shake 0.42s ease-in-out 1;
+}
+
+@keyframes ch-emp-shockwave {
+    0% {
+        transform: scale(1);
+        filter: brightness(1);
+    }
+    20% {
+        transform: scale(1.014) translate(-2px, 1px);
+        filter: brightness(1.38) saturate(1.35);
+        box-shadow: 0 0 36px rgba(0, 240, 255, 0.85);
+    }
+    45% {
+        transform: scale(0.994) translate(2px, -1px);
+        filter: brightness(1.16);
+    }
+    70% {
+        transform: scale(1.005) translate(-1px, 0);
+        filter: brightness(1.05);
+    }
+    100% {
+        transform: scale(1) translate(0, 0);
+        filter: brightness(1);
+    }
+}
+
+@keyframes ch-screen-shake {
+    0%, 100% {
+        transform: translate3d(0, 0, 0);
+    }
+    18% {
+        transform: translate3d(-4px, 2px, 0);
+    }
+    36% {
+        transform: translate3d(4px, -2px, 0);
+    }
+    54% {
+        transform: translate3d(-3px, -1px, 0);
+    }
+    72% {
+        transform: translate3d(3px, 1px, 0);
+    }
+}
+
+/* Modern Bölüm Sonu Görev Raporu Kartı */
+.ch-mission-report {
+    padding: 1.15rem 1.25rem;
+    border-radius: 0.9rem;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    animation: terminalSlideIn 0.3s ease-out;
+}
+
+.ch-mission-victory {
+    background: linear-gradient(135deg, rgba(6, 32, 26, 0.92) 0%, rgba(10, 24, 46, 0.92) 100%);
+    border: 1px solid rgba(0, 255, 136, 0.55);
+    box-shadow: 0 0 28px rgba(0, 255, 136, 0.16), 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+.ch-mission-defeat {
+    background: linear-gradient(135deg, rgba(40, 10, 22, 0.92) 0%, rgba(14, 18, 36, 0.92) 100%);
+    border: 1px solid rgba(255, 56, 100, 0.6);
+    box-shadow: 0 0 28px rgba(255, 56, 100, 0.18), 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+.ch-mission-kicker {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--ch-neon-cyan);
+    opacity: 0.9;
+}
+
+.ch-mission-defeat .ch-mission-kicker {
+    color: #ff7a98;
+}
+
+.ch-mission-title {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    text-shadow: 0 0 14px rgba(0, 255, 136, 0.35);
+}
+
+.ch-mission-defeat .ch-mission-title {
+    text-shadow: 0 0 14px rgba(255, 56, 100, 0.45);
+}
+
+.rank-badge-lg {
+    min-width: 72px;
+    min-height: 72px;
+}
+
+.rank-badge-lg .rank-badge-grade {
+    font-size: 1.8rem;
+}
+
+.ch-stat-mini {
+    background: rgba(5, 10, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 0.6rem;
+    padding: 0.55rem 0.7rem;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.15rem;
 }
 
-.cyber-terminal-line {
-    word-break: break-word;
-    border-left: 2px solid transparent;
-    padding-left: 0.45rem;
-}
-
-.cyber-terminal-ts {
+.ch-stat-mini-label {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.09em;
     color: var(--ch-text-muted);
-    margin-right: 0.3rem;
 }
 
-.cyber-terminal-info {
-    color: #9edbff;
-    border-left-color: var(--ch-neon-cyan);
+.ch-stat-mini-value {
+    font-size: 1.02rem;
+    font-weight: 700;
 }
 
-.cyber-terminal-success {
+.ch-btn-neon-green {
+    background: linear-gradient(90deg, #00ff88, #00d4aa);
+    color: #041810;
+    border: none;
+    box-shadow: 0 0 14px rgba(0, 255, 136, 0.45);
+}
+
+.ch-btn-neon-green:hover:not(:disabled) {
+    background: linear-gradient(90deg, #4dffaa, #00f0c0);
+    color: #041810;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.7);
+}
+
+.ch-btn-neon-cyan {
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.22), rgba(0, 180, 255, 0.24));
+    color: #d6fbff;
+    border: 1px solid var(--ch-neon-cyan);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.28);
+}
+
+.ch-btn-neon-cyan:hover:not(:disabled) {
+    background: rgba(0, 240, 255, 0.34);
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.52);
+}
+
+/* =========================================================
+   >_ SİSTEM TERMİNALİ — Kart Satırlı Neon Olay Günlüğü
+   ========================================================= */
+
+.ch-terminal-card {
+    border-color: rgba(0, 240, 255, 0.24);
+}
+
+.ch-terminal-header {
+    background: linear-gradient(90deg, rgba(7, 16, 34, 0.95) 0%, rgba(13, 28, 54, 0.92) 100%);
+}
+
+.terminal-live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(0, 255, 136, 0.12);
+    border: 1px solid rgba(0, 255, 136, 0.4);
+}
+
+.terminal-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--ch-neon-green);
+    box-shadow: 0 0 8px var(--ch-neon-green);
+    animation: ch-live-blink 1.25s infinite ease-in-out;
+}
+
+.terminal-live-text {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     color: var(--ch-neon-green);
+}
+
+.ch-terminal-count-badge {
+    background: rgba(0, 240, 255, 0.1);
+    color: var(--ch-neon-cyan);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    font-size: 0.7rem;
+}
+
+@keyframes ch-live-blink {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.3;
+        transform: scale(0.85);
+    }
+}
+
+.cyber-terminal-log {
+    background: linear-gradient(180deg, #040914 0%, #060d1c 100%);
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.77rem;
+    max-height: 225px;
+    overflow-y: auto;
+    padding: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 240, 255, 0.4) rgba(6, 13, 28, 0.8);
+}
+
+.cyber-terminal-log::-webkit-scrollbar {
+    width: 6px;
+}
+
+.cyber-terminal-log::-webkit-scrollbar-track {
+    background: rgba(6, 13, 28, 0.9);
+    border-radius: 999px;
+}
+
+.cyber-terminal-log::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(0, 240, 255, 0.55), rgba(0, 255, 136, 0.45));
+    border-radius: 999px;
+}
+
+.cyber-terminal-log::-webkit-scrollbar-thumb:hover {
+    background: var(--ch-neon-cyan);
+}
+
+.terminal-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.45rem;
+    border-left: 3px solid transparent;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    border-right: 1px solid rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    line-height: 1.35;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.terminal-ts-badge {
+    flex-shrink: 0;
+    font-size: 0.67rem;
+    font-weight: 600;
+    color: var(--ch-text-muted);
+    background: rgba(4, 10, 22, 0.85);
+    border: 1px solid rgba(138, 160, 198, 0.22);
+    border-radius: 999px;
+    padding: 0.12rem 0.45rem;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    margin-top: 1px;
+}
+
+.terminal-msg {
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-word;
+    line-height: 1.35;
+}
+
+.terminal-entry-info {
+    background: rgba(0, 240, 255, 0.065);
+    border-left-color: var(--ch-neon-cyan);
+    color: #b8ecff;
+    box-shadow: inset 3px 0 10px -4px rgba(0, 240, 255, 0.45);
+}
+
+.terminal-entry-success {
+    background: rgba(0, 255, 136, 0.075);
     border-left-color: var(--ch-neon-green);
+    color: #9effcc;
+    box-shadow: inset 3px 0 10px -4px rgba(0, 255, 136, 0.5);
 }
 
-.cyber-terminal-warning {
-    color: var(--ch-neon-amber);
+.terminal-entry-warning {
+    background: rgba(255, 190, 11, 0.08);
     border-left-color: var(--ch-neon-amber);
+    color: #ffe08a;
+    box-shadow: inset 3px 0 10px -4px rgba(255, 190, 11, 0.5);
 }
 
-.cyber-terminal-danger {
-    color: #ff6b8b;
+.terminal-entry-danger {
+    background: rgba(255, 56, 100, 0.1);
     border-left-color: var(--ch-neon-red);
+    color: #ff99b0;
+    box-shadow: inset 3px 0 10px -4px rgba(255, 56, 100, 0.6);
+}
+
+.terminal-entry-latest {
+    animation: terminalSlideIn 0.28s ease-out;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.16), inset 3px 0 12px -3px currentColor;
+}
+
+@keyframes terminalSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Bölüm Sonu Rütbe Rozeti */
@@ -705,6 +1330,27 @@ html, body {
 }
 
 /* 360px Dar Mobil İyileştirmeleri */
+@media (max-width: 576px) {
+    .ch-tactical-bar {
+        padding: 0.5rem 0.65rem;
+        gap: 0.45rem 0.6rem;
+    }
+
+    .ch-led-seg {
+        width: 12px;
+        height: 9px;
+    }
+
+    .ch-tac-pill {
+        font-size: 0.72rem;
+        padding: 0.2rem 0.42rem;
+    }
+
+    .ch-mission-report {
+        padding: 0.9rem;
+    }
+}
+
 @media (max-width: 400px) {
     .ch-cell {
         width: clamp(12px, 4.15vw, 17px);
@@ -718,8 +1364,19 @@ html, body {
     }
 
     .cyber-terminal-log {
-        max-height: 150px;
+        max-height: 175px;
         font-size: 0.72rem;
+        padding: 0.5rem;
+    }
+
+    .terminal-entry {
+        padding: 0.38rem 0.48rem;
+        gap: 0.42rem;
+    }
+
+    .terminal-ts-badge {
+        font-size: 0.62rem;
+        padding: 0.1rem 0.36rem;
     }
 
     .rank-badge {
@@ -729,5 +1386,16 @@ html, body {
 
     .rank-badge-grade {
         font-size: 1.3rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ch-cyber-bg-mesh,
+    .terminal-entry-latest,
+    .board-fx-emp,
+    .board-fx-alert,
+    .ch-tile-exit-open,
+    .ch-entity-p1-vpn {
+        animation: none !important;
     }
 }

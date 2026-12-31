@@ -15,33 +15,38 @@
     var aiPathLookup = BuildAiPathLookup(State);
     var heatmapLookup = BuildHeatmapLookup(State);
 
-    <div class="ch-board-wrapper board-crt @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
-        @if (State.IsRedAlert)
-        {
-            <div class="ch-red-alert-strip" role="status" aria-live="polite">
-                ⚠ KIRMIZI ALARM — GÜVENLİK BOTLARI TAKİPTE
-            </div>
-        }
+    <div class="ch-board-shell @BoardEffectClass">
+        <div class="ch-board-wrapper board-crt ch-board-hud @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
+            <span class="ch-hud-corners-bottom" aria-hidden="true"></span>
 
-        <div class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
-            @for (int y = 0; y < State.Height; y++)
+            @if (State.IsRedAlert)
             {
-                @for (int x = 0; x < State.Width; x++)
-                {
-                    var pos = new GridPosition(x, y);
-                    var cell = ResolveCell(pos, State.Tiles[x, y], playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
-                    <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
-                        @if (UseVisualSprites && !string.IsNullOrEmpty(cell.SpritePath))
-                        {
-                            <img src="@cell.SpritePath" alt="@cell.AltText" class="sprite-icon @cell.SpriteExtraClass" draggable="false" />
-                        }
-                        else
-                        {
-                            @cell.Symbol
-                        }
-                    </span>
-                }
+                <div class="ch-red-alert-strip" role="status" aria-live="polite">
+                    <span class="ch-alert-dot" aria-hidden="true"></span>
+                    ⚠ GÜVENLİK ALARMI — TAKİP AKTİF
+                </div>
             }
+
+            <div class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
+                @for (int y = 0; y < State.Height; y++)
+                {
+                    @for (int x = 0; x < State.Width; x++)
+                    {
+                        var pos = new GridPosition(x, y);
+                        var cell = ResolveCell(pos, State.Tiles[x, y], playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
+                        <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
+                            @if (UseVisualSprites && !string.IsNullOrEmpty(cell.SpritePath))
+                            {
+                                <img src="@cell.SpritePath" alt="@cell.AltText" class="sprite-icon @cell.SpriteExtraClass" draggable="false" />
+                            }
+                            else
+                            {
+                                @cell.Symbol
+                            }
+                        </span>
+                    }
+                }
+            </div>
         </div>
     </div>
 
@@ -95,6 +100,9 @@
 
     [Parameter]
     public bool UseVisualSprites { get; set; } = true;
+
+    [Parameter]
+    public string BoardEffectClass { get; set; } = string.Empty;
 
     private readonly record struct CellVisual(
         char Symbol,

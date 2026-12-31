@@ -1,15 +1,16 @@
 @inherits LayoutComponentBase
 
-<div class="d-flex flex-column min-vh-100">
+<div class="ch-app-shell d-flex flex-column min-vh-100">
+    <div class="ch-cyber-bg-mesh" aria-hidden="true"></div>
     <NavMenu />
-    <main class="flex-grow-1 py-4">
+    <main class="flex-grow-1 py-4 position-relative">
         <div class="container">
             @Body
         </div>
     </main>
-    <footer class="border-top border-secondary-subtle py-3 text-center text-secondary small">
+    <footer class="ch-footer border-top py-3 text-center text-secondary small position-relative">
         <div class="container">
-            CyberHeist &copy; @DateTime.UtcNow.Year — Metin/ASCII Tabanlı Yapay Zeka Veri Merkezi Sızma Oyunu (.NET 10)
+            CyberHeist &copy; @DateTime.UtcNow.Year — Yapay Zekâ Tabanlı Veri Merkezi Sızma Komuta Arayüzü (.NET 10)
         </div>
     </footer>
 </div>

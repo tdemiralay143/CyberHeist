@@ -125,20 +125,31 @@
             </button>
 
             <div class="row g-2">
-                <div class="col-6 d-grid">
+                <div class="col-4 d-grid">
                     <button type="button"
                             class="btn btn-sm @(UseVisualSprites ? "btn-outline-info" : "btn-outline-light")"
                             aria-pressed="@UseVisualSprites"
+                            title="Görsel ikon / klasik ASCII modu"
                             @onclick="OnToggleVisualMode">
-                        @(UseVisualSprites ? "🎨 Neon İkonlar" : "⌨ Klasik ASCII")
+                        @(UseVisualSprites ? "🎨 İkon" : "⌨ ASCII")
                     </button>
                 </div>
-                <div class="col-6 d-grid">
+                <div class="col-4 d-grid">
                     <button type="button"
                             class="btn btn-sm @(SoundEnabled ? "btn-outline-success" : "btn-outline-secondary")"
                             aria-pressed="@SoundEnabled"
+                            title="Ses efektlerini aç/kapat"
                             @onclick="OnToggleSound">
-                        @(SoundEnabled ? "🔊 Ses: Açık" : "🔇 Ses: Kapalı")
+                        @(SoundEnabled ? "🔊 Ses" : "🔇 Ses")
+                    </button>
+                </div>
+                <div class="col-4 d-grid">
+                    <button type="button"
+                            class="btn btn-sm @(MusicEnabled ? "btn-outline-info ch-btn-music-active" : "btn-outline-secondary")"
+                            aria-pressed="@MusicEnabled"
+                            title="Synthwave arka plan müziğini aç/kapat"
+                            @onclick="OnToggleMusic">
+                        @(MusicEnabled ? "🎵 Müzik" : "🎵 Kapalı")
                     </button>
                 </div>
             </div>
@@ -208,24 +219,35 @@
             </div>
         </div>
 
-        <div class="ch-card overflow-hidden">
-            <div class="ch-card-header p-2 px-3 d-flex justify-content-between align-items-center small">
-                <span class="font-monospace text-info">&gt;_ SİSTEM TERMİNALİ</span>
-                <span class="badge text-bg-dark font-monospace">@State.TerminalEvents.Count olay</span>
+        <div class="ch-card ch-terminal-card overflow-hidden">
+            <div class="ch-card-header ch-terminal-header p-2 px-3 d-flex justify-content-between align-items-center small">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="terminal-live-indicator" title="Canlı akış aktif">
+                        <span class="terminal-live-dot" aria-hidden="true"></span>
+                        <span class="terminal-live-text">LIVE</span>
+                    </span>
+                    <span class="font-monospace text-info fw-semibold">&gt;_ SİSTEM TERMİNALİ</span>
+                </div>
+                <span class="badge ch-terminal-count-badge font-monospace">@State.TerminalEvents.Count olay</span>
             </div>
             <div class="cyber-terminal-log" role="log" aria-live="polite" aria-label="Canlı hacker terminal olay günlüğü">
                 @if (State.TerminalEvents.Count == 0)
                 {
-                    <div class="cyber-terminal-line cyber-terminal-info">
-                        <span class="cyber-terminal-ts">[00:00]</span> Bağlantı kuruldu. Operasyon bekleniyor...
+                    <div class="terminal-entry terminal-entry-info">
+                        <span class="terminal-ts-badge">00:00</span>
+                        <span class="terminal-msg">Bağlantı kuruldu. Operasyon bekleniyor...</span>
                     </div>
                 }
                 else
                 {
-                    @foreach (var ev in State.TerminalEvents.Reverse())
+                    var orderedEvents = State.TerminalEvents.Reverse().ToList();
+                    @for (int i = 0; i < orderedEvents.Count; i++)
                     {
-                        <div class="cyber-terminal-line @GetTerminalSeverityClass(ev.Severity)">
-                            <span class="cyber-terminal-ts">[@ev.Timestamp]</span> @ev.Message
+                        var ev = orderedEvents[i];
+                        bool isLatest = i == 0;
+                        <div class="terminal-entry @GetTerminalSeverityClass(ev.Severity) @(isLatest ? "terminal-entry-latest" : string.Empty)">
+                            <span class="terminal-ts-badge">@ev.Timestamp</span>
+                            <span class="terminal-msg">@ev.Message</span>
                         </div>
                     }
                 }
@@ -245,6 +267,9 @@
     public bool SoundEnabled { get; set; } = true;
 
     [Parameter]
+    public bool MusicEnabled { get; set; }
+
+    [Parameter]
     public EventCallback OnToggleVisualMode { get; set; }
 
     [Parameter]
@@ -252,6 +277,9 @@
 
     [Parameter]
     public EventCallback OnToggleSound { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleMusic { get; set; }
 
     [Parameter]
     public EventCallback OnTriggerEmp { get; set; }
@@ -284,9 +312,9 @@
 
     private static string GetTerminalSeverityClass(string severity) => severity.ToLowerInvariant() switch
     {
-        "success" => "cyber-terminal-success",
-        "warning" => "cyber-terminal-warning",
-        "danger" => "cyber-terminal-danger",
-        _ => "cyber-terminal-info"
+        "success" => "terminal-entry-success",
+        "warning" => "terminal-entry-warning",
+        "danger" => "terminal-entry-danger",
+        _ => "terminal-entry-info"
     };
 }
