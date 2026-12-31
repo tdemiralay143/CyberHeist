@@ -3284,18 +3284,31 @@ html, body {
     box-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
 }
 
-.ch-sig-wordmark {
-    height: clamp(28px, 4.2vw, 38px);
-    width: auto;
-    display: block;
-    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.55));
+.ch-sig-artwork {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
 }
 
-.ch-sig-emoji {
-    height: clamp(28px, 4.2vw, 38px);
+.ch-sig-hand-img {
+    height: clamp(32px, 4.8vw, 44px);
     width: auto;
     display: block;
-    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.55));
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.72));
+    transition: filter 0.25s ease;
+}
+
+.ch-sig-emoji-img {
+    height: clamp(26px, 3.8vw, 35px);
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.72));
+    transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.ch-intro-splash.ch-breach-granted .ch-sig-hand-img,
+.ch-intro-splash.ch-breach-granted .ch-sig-emoji-img {
+    filter: drop-shadow(0 0 14px rgba(0, 255, 136, 0.8));
 }
 
 .ch-sig-meta {
