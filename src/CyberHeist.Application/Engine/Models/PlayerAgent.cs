@@ -10,6 +10,7 @@ public sealed class PlayerAgent
     public GridPosition Position { get; set; }
     public bool IsAiControlled { get; init; }
     public double VpnRemainingSeconds { get; set; }
+    public int EmpCharges { get; set; }
     public int ServersHacked { get; set; }
     public int Score { get; set; }
     public bool IsCaught { get; set; }

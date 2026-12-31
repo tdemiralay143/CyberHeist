@@ -9,4 +9,8 @@ public sealed record BotRenderDto(
     GridPosition Position,
     BotState State,
     GridPosition? TargetPosition,
-    IReadOnlyList<GridPosition> CurrentPath);
+    IReadOnlyList<GridPosition> CurrentPath,
+    double StunRemainingSeconds = 0)
+{
+    public bool IsStunned => StunRemainingSeconds > 0.001;
+}

@@ -12,6 +12,8 @@ public sealed class BotAgent
     public GridPosition? TargetPosition { get; set; }
     public int SearchTicksRemaining { get; set; }
     public int PatrolPointIndex { get; set; }
+    public double StunRemainingSeconds { get; set; }
+    public bool IsStunned => StunRemainingSeconds > 0.001;
     public List<GridPosition> PatrolRoute { get; init; } = [];
     public List<GridPosition> CurrentPath { get; set; } = [];
 }

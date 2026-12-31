@@ -91,6 +91,12 @@ public sealed class BotAiController : IBotAiController
         ArgumentNullException.ThrowIfNull(historicalHeatmap);
         ArgumentNullException.ThrowIfNull(config);
 
+        if (bot.IsStunned)
+        {
+            bot.CurrentPath = [];
+            return;
+        }
+
         var visiblePlayer = FindClosestVisiblePlayer(bot.Position, grid, players, config.BotVisionRange);
 
         if (visiblePlayer is not null)
@@ -137,7 +143,7 @@ public sealed class BotAiController : IBotAiController
 
         foreach (var player in players)
         {
-            if (!player.IsActive || player.IsVpnActive)
+            if (!player.IsActive || player.IsVpnActive || player.Role == PlayerRole.SecurityOperator)
             {
                 continue;
             }

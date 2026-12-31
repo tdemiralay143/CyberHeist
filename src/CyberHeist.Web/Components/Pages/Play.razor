@@ -45,47 +45,68 @@ else
             @if (_state.Status is GameStatus.Won or GameStatus.Lost)
             {
                 <div class="alert @(_state.Status == GameStatus.Won ? "alert-success" : "alert-danger") d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
-                    <div>
-                        <h5 class="mb-1">@(_state.Status == GameStatus.Won ? "GÖREV BAŞARILI!" : "GÖREV BAŞARISIZ!")</h5>
-                        <div class="small">@_state.WinnerMessage</div>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (!string.IsNullOrWhiteSpace(_state.MissionRank))
+                        {
+                            <div class="rank-badge @GetRankBadgeClass(_state.MissionRank)" aria-label="Bölüm sonu rütbesi @_state.MissionRank">
+                                <span class="rank-badge-label">RÜTBE</span>
+                                <span class="rank-badge-grade">@_state.MissionRank</span>
+                            </div>
+                        }
+                        <div>
+                            <h5 class="mb-1">@(_state.Status == GameStatus.Won ? "GÖREV BAŞARILI!" : "GÖREV BAŞARISIZ!")</h5>
+                            <div class="small">@_state.WinnerMessage</div>
+                        </div>
                     </div>
                     <div class="d-flex gap-2">
                         @if (_state.Status == GameStatus.Won)
                         {
-                            <button type="button" class="btn btn-sm btn-success fw-semibold" @onclick="StartNextLevelAsync">
+                            <button type="button" class="btn btn-sm btn-success fw-semibold" disabled="@_isStarting" @onclick="StartNextLevelAsync">
                                 Sonraki Bölüm
                             </button>
                         }
-                        <button type="button" class="btn btn-sm btn-outline-light" @onclick="RestartCurrentGameAsync">
+                        <button type="button" class="btn btn-sm btn-outline-light" disabled="@_isStarting" @onclick="RestartCurrentGameAsync">
                             Tekrar Oyna
                         </button>
                     </div>
                 </div>
             }
 
-            <GridBoard State="_state" />
+            <GridBoard State="_state" UseVisualSprites="_useVisualSprites" />
 
             <MobileDPad OnMove="HandleTouchMove"
                         OnTogglePause="TogglePause"
                         OnToggleAiPaths="ToggleAiPaths"
+                        OnTriggerEmp="HandleTriggerEmp"
+                        EmpCharges="@(_state.Players.FirstOrDefault(p => p.PlayerId == 1)?.EmpCharges ?? 0)"
                         IsPaused="_state.Status == GameStatus.Paused"
                         ShowAiPaths="_state.ShowAiPaths"
                         Disabled="_state.Status is GameStatus.Won or GameStatus.Lost || _isSaveModalOpen" />
 
             <div class="d-none d-lg-block mt-3 text-center small text-secondary">
-                @if (_state.Mode == GameMode.LocalTwoPlayer)
+                @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
                 {
-                    <span>Oyuncu 1: <kbd>W A S D</kbd> &nbsp;•&nbsp; Oyuncu 2: <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd></span>
+                    <span>
+                        Oyuncu 1: <kbd>W A S D</kbd> &nbsp;•&nbsp;
+                        @(_state.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2"): <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp;
+                        EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd>
+                    </span>
                 }
                 else
                 {
-                    <span>Hareket: <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd></span>
+                    <span>Hareket: <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp; EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd></span>
                 }
             </div>
         </div>
 
         <div class="col-lg-4">
             <HudPanel State="_state"
+                      UseVisualSprites="_useVisualSprites"
+                      SoundEnabled="_soundEnabled"
+                      OnToggleVisualMode="HandleToggleVisualMode"
+                      OnToggleHeatmap="HandleToggleHeatmap"
+                      OnToggleSound="HandleToggleSound"
+                      OnTriggerEmp="HandleTriggerEmp"
                       OnToggleAiPaths="ToggleAiPaths"
                       OnTogglePause="TogglePause"
                       OnOpenSaveModal="OpenSaveModal"
@@ -115,10 +136,13 @@ else
     private bool _showSetupPanel = true;
     private bool _isSaveModalOpen;
     private bool _isSaving;
+    private bool _isStarting;
     private string? _saveError;
     private string? _toastMessage;
     private bool _matchResultSaved;
     private bool _keyboardRegistered;
+    private bool _useVisualSprites = true;
+    private bool _soundEnabled = true;
 
     private CancellationTokenSource? _loopCts;
     private PeriodicTimer? _timer;
@@ -143,8 +167,15 @@ else
         if (firstRender && !_keyboardRegistered)
         {
             _dotNetRef = DotNetObjectReference.Create(this);
-            await JsRuntime.InvokeVoidAsync("cyberHeistKeyboard.register", _dotNetRef);
-            _keyboardRegistered = true;
+            try
+            {
+                await JsRuntime.InvokeVoidAsync("cyberHeistKeyboard.register", _dotNetRef);
+                _keyboardRegistered = true;
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+            {
+                Logger.LogDebug(ex, "Klavye dinleyicisi devre kapandığı için kaydedilemedi.");
+            }
         }
     }
 
@@ -165,6 +196,13 @@ else
 
         if (_state.Status != GameStatus.Running)
         {
+            return;
+        }
+
+        if (key == " ")
+        {
+            await HandleTriggerEmp();
+            await InvokeAsync(StateHasChanged);
             return;
         }
 
@@ -194,7 +232,7 @@ else
 
         if (arrowDir.HasValue)
         {
-            int targetPlayerId = _state.Mode == GameMode.LocalTwoPlayer ? 2 : 1;
+            int targetPlayerId = _state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric ? 2 : 1;
             GameEngine.QueuePlayerInput(targetPlayerId, arrowDir.Value);
         }
     }
@@ -211,33 +249,46 @@ else
 
     private async Task StartNewGameAsync(NewGameRequestDto request)
     {
-        await StopGameLoopAsync();
-
-        _lastRequest = request;
-        _matchResultSaved = false;
-        _toastMessage = null;
-
-        IReadOnlyList<HeatmapCellDto>? heatmap = null;
-        if (!string.IsNullOrWhiteSpace(_accessToken))
+        if (_isStarting)
         {
-            try
-            {
-                var heatmapResult = await HeatmapApiClient.GetHeatmapAsync(request.MapKey, _accessToken);
-                if (heatmapResult.IsSuccess && heatmapResult.Data is not null)
-                {
-                    heatmap = heatmapResult.Data;
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Isı haritası yüklenirken hata oluştu. MapKey: {MapKey}", request.MapKey);
-            }
+            return;
         }
 
-        _state = GameEngine.InitializeNewGame(request, heatmap);
-        _showSetupPanel = false;
+        _isStarting = true;
+        try
+        {
+            await StopGameLoopAsync();
 
-        StartGameLoop();
+            _lastRequest = request;
+            _matchResultSaved = false;
+            _toastMessage = null;
+
+            IReadOnlyList<HeatmapCellDto>? heatmap = null;
+            if (!string.IsNullOrWhiteSpace(_accessToken))
+            {
+                try
+                {
+                    var heatmapResult = await HeatmapApiClient.GetHeatmapAsync(request.MapKey, _accessToken);
+                    if (heatmapResult.IsSuccess && heatmapResult.Data is not null)
+                    {
+                        heatmap = heatmapResult.Data;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Isı haritası yüklenirken hata oluştu. MapKey: {MapKey}", request.MapKey);
+                }
+            }
+
+            _state = GameEngine.InitializeNewGame(request, heatmap);
+            _showSetupPanel = false;
+
+            StartGameLoop();
+        }
+        finally
+        {
+            _isStarting = false;
+        }
     }
 
     private async Task LoadSavedGameAsync(Guid saveId)
@@ -344,14 +395,23 @@ else
 
                         _state = GameEngine.StepTick(TickDeltaSeconds);
 
+                        if (_soundEnabled && _state.TickSoundCues.Count > 0)
+                        {
+                            await PlaySoundCuesAsync(_state.TickSoundCues);
+                        }
+
                         if (_state.Status is GameStatus.Won or GameStatus.Lost)
                         {
                             shouldExitLoop = true;
+                            StateHasChanged();
+
                             if (!_matchResultSaved)
                             {
                                 _matchResultSaved = true;
                                 await PersistMatchOutcomeAsync(_state);
                             }
+
+                            return;
                         }
 
                         StateHasChanged();
@@ -446,6 +506,73 @@ else
         GameEngine.ToggleShowAiPaths();
         _state = GameEngine.CurrentState;
     }
+
+    private void HandleToggleVisualMode()
+    {
+        _useVisualSprites = !_useVisualSprites;
+    }
+
+    private void HandleToggleSound()
+    {
+        _soundEnabled = !_soundEnabled;
+    }
+
+    private void HandleToggleHeatmap()
+    {
+        if (_state is null)
+        {
+            return;
+        }
+
+        GameEngine.ToggleShowHeatmap(!_state.ShowHeatmap);
+        _state = GameEngine.CurrentState;
+    }
+
+    private async Task HandleTriggerEmp()
+    {
+        if (_state is null || _state.Status != GameStatus.Running)
+        {
+            return;
+        }
+
+        GameEngine.TriggerEmp(0);
+        _state = GameEngine.CurrentState;
+
+        if (_soundEnabled && _state.TickSoundCues.Count > 0)
+        {
+            await PlaySoundCuesAsync(_state.TickSoundCues);
+        }
+    }
+
+    private async Task PlaySoundCuesAsync(IReadOnlyList<string> cues)
+    {
+        if (cues.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.playSounds", cues);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Devre kapandıysa veya prerender aşamasındaysa sessizce geç
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Ses efektleri oynatılamadı.");
+        }
+    }
+
+    private static string GetRankBadgeClass(string rank) => rank.ToUpperInvariant() switch
+    {
+        "S+" => "rank-s-plus",
+        "A" => "rank-a",
+        "B" => "rank-b",
+        "C" => "rank-c",
+        _ => "rank-f"
+    };
 
     private void TogglePause()
     {

@@ -1,42 +1,90 @@
+@using System.Globalization
+
 @if (State is not null && State.Width > 0 && State.Height > 0)
 {
     var playerLookup = State.Players
         .Where(p => !p.IsCaught && !p.HasExited)
         .GroupBy(p => p.Position)
         .ToDictionary(g => g.Key, g => g.First());
-    var botLookup = State.Bots.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.State).First());
-    var footprintLookup = State.Footprints.GroupBy(f => f.Position).ToDictionary(g => g.Key, g => g.First());
+    var botLookup = State.Bots
+        .GroupBy(b => b.Position)
+        .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.State).First());
+    var footprintLookup = State.Footprints
+        .GroupBy(f => f.Position)
+        .ToDictionary(g => g.Key, g => g.OrderByDescending(f => f.RemainingSeconds).First());
     var aiPathLookup = BuildAiPathLookup(State);
+    var heatmapLookup = BuildHeatmapLookup(State);
 
-    <div class="ch-board-wrapper text-center">
+    <div class="ch-board-wrapper board-crt @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
+        @if (State.IsRedAlert)
+        {
+            <div class="ch-red-alert-strip" role="status" aria-live="polite">
+                ⚠ KIRMIZI ALARM — GÜVENLİK BOTLARI TAKİPTE
+            </div>
+        }
+
         <div class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
             @for (int y = 0; y < State.Height; y++)
             {
                 @for (int x = 0; x < State.Width; x++)
                 {
                     var pos = new GridPosition(x, y);
-                    var (symbol, cssClass) = ResolveCell(pos, State.Tiles[x, y], playerLookup, botLookup, footprintLookup, aiPathLookup);
-                    <span class="ch-cell @cssClass">@symbol</span>
+                    var cell = ResolveCell(pos, State.Tiles[x, y], playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
+                    <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
+                        @if (UseVisualSprites && !string.IsNullOrEmpty(cell.SpritePath))
+                        {
+                            <img src="@cell.SpritePath" alt="@cell.AltText" class="sprite-icon @cell.SpriteExtraClass" draggable="false" />
+                        }
+                        else
+                        {
+                            @cell.Symbol
+                        }
+                    </span>
                 }
             }
         </div>
     </div>
 
     <div class="d-flex flex-wrap gap-2 mt-3 justify-content-center">
-        <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.PlayerOne</strong> Oyuncu 1</span>
-        @if (State.Mode != GameMode.SinglePlayer)
+        @if (UseVisualSprites)
         {
-            <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.PlayerTwoOrRival</strong> @(State.Mode == GameMode.VsAi ? "Rakip YZ" : "Oyuncu 2")</span>
+            <span class="ch-legend-badge"><img src="images/sprites/hacker.svg" alt="Oyuncu 1" class="ch-legend-icon" /> Oyuncu 1</span>
+            @if (State.Mode != GameMode.SinglePlayer)
+            {
+                var p2Icon = State.Mode == GameMode.LocalAsymmetric ? "images/sprites/bot-operator.svg" : "images/sprites/rival.svg";
+                var p2Label = State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2";
+                <span class="ch-legend-badge"><img src="@p2Icon" alt="@p2Label" class="ch-legend-icon" /> @p2Label</span>
+            }
+            <span class="ch-legend-badge"><img src="images/sprites/bot-patrol.svg" alt="Güvenlik Botu" class="ch-legend-icon" /> Bot</span>
+            <span class="ch-legend-badge"><img src="images/sprites/server-locked.svg" alt="Veri Sunucusu" class="ch-legend-icon" /> Sunucu</span>
+            <span class="ch-legend-badge"><img src="images/sprites/server-hacked.svg" alt="Hacklendi" class="ch-legend-icon" /> Hacklendi</span>
+            <span class="ch-legend-badge"><img src="images/sprites/exit-locked.svg" alt="Kilitli Çıkış" class="ch-legend-icon" /> / <img src="images/sprites/exit-open.svg" alt="Açık Çıkış" class="ch-legend-icon" /> Çıkış</span>
+            <span class="ch-legend-badge"><img src="images/sprites/vpn-mask.svg" alt="VPN Maskesi" class="ch-legend-icon" /> VPN</span>
+            <span class="ch-legend-badge"><img src="images/sprites/emp-charge.svg" alt="EMP Şoku" class="ch-legend-icon" /> EMP</span>
         }
-        <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.SecurityBot</strong> Güvenlik Botu</span>
-        <span class="ch-legend-badge"><strong class="text-warning">@GridSymbols.DataServer</strong> Veri Sunucusu</span>
-        <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.HackedServer</strong> Hacklendi</span>
-        <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.ExitLocked</strong> / <strong class="text-success">@GridSymbols.ExitOpen</strong> Çıkış</span>
-        <span class="ch-legend-badge"><strong style="color: var(--ch-neon-purple);">@GridSymbols.VpnPickup</strong> VPN Maskesi</span>
+        else
+        {
+            <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.PlayerOne</strong> Oyuncu 1</span>
+            @if (State.Mode != GameMode.SinglePlayer)
+            {
+                <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.PlayerTwoOrRival</strong> @(State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2")</span>
+            }
+            <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.SecurityBot</strong> Güvenlik Botu</span>
+            <span class="ch-legend-badge"><strong class="text-warning">@GridSymbols.DataServer</strong> Veri Sunucusu</span>
+            <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.HackedServer</strong> Hacklendi</span>
+            <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.ExitLocked</strong> / <strong class="text-success">@GridSymbols.ExitOpen</strong> Çıkış</span>
+            <span class="ch-legend-badge"><strong style="color: var(--ch-neon-purple);">@GridSymbols.VpnPickup</strong> VPN Maskesi</span>
+            <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.EmpPickup</strong> EMP</span>
+        }
+
         <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.Footprint</strong> Ayak İzi</span>
         @if (State.ShowAiPaths)
         {
             <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.AiPathMarker</strong> Canlı A* Rotası</span>
+        }
+        @if (State.ShowHeatmap)
+        {
+            <span class="ch-legend-badge"><span class="ch-heat-dot"></span> Isı Haritası</span>
         }
     </div>
 }
@@ -44,6 +92,17 @@
 @code {
     [Parameter, EditorRequired]
     public GameStateDto? State { get; set; }
+
+    [Parameter]
+    public bool UseVisualSprites { get; set; } = true;
+
+    private readonly record struct CellVisual(
+        char Symbol,
+        string CssClass,
+        string? SpritePath = null,
+        string AltText = "",
+        string SpriteExtraClass = "",
+        string? InlineStyle = null);
 
     private static Dictionary<GridPosition, BotState> BuildAiPathLookup(GameStateDto state)
     {
@@ -67,33 +126,101 @@
         return map;
     }
 
-    private static (char Symbol, string CssClass) ResolveCell(
+    private static Dictionary<GridPosition, string> BuildHeatmapLookup(GameStateDto state)
+    {
+        var map = new Dictionary<GridPosition, string>();
+        if (!state.ShowHeatmap || state.ActiveHeatmap.Count == 0)
+        {
+            return map;
+        }
+
+        int maxVisits = state.ActiveHeatmap.Max(c => c.VisitCount);
+        if (maxVisits <= 0)
+        {
+            return map;
+        }
+
+        foreach (var cell in state.ActiveHeatmap)
+        {
+            double ratio = (double)cell.VisitCount / maxVisits;
+            string tier = ratio >= 0.66
+                ? "heatmap-high"
+                : ratio >= 0.33
+                    ? "heatmap-mid"
+                    : "heatmap-low";
+
+            map[new GridPosition(cell.X, cell.Y)] = tier;
+        }
+
+        return map;
+    }
+
+    private static CellVisual ResolveCell(
         GridPosition pos,
         TileType tile,
         Dictionary<GridPosition, PlayerRenderDto> players,
         Dictionary<GridPosition, BotRenderDto> bots,
         Dictionary<GridPosition, FootprintRenderDto> footprints,
-        Dictionary<GridPosition, BotState> aiPaths)
+        Dictionary<GridPosition, BotState> aiPaths,
+        Dictionary<GridPosition, string> heatmap)
     {
+        heatmap.TryGetValue(pos, out var heatClass);
+        string heatSuffix = string.IsNullOrEmpty(heatClass) ? string.Empty : $" {heatClass}";
+
         if (bots.TryGetValue(pos, out var bot))
         {
-            string botCss = bot.State switch
+            if (bot.IsStunned)
             {
-                BotState.Chase => "ch-entity-bot-chase",
-                BotState.Suspicious => "ch-entity-bot-suspicious",
-                _ => "ch-entity-bot-patrol"
+                return new CellVisual(
+                    GridSymbols.SecurityBot,
+                    $"ch-entity-bot-stunned{heatSuffix}",
+                    "images/sprites/bot-stunned.svg",
+                    $"{bot.Name} (Sersemlemiş)",
+                    "sprite-pulse-fast");
+            }
+
+            return bot.State switch
+            {
+                BotState.Chase => new CellVisual(
+                    GridSymbols.SecurityBot,
+                    $"ch-entity-bot-chase{heatSuffix}",
+                    "images/sprites/bot-chase.svg",
+                    $"{bot.Name} (Takip)",
+                    "sprite-pulse-fast"),
+                BotState.Suspicious => new CellVisual(
+                    GridSymbols.SecurityBot,
+                    $"ch-entity-bot-suspicious{heatSuffix}",
+                    "images/sprites/bot-suspicious.svg",
+                    $"{bot.Name} (Şüpheli)"),
+                _ => new CellVisual(
+                    GridSymbols.SecurityBot,
+                    $"ch-entity-bot-patrol{heatSuffix}",
+                    "images/sprites/bot-patrol.svg",
+                    $"{bot.Name} (Devriye)")
             };
-            return (GridSymbols.SecurityBot, botCss);
         }
 
         if (players.TryGetValue(pos, out var player))
         {
-            if (player.PlayerId == 1)
+            if (player.Role == PlayerRole.SecurityOperator)
             {
-                return (GridSymbols.PlayerOne, player.IsVpnActive ? "ch-entity-p1-vpn" : "ch-entity-p1");
+                return new CellVisual(
+                    GridSymbols.PlayerTwoOrRival,
+                    $"ch-entity-operator{heatSuffix}",
+                    "images/sprites/bot-operator.svg",
+                    "Güvenlik Operatörü");
             }
 
-            return (GridSymbols.PlayerTwoOrRival, player.IsVpnActive ? "ch-entity-p1-vpn" : "ch-entity-p2");
+            if (player.PlayerId == 1)
+            {
+                return player.IsVpnActive
+                    ? new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1-vpn{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 1 (VPN Aktif)", "sprite-pulse-soft")
+                    : new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1{heatSuffix}", "images/sprites/hacker.svg", "Oyuncu 1");
+            }
+
+            return player.IsVpnActive
+                ? new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p1-vpn{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 2 (VPN Aktif)", "sprite-pulse-soft")
+                : new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p2{heatSuffix}", "images/sprites/rival.svg", player.IsAiControlled ? "Rakip YZ" : "Oyuncu 2");
         }
 
         if (tile == TileType.Corridor)
@@ -106,24 +233,27 @@
                     BotState.Suspicious => "ch-ai-path-suspicious",
                     _ => "ch-ai-path-patrol"
                 };
-                return (GridSymbols.AiPathMarker, pathCss);
+                return new CellVisual(GridSymbols.AiPathMarker, $"{pathCss}{heatSuffix}");
             }
 
-            if (footprints.ContainsKey(pos))
+            if (footprints.TryGetValue(pos, out var fp))
             {
-                return (GridSymbols.Footprint, "ch-footprint");
+                double opacity = Math.Clamp(fp.RemainingSeconds / 6.0, 0.22, 1.0);
+                string style = $"opacity: {opacity.ToString("0.00", CultureInfo.InvariantCulture)};";
+                return new CellVisual(GridSymbols.Footprint, $"ch-footprint{heatSuffix}", InlineStyle: style);
             }
         }
 
         return tile switch
         {
-            TileType.Wall => (GridSymbols.Wall, "ch-tile-wall"),
-            TileType.DataServer => (GridSymbols.DataServer, "ch-tile-server"),
-            TileType.HackedServer => (GridSymbols.HackedServer, "ch-tile-hacked"),
-            TileType.ExitLocked => (GridSymbols.ExitLocked, "ch-tile-exit-locked"),
-            TileType.ExitOpen => (GridSymbols.ExitOpen, "ch-tile-exit-open"),
-            TileType.VpnPickup => (GridSymbols.VpnPickup, "ch-tile-vpn"),
-            _ => (GridSymbols.Corridor, "ch-tile-corridor")
+            TileType.Wall => new CellVisual(GridSymbols.Wall, "ch-tile-wall", "images/sprites/wall-tile.svg", "Duvar"),
+            TileType.DataServer => new CellVisual(GridSymbols.DataServer, $"ch-tile-server{heatSuffix}", "images/sprites/server-locked.svg", "Veri Sunucusu", "sprite-pulse-soft"),
+            TileType.HackedServer => new CellVisual(GridSymbols.HackedServer, $"ch-tile-hacked{heatSuffix}", "images/sprites/server-hacked.svg", "Hacklenmiş Sunucu"),
+            TileType.ExitLocked => new CellVisual(GridSymbols.ExitLocked, $"ch-tile-exit-locked{heatSuffix}", "images/sprites/exit-locked.svg", "Kilitli Çıkış"),
+            TileType.ExitOpen => new CellVisual(GridSymbols.ExitOpen, $"ch-tile-exit-open{heatSuffix}", "images/sprites/exit-open.svg", "Açık Çıkış", "sprite-pulse-fast"),
+            TileType.VpnPickup => new CellVisual(GridSymbols.VpnPickup, $"ch-tile-vpn{heatSuffix}", "images/sprites/vpn-mask.svg", "VPN Maskesi", "sprite-pulse-soft"),
+            TileType.EmpPickup => new CellVisual(GridSymbols.EmpPickup, $"ch-tile-emp{heatSuffix}", "images/sprites/emp-charge.svg", "EMP Şok Küresi", "sprite-pulse-soft"),
+            _ => new CellVisual(GridSymbols.Corridor, $"ch-tile-corridor{heatSuffix}")
         };
     }
 }

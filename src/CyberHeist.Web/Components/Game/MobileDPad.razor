@@ -38,24 +38,35 @@
             <span aria-hidden="true"></span>
         </div>
 
-        <div class="cyber-dpad-actions d-flex flex-row flex-sm-column gap-2 w-100" role="group" aria-label="Hızlı oyun aksiyonları">
+        <div class="cyber-dpad-actions d-flex flex-column gap-2 w-100" role="group" aria-label="Hızlı oyun aksiyonları">
             <button type="button"
-                    class="btn cyber-action-btn @(IsPaused ? "cyber-action-btn-active-green" : "cyber-action-btn-amber") flex-fill"
-                    aria-label="@(IsPaused ? "Oyuna devam et" : "Oyunu duraklat")"
-                    aria-pressed="@IsPaused"
-                    disabled="@Disabled"
-                    @onclick="OnTogglePause">
-                @(IsPaused ? "▶ Devam" : "⏸ Duraklat")
+                    class="btn cyber-action-btn @(CanTriggerEmp ? "cyber-action-btn-emp-ready" : "cyber-action-btn-emp-empty") w-100"
+                    aria-label="EMP şoku tetikle, kalan şarj @EmpCharges"
+                    disabled="@(!CanTriggerEmp)"
+                    @onclick="HandleTriggerEmpClickAsync">
+                ⚡ EMP ŞOKU
+                <span class="badge @(CanTriggerEmp ? "text-bg-dark" : "text-bg-secondary") ms-1">@EmpCharges</span>
             </button>
 
-            <button type="button"
-                    class="btn cyber-action-btn @(ShowAiPaths ? "cyber-action-btn-active-cyan" : "cyber-action-btn-cyan") flex-fill"
-                    aria-label="@(ShowAiPaths ? "Yapay zeka yollarını gizle" : "Yapay zeka yollarını göster")"
-                    aria-pressed="@ShowAiPaths"
-                    disabled="@Disabled"
-                    @onclick="OnToggleAiPaths">
-                @(ShowAiPaths ? "◈ YZ Yolu: Açık" : "◇ YZ Yolu: Kapalı")
-            </button>
+            <div class="d-flex flex-row gap-2 w-100">
+                <button type="button"
+                        class="btn cyber-action-btn @(IsPaused ? "cyber-action-btn-active-green" : "cyber-action-btn-amber") flex-fill"
+                        aria-label="@(IsPaused ? "Oyuna devam et" : "Oyunu duraklat")"
+                        aria-pressed="@IsPaused"
+                        disabled="@Disabled"
+                        @onclick="OnTogglePause">
+                    @(IsPaused ? "▶ Devam" : "⏸ Duraklat")
+                </button>
+
+                <button type="button"
+                        class="btn cyber-action-btn @(ShowAiPaths ? "cyber-action-btn-active-cyan" : "cyber-action-btn-cyan") flex-fill"
+                        aria-label="@(ShowAiPaths ? "Yapay zeka yollarını gizle" : "Yapay zeka yollarını göster")"
+                        aria-pressed="@ShowAiPaths"
+                        disabled="@Disabled"
+                        @onclick="OnToggleAiPaths">
+                    @(ShowAiPaths ? "◈ YZ Yolu" : "◇ YZ Yolu")
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -71,6 +82,12 @@
     public EventCallback OnToggleAiPaths { get; set; }
 
     [Parameter]
+    public EventCallback OnTriggerEmp { get; set; }
+
+    [Parameter]
+    public int EmpCharges { get; set; }
+
+    [Parameter]
     public bool IsPaused { get; set; }
 
     [Parameter]
@@ -78,6 +95,8 @@
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    private bool CanTriggerEmp => !Disabled && !IsPaused && EmpCharges > 0;
 
     private Task HandleDirectionClickAsync(Direction direction)
     {
@@ -87,5 +106,15 @@
         }
 
         return OnMove.InvokeAsync(direction);
+    }
+
+    private Task HandleTriggerEmpClickAsync()
+    {
+        if (!CanTriggerEmp)
+        {
+            return Task.CompletedTask;
+        }
+
+        return OnTriggerEmp.InvokeAsync();
     }
 }

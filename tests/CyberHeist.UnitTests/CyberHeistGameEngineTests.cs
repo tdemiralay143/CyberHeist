@@ -1,5 +1,6 @@
 using CyberHeist.Application.Abstractions.Engine;
 using CyberHeist.Application.DTOs.Engine;
+using CyberHeist.Application.DTOs.Heatmap;
 using CyberHeist.Application.Engine;
 using CyberHeist.Application.Engine.Models;
 using CyberHeist.Domain.Enums;
@@ -23,6 +24,20 @@ public sealed class CyberHeistGameEngineTests
         Assert.Equal(15, map.Height);
         Assert.Equal(5, map.TotalServers);
         Assert.True(map.BotSpawns.Count >= 4);
+
+        int empCount = 0;
+        for (int x = 0; x < map.Width; x++)
+        {
+            for (int y = 0; y < map.Height; y++)
+            {
+                if (map.Tiles[x, y] == TileType.EmpPickup)
+                {
+                    empCount++;
+                }
+            }
+        }
+
+        Assert.Equal(1, empCount);
     }
 
     [Fact]
@@ -179,6 +194,168 @@ public sealed class CyberHeistGameEngineTests
         Assert.Throws<CyberHeist.Domain.Exceptions.DomainException>(() => engine.RestoreFromSnapshot(snapshot));
     }
 
+    [Fact]
+    public void TriggerEmp_StunsNearbyBot_DoesNotAffectFarBot_AndStunnedBotDoesNotCatchPlayer()
+    {
+        var engine = CreateEngine(new TestEmpMapGenerator());
+        var state = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-emp"));
+
+        Assert.Equal(1, state.Players[0].EmpCharges);
+        Assert.Equal(2, state.Bots.Count);
+
+        engine.TriggerEmp(0);
+        state = engine.CurrentState;
+
+        Assert.Equal(0, state.Players[0].EmpCharges);
+        Assert.Contains("emp", state.TickSoundCues);
+        Assert.True(state.Bots[0].IsStunned);
+        Assert.InRange(state.Bots[0].StunRemainingSeconds, 2.9, 3.0);
+        Assert.False(state.Bots[1].IsStunned);
+
+        // Oyuncu sersemlemiş Bot 1'in (3,1) karesine yürür -> yakalanmamalı ve bot hareket etmemeli
+        var botOnePos = state.Bots[0].Position;
+        engine.QueuePlayerInput(1, Direction.Right); // (2,1)
+        state = engine.StepTick(0.12);
+        engine.QueuePlayerInput(1, Direction.Right); // (3,1) - bot ile aynı kare
+        state = engine.StepTick(0.12);
+
+        Assert.Equal(botOnePos, state.Bots[0].Position);
+        Assert.Equal(botOnePos, state.Players[0].Position);
+        Assert.False(state.Players[0].IsCaught);
+        Assert.Equal(GameStatus.Running, state.Status);
+
+        // 3 saniyeden fazla süre geçince sersemlik bitmeli
+        for (int i = 0; i < 30; i++)
+        {
+            state = engine.StepTick(0.12);
+        }
+
+        Assert.False(state.Bots[0].IsStunned);
+    }
+
+    [Fact]
+    public void LocalAsymmetricMode_BotCountsMatchDifficulty_AndOperatorCatchesHackerEvenWithVpn()
+    {
+        var pathfinder = new AStarPathfinder();
+        var stdEngine = new CyberHeistGameEngine(
+            new DataCenterMapGenerator(pathfinder),
+            new BotAiController(pathfinder),
+            new RivalAiController(pathfinder));
+
+        Assert.Empty(stdEngine.InitializeNewGame(new NewGameRequestDto(GameMode.LocalAsymmetric, DifficultyLevel.Easy, MapKey: "dc-alpha")).Bots);
+        Assert.Single(stdEngine.InitializeNewGame(new NewGameRequestDto(GameMode.LocalAsymmetric, DifficultyLevel.Medium, MapKey: "dc-alpha")).Bots);
+        Assert.Equal(2, stdEngine.InitializeNewGame(new NewGameRequestDto(GameMode.LocalAsymmetric, DifficultyLevel.Hard, MapKey: "dc-alpha")).Bots.Count);
+
+        var engine = CreateEngine(new TestAsymmetricMapGenerator());
+        var state = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.LocalAsymmetric,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-asym"));
+
+        Assert.Equal(2, state.Players.Count);
+        Assert.Equal(PlayerRole.EthicalHacker, state.Players[0].Role);
+        Assert.Equal(PlayerRole.SecurityOperator, state.Players[1].Role);
+
+        // Hacker (1,1)->(2,1) VPN alır, Operatör (4,1)->(3,1) yaklaşır
+        engine.QueuePlayerInput(1, Direction.Right);
+        engine.QueuePlayerInput(2, Direction.Left);
+        state = engine.StepTick(0.12);
+        Assert.True(state.Players[0].IsVpnActive);
+
+        // Operatör (3,1)->(2,1) Hacker'ın üzerine yürür -> VPN açık olsa bile yakalar!
+        engine.QueuePlayerInput(2, Direction.Left);
+        state = engine.StepTick(0.12);
+
+        Assert.True(state.Players[0].IsCaught);
+        Assert.Equal(GameStatus.Lost, state.Status);
+        Assert.Contains("Güvenlik Operatörü", state.WinnerMessage);
+    }
+
+    [Fact]
+    public void ComboMultiplier_MissionRank_TerminalEvents_AndShowHeatmap_WorkProperly()
+    {
+        var engine = CreateEngine(new TestLinearMapGenerator());
+        var historical = new List<HeatmapCellDto> { new(5, 1, 10) };
+
+        var state = engine.InitializeNewGame(
+            new NewGameRequestDto(GameMode.SinglePlayer, DifficultyLevel.Easy, MapKey: "test-linear"),
+            historical);
+
+        Assert.False(state.ShowHeatmap);
+        engine.ToggleShowHeatmap(true);
+        state = engine.CurrentState;
+        Assert.True(state.ShowHeatmap);
+        Assert.Contains(state.ActiveHeatmap, c => c.X == 5 && c.Y == 1 && c.VisitCount == 10);
+
+        Assert.Equal(1.0, state.ComboMultiplier);
+        Assert.Equal("-", state.MissionRank);
+
+        // 5 sunucuyu alarmsız hackle
+        for (int step = 0; step < 5; step++)
+        {
+            engine.QueuePlayerInput(1, Direction.Right);
+            state = engine.StepTick(0.12);
+            Assert.Contains("hack", state.TickSoundCues);
+        }
+
+        Assert.Equal(3.0, state.ComboMultiplier);
+        Assert.Equal(0, state.AlertCount);
+        Assert.Contains("exit_open", state.TickSoundCues);
+        Assert.NotEmpty(state.TerminalEvents);
+        Assert.True(state.TerminalEvents.Count <= 8);
+
+        // Çıkışa gir -> S+ rütbe ve win ses ipucu
+        engine.QueuePlayerInput(1, Direction.Right);
+        state = engine.StepTick(0.12);
+
+        Assert.Equal(GameStatus.Won, state.Status);
+        Assert.Equal("S+", state.MissionRank);
+        Assert.Contains("win", state.TickSoundCues);
+        Assert.Contains(state.ActiveHeatmap, c => c.X == 5 && c.Y == 1 && c.VisitCount == 11);
+    }
+
+    [Fact]
+    public void BotChase_ResetsCombo_IncrementsAlertCount_AndSetsIsRedAlert()
+    {
+        var engine = CreateEngine(new TestChaseMapGenerator());
+        engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-chase"));
+
+        // 1 sunucu hackle -> Combo 1.5
+        engine.QueuePlayerInput(1, Direction.Right);
+        var state = engine.StepTick(0.12);
+
+        // Bot (6,1) oyuncuyu (2,1) görüş menzilinde (mesafe 4 <= 5) görünce Chase'e geçer -> Combo 1.0'a sıfırlanır
+        Assert.True(state.IsRedAlert);
+        Assert.Equal(1, state.AlertCount);
+        Assert.Equal(1.0, state.ComboMultiplier);
+        Assert.Contains("alert", state.TickSoundCues);
+    }
+
+    [Fact]
+    public void Snapshot_PreservesV2Fields_EmpStunComboAlertAndHeatmap()
+    {
+        var engine = CreateEngine(new TestEmpMapGenerator());
+        engine.InitializeNewGame(new NewGameRequestDto(GameMode.SinglePlayer, DifficultyLevel.Easy, MapKey: "test-emp"));
+        engine.ToggleShowHeatmap(true);
+        engine.TriggerEmp(0);
+        var before = engine.CurrentState;
+
+        var snapshot = engine.CreateSnapshot();
+        var restored = CreateEngine(new TestEmpMapGenerator()).RestoreFromSnapshot(snapshot);
+
+        Assert.Equal(before.ShowHeatmap, restored.ShowHeatmap);
+        Assert.Equal(before.ComboMultiplier, restored.ComboMultiplier);
+        Assert.Equal(before.AlertCount, restored.AlertCount);
+        Assert.Equal(before.Players[0].EmpCharges, restored.Players[0].EmpCharges);
+        Assert.Equal(before.Bots[0].StunRemainingSeconds, restored.Bots[0].StunRemainingSeconds, precision: 3);
+    }
+
     private static CyberHeistGameEngine CreateEngine(IMapGenerator mapGenerator)
     {
         var pathfinder = new AStarPathfinder();
@@ -260,6 +437,113 @@ public sealed class CyberHeistGameEngineTests
                 new GridPosition(6, 1),
                 [],
                 [],
+                5);
+        }
+    }
+
+    private sealed class TestEmpMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-emp", "Test EMP", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[10, 5];
+            for (int x = 0; x < 10; x++)
+            {
+                for (int y = 0; y < 5; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 9 || y == 0 || y == 4 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[8, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-emp",
+                "Test EMP",
+                10,
+                5,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(8, 1),
+                [new GridPosition(3, 1), new GridPosition(7, 3)],
+                [new GridPosition(3, 1), new GridPosition(7, 3)],
+                5);
+        }
+    }
+
+    private sealed class TestAsymmetricMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-asym", "Test Asymmetric", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.VpnPickup;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-asym",
+                "Test Asymmetric",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(4, 1),
+                new GridPosition(6, 1),
+                [],
+                [],
+                5);
+        }
+    }
+
+    private sealed class TestChaseMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-chase", "Test Chase", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[9, 3];
+            for (int x = 0; x < 9; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 8 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.DataServer;
+            tiles[7, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-chase",
+                "Test Chase",
+                9,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(7, 1),
+                [new GridPosition(6, 1)],
+                [new GridPosition(6, 1)],
                 5);
         }
     }

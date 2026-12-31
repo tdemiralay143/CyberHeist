@@ -8,5 +8,6 @@ public enum TileType
     HackedServer = 3,
     ExitLocked = 4,
     ExitOpen = 5,
-    VpnPickup = 6
+    VpnPickup = 6,
+    EmpPickup = 7
 }

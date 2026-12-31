@@ -4,5 +4,6 @@ public enum GameMode
 {
     SinglePlayer = 0,
     LocalTwoPlayer = 1,
-    VsAi = 2
+    VsAi = 2,
+    LocalAsymmetric = 3
 }

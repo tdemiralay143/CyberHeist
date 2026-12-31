@@ -13,7 +13,14 @@ public sealed class CyberHeistGameEngine : IGameEngine
 {
     private const int ServerHackScore = 250;
     private const int VpnPickupScore = 100;
+    private const int EmpPickupScore = 100;
     private const int ExitEscapeBonus = 500;
+    private const int EmpRangeManhattan = 3;
+    private const double EmpStunDurationSeconds = 3.0;
+    private const int MaxTerminalEvents = 8;
+    private const double MinComboMultiplier = 1.0;
+    private const double MaxComboMultiplier = 3.0;
+    private const double ComboStep = 0.5;
     private const int SupportedSchemaVersion = 1;
 
     private readonly IMapGenerator _mapGenerator;
@@ -38,6 +45,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private int _serversHackedTotal;
     private bool _isExitOpen;
     private bool _showAiPaths;
+    private bool _showHeatmap;
+    private double _comboMultiplier = MinComboMultiplier;
+    private int _alertCount;
     private double _elapsedSeconds;
     private long _tickCount;
     private string? _winnerMessage;
@@ -49,6 +59,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private readonly Dictionary<int, Direction?> _queuedInputs = [];
     private readonly Dictionary<GridPosition, int> _historicalHeatmap = [];
     private readonly Dictionary<GridPosition, int> _sessionHeatmapVisits = [];
+    private readonly List<TerminalEventDto> _terminalEvents = [];
+    private readonly List<string> _tickSoundCues = [];
 
     public CyberHeistGameEngine(
         IMapGenerator mapGenerator,
@@ -89,10 +101,14 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _totalServers = generatedMap.TotalServers;
         _serversHackedTotal = 0;
         _isExitOpen = false;
+        _comboMultiplier = MinComboMultiplier;
+        _alertCount = 0;
         _elapsedSeconds = 0;
         _tickCount = 0;
         _winnerMessage = null;
-        _statusMessage = "Veri merkezine sızıldı. 5 veri sunucusunu (S) hackle ve çıkışa ulaş!";
+        _statusMessage = _mode == GameMode.LocalAsymmetric
+            ? "Asimetrik Operasyon: Etik Hacker (WASD) 5 sunucuyu hackleyip kaçmalı, Güvenlik Operatörü (Ok Tuşları) onu yakalamalı!"
+            : "Veri merkezine sızıldı. 5 veri sunucusunu (S) hackle ve çıkışa ulaş!";
         _status = GameStatus.Running;
 
         _players.Clear();
@@ -100,14 +116,19 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _footprints.Clear();
         _queuedInputs.Clear();
         _sessionHeatmapVisits.Clear();
+        _terminalEvents.Clear();
+        _tickSoundCues.Clear();
         LoadHistoricalHeatmap(historicalHeatmap);
+
+        int initialEmpCharges = _difficulty == DifficultyLevel.Hard ? 0 : 1;
 
         _players.Add(new PlayerAgent
         {
             PlayerId = 1,
             Role = PlayerRole.EthicalHacker,
             Position = generatedMap.PlayerOneSpawn,
-            IsAiControlled = false
+            IsAiControlled = false,
+            EmpCharges = initialEmpCharges
         });
 
         if (_mode == GameMode.LocalTwoPlayer)
@@ -117,7 +138,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 PlayerId = 2,
                 Role = PlayerRole.EthicalHacker,
                 Position = generatedMap.PlayerTwoSpawn,
-                IsAiControlled = false
+                IsAiControlled = false,
+                EmpCharges = initialEmpCharges
             });
         }
         else if (_mode == GameMode.VsAi)
@@ -127,11 +149,33 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 PlayerId = 2,
                 Role = PlayerRole.RivalHacker,
                 Position = generatedMap.PlayerTwoSpawn,
-                IsAiControlled = true
+                IsAiControlled = true,
+                EmpCharges = initialEmpCharges
+            });
+        }
+        else if (_mode == GameMode.LocalAsymmetric)
+        {
+            _players.Add(new PlayerAgent
+            {
+                PlayerId = 2,
+                Role = PlayerRole.SecurityOperator,
+                Position = generatedMap.PlayerTwoSpawn,
+                IsAiControlled = false,
+                EmpCharges = 0
             });
         }
 
-        int botCount = Math.Min(_securityConfig.BotCount, generatedMap.BotSpawns.Count);
+        int desiredBotCount = _mode == GameMode.LocalAsymmetric
+            ? _difficulty switch
+            {
+                DifficultyLevel.Easy => 0,
+                DifficultyLevel.Medium => 1,
+                DifficultyLevel.Hard => 2,
+                _ => 1
+            }
+            : _securityConfig.BotCount;
+
+        int botCount = Math.Min(desiredBotCount, generatedMap.BotSpawns.Count);
         for (int i = 0; i < botCount; i++)
         {
             var route = BuildBotPatrolRoute(generatedMap.PatrolWaypoints, i);
@@ -145,6 +189,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 PatrolPointIndex = i % Math.Max(1, route.Count)
             });
         }
+
+        AddTerminalEvent("info", $"Operasyon başlatıldı: {_mapName} (Bölüm {_levelNumber}, {botCount} AI bot).");
 
         CurrentState = BuildStateDto();
         return CurrentState;
@@ -192,11 +238,6 @@ public sealed class CyberHeistGameEngine : IGameEngine
             throw new DomainException("Kayıtlı ayak izi koordinatlarından biri harita sınırları dışında.");
         }
 
-        if (snapshot.Footprints is not null && snapshot.Footprints.Any(f => !IsWithinBounds(f.X, f.Y, snapshot.Width, snapshot.Height)))
-        {
-            throw new DomainException("Kayıtlı ayak izi koordinatlarından biri harita sınırları dışında.");
-        }
-
         _mode = snapshot.Mode;
         _difficulty = snapshot.Difficulty;
         _rivalDifficulty = snapshot.RivalDifficulty;
@@ -213,6 +254,12 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _serversHackedTotal = snapshot.ServersHackedTotal;
         _isExitOpen = snapshot.IsExitOpen;
         _showAiPaths = snapshot.ShowAiPaths;
+        _showHeatmap = snapshot.ShowHeatmap;
+        _comboMultiplier = Math.Clamp(
+            snapshot.ComboMultiplier <= 0 ? MinComboMultiplier : snapshot.ComboMultiplier,
+            MinComboMultiplier,
+            MaxComboMultiplier);
+        _alertCount = Math.Max(0, snapshot.AlertCount);
         _elapsedSeconds = snapshot.ElapsedSeconds;
         _tickCount = snapshot.TickCount;
         _winnerMessage = snapshot.WinnerMessage;
@@ -229,6 +276,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 Position = new GridPosition(p.X, p.Y),
                 IsAiControlled = p.IsAiControlled,
                 VpnRemainingSeconds = p.VpnRemainingSeconds,
+                EmpCharges = Math.Max(0, p.EmpCharges),
                 ServersHacked = p.ServersHacked,
                 Score = p.Score,
                 IsCaught = p.IsCaught,
@@ -250,6 +298,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
                     : null,
                 SearchTicksRemaining = b.SearchTicksRemaining,
                 PatrolPointIndex = b.PatrolPointIndex,
+                StunRemainingSeconds = Math.Max(0, b.StunRemainingSeconds),
                 PatrolRoute = b.PatrolRoute.Select(c => new GridPosition(c.X, c.Y)).ToList(),
                 CurrentPath = b.CurrentPath.Select(c => new GridPosition(c.X, c.Y)).ToList()
             });
@@ -267,6 +316,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
         }
 
         _queuedInputs.Clear();
+        _terminalEvents.Clear();
+        _tickSoundCues.Clear();
         _sessionHeatmapVisits.Clear();
         foreach (var visit in snapshot.SessionHeatmapVisits)
         {
@@ -274,6 +325,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
         }
 
         LoadHistoricalHeatmap(historicalHeatmap);
+        AddTerminalEvent("info", "Kayıtlı operasyon geri yüklendi.");
 
         CurrentState = BuildStateDto();
         return CurrentState;
@@ -307,12 +359,62 @@ public sealed class CyberHeistGameEngine : IGameEngine
         CurrentState = BuildStateDto();
     }
 
+    public void ToggleShowHeatmap(bool enabled)
+    {
+        _showHeatmap = enabled;
+        CurrentState = BuildStateDto();
+    }
+
+    public void TriggerEmp(int playerIndex)
+    {
+        if (_status != GameStatus.Running || playerIndex < 0 || playerIndex >= _players.Count)
+        {
+            return;
+        }
+
+        var player = _players[playerIndex];
+        if (!player.IsActive || player.Role == PlayerRole.SecurityOperator || player.EmpCharges <= 0)
+        {
+            return;
+        }
+
+        player.EmpCharges--;
+
+        int stunnedCount = 0;
+        foreach (var bot in _bots)
+        {
+            if (bot.Position.ManhattanDistance(player.Position) <= EmpRangeManhattan)
+            {
+                bot.StunRemainingSeconds = EmpStunDurationSeconds;
+                bot.CurrentPath.Clear();
+                stunnedCount++;
+            }
+        }
+
+        _tickSoundCues.Clear();
+        AddSoundCue("emp");
+        if (stunnedCount > 0)
+        {
+            _statusMessage = $"⚡ EMP Şoku! {stunnedCount} güvenlik botu {EmpStunDurationSeconds:0.0} sn sersemletildi.";
+            AddTerminalEvent("warning", $"⚡ EMP Şoku! {stunnedCount} bot {EmpStunDurationSeconds:0.0} sn devre dışı bırakıldı.");
+        }
+        else
+        {
+            _statusMessage = "⚡ EMP Şoku tetiklendi ancak menzilde bot yoktu.";
+            AddTerminalEvent("warning", "⚡ EMP Şoku tetiklendi (menzilde bot yok).");
+        }
+
+        CurrentState = BuildStateDto();
+    }
+
     public GameStateDto StepTick(double deltaSeconds)
     {
         if (_status != GameStatus.Running)
         {
             return CurrentState;
         }
+
+        _tickSoundCues.Clear();
 
         double safeDelta = Math.Clamp(deltaSeconds, 0.01, 1.0);
         _tickCount++;
@@ -358,6 +460,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
             ServersHackedTotal = _serversHackedTotal,
             IsExitOpen = _isExitOpen,
             ShowAiPaths = _showAiPaths,
+            ShowHeatmap = _showHeatmap,
+            ComboMultiplier = _comboMultiplier,
+            AlertCount = _alertCount,
             ElapsedSeconds = _elapsedSeconds,
             TickCount = _tickCount,
             WinnerMessage = _winnerMessage,
@@ -370,6 +475,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 Y = p.Position.Y,
                 IsAiControlled = p.IsAiControlled,
                 VpnRemainingSeconds = p.VpnRemainingSeconds,
+                EmpCharges = p.EmpCharges,
                 ServersHacked = p.ServersHacked,
                 Score = p.Score,
                 IsCaught = p.IsCaught,
@@ -386,6 +492,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 TargetY = b.TargetPosition?.Y,
                 SearchTicksRemaining = b.SearchTicksRemaining,
                 PatrolPointIndex = b.PatrolPointIndex,
+                StunRemainingSeconds = b.StunRemainingSeconds,
                 PatrolRoute = b.PatrolRoute.Select(c => new GridCoordSnapshotDto { X = c.X, Y = c.Y }).ToList(),
                 CurrentPath = b.CurrentPath.Select(c => new GridCoordSnapshotDto { X = c.X, Y = c.Y }).ToList()
             }).ToList(),
@@ -423,6 +530,14 @@ public sealed class CyberHeistGameEngine : IGameEngine
             if (player.VpnRemainingSeconds > 0)
             {
                 player.VpnRemainingSeconds = Math.Max(0, player.VpnRemainingSeconds - deltaSeconds);
+            }
+        }
+
+        foreach (var bot in _bots)
+        {
+            if (bot.StunRemainingSeconds > 0)
+            {
+                bot.StunRemainingSeconds = Math.Max(0, bot.StunRemainingSeconds - deltaSeconds);
             }
         }
 
@@ -480,7 +595,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             var previousPos = player.Position;
             player.Position = target;
 
-            if (!player.IsVpnActive)
+            if (!player.IsVpnActive && player.Role != PlayerRole.SecurityOperator)
             {
                 AddOrRefreshFootprint(previousPos, player.PlayerId);
             }
@@ -498,6 +613,11 @@ public sealed class CyberHeistGameEngine : IGameEngine
 
     private void HandleTileInteraction(PlayerAgent player, GridPosition pos)
     {
+        if (player.Role == PlayerRole.SecurityOperator)
+        {
+            return;
+        }
+
         var tile = _tiles[pos.X, pos.Y];
 
         switch (tile)
@@ -505,18 +625,24 @@ public sealed class CyberHeistGameEngine : IGameEngine
             case TileType.DataServer:
                 _tiles[pos.X, pos.Y] = TileType.HackedServer;
                 player.ServersHacked++;
-                player.Score += ServerHackScore;
+                int awardedScore = (int)Math.Round(ServerHackScore * _comboMultiplier);
+                player.Score += awardedScore;
                 _serversHackedTotal++;
+                _comboMultiplier = Math.Min(MaxComboMultiplier, Math.Round(_comboMultiplier + ComboStep, 1));
+                AddSoundCue("hack");
 
                 if (_serversHackedTotal >= _totalServers && !_isExitOpen)
                 {
                     _isExitOpen = true;
                     _tiles[_exitPosition.X, _exitPosition.Y] = TileType.ExitOpen;
                     _statusMessage = "Tüm sunucular hacklendi! Çıkış kapısı (E) açıldı!";
+                    AddSoundCue("exit_open");
+                    AddTerminalEvent("success", "🔓 Tüm 5 sunucu hacklendi! Çıkış kapısı (E) açıldı!");
                 }
                 else
                 {
                     _statusMessage = $"Oyuncu {player.PlayerId} bir veri sunucusunu hackledi ({_serversHackedTotal}/{_totalServers}).";
+                    AddTerminalEvent("success", $"💾 Oyuncu {player.PlayerId} sunucu hackledi (+{awardedScore} puan, Kombo x{_comboMultiplier:0.0}).");
                 }
                 break;
 
@@ -525,6 +651,17 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 player.VpnRemainingSeconds = _securityConfig.VpnDurationSeconds;
                 player.Score += VpnPickupScore;
                 _statusMessage = $"Oyuncu {player.PlayerId} VPN Maskesi aldı ({_securityConfig.VpnDurationSeconds:0} sn görünmezlik)!";
+                AddSoundCue("vpn");
+                AddTerminalEvent("info", $"🛡️ Oyuncu {player.PlayerId} VPN Maskesi aldı ({_securityConfig.VpnDurationSeconds:0} sn).");
+                break;
+
+            case TileType.EmpPickup:
+                _tiles[pos.X, pos.Y] = TileType.Corridor;
+                player.EmpCharges++;
+                player.Score += EmpPickupScore;
+                _statusMessage = $"Oyuncu {player.PlayerId} EMP hücresi aldı (Toplam EMP: {player.EmpCharges})!";
+                AddSoundCue("emp");
+                AddTerminalEvent("info", $"⚡ Oyuncu {player.PlayerId} EMP hücresi topladı (Yük: {player.EmpCharges}).");
                 break;
 
             case TileType.ExitOpen:
@@ -540,6 +677,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
 
         foreach (var bot in _bots)
         {
+            var previousState = bot.State;
+
             _botAiController.UpdateBot(
                 bot,
                 _tiles,
@@ -548,6 +687,18 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 _historicalHeatmap,
                 _securityConfig,
                 shouldMove);
+
+            if (previousState != BotState.Chase && bot.State == BotState.Chase)
+            {
+                _alertCount++;
+                _comboMultiplier = MinComboMultiplier;
+                AddSoundCue("alert");
+                AddTerminalEvent("danger", $"🚨 {bot.Name} ALARM! Takip (Chase) moduna geçti — Kombo sıfırlandı.");
+            }
+            else if (previousState == BotState.Patrol && bot.State == BotState.Suspicious)
+            {
+                AddTerminalEvent("warning", $"⚠ {bot.Name} şüpheli iz algıladı (Suspicious).");
+            }
         }
     }
 
@@ -555,19 +706,40 @@ public sealed class CyberHeistGameEngine : IGameEngine
     {
         foreach (var player in _players)
         {
-            if (!player.IsActive)
+            if (!player.IsActive || player.Role == PlayerRole.SecurityOperator)
             {
                 continue;
             }
 
             foreach (var bot in _bots)
             {
+                if (bot.IsStunned)
+                {
+                    continue;
+                }
+
                 if (bot.Position == player.Position)
                 {
                     player.IsCaught = true;
                     _statusMessage = $"Oyuncu {player.PlayerId}, {bot.Name} güvenlik botu tarafından yakalandı!";
+                    AddTerminalEvent("danger", $"🚨 Oyuncu {player.PlayerId}, {bot.Name} tarafından yakalandı!");
+                    AddSoundCue("lose");
                     break;
                 }
+            }
+        }
+
+        if (_mode == GameMode.LocalAsymmetric && _players.Count >= 2)
+        {
+            var hacker = _players[0];
+            var securityOperator = _players[1];
+
+            if (hacker.IsActive && securityOperator.IsActive && hacker.Position == securityOperator.Position)
+            {
+                hacker.IsCaught = true;
+                _statusMessage = "Güvenlik Operatörü, Etik Hacker'ı fiziksel temasla yakaladı!";
+                AddTerminalEvent("danger", "🚨 Güvenlik Operatörü Etik Hacker'ı yakaladı!");
+                AddSoundCue("lose");
             }
         }
     }
@@ -581,11 +753,34 @@ public sealed class CyberHeistGameEngine : IGameEngine
             {
                 _status = GameStatus.Won;
                 _winnerMessage = $"Tebrikler! Veri merkezinden {p1.Score} puanla kaçtın!";
+                AddSoundCue("win");
+                AddTerminalEvent("success", $"🏆 Görev tamamlandı! Skor: {p1.Score} puan.");
             }
             else if (p1.IsCaught)
             {
                 _status = GameStatus.Lost;
                 _winnerMessage = "Güvenlik botları seni yakaladı! Görev başarısız.";
+                AddSoundCue("lose");
+            }
+
+            return;
+        }
+
+        if (_mode == GameMode.LocalAsymmetric)
+        {
+            var hacker = _players[0];
+            if (hacker.HasExited)
+            {
+                _status = GameStatus.Won;
+                _winnerMessage = $"Etik Hacker 5 sunucuyu hackleyip çıkışa ulaştı ve kazandı! ({hacker.Score} puan)";
+                AddSoundCue("win");
+                AddTerminalEvent("success", $"🏆 Etik Hacker kaçtı! Skor: {hacker.Score} puan.");
+            }
+            else if (hacker.IsCaught)
+            {
+                _status = GameStatus.Lost;
+                _winnerMessage = "Güvenlik Operatörü kazandı! Etik Hacker yakalandı.";
+                AddSoundCue("lose");
             }
 
             return;
@@ -597,6 +792,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
         if (playerOne.HasExited || playerTwo.HasExited)
         {
             ResolveCompetitiveWinner(playerOne, playerTwo);
+            AddSoundCue(_status == GameStatus.Won ? "win" : "lose");
+            AddTerminalEvent(_status == GameStatus.Won ? "success" : "danger", _winnerMessage ?? "Operasyon tamamlandı.");
             return;
         }
 
@@ -604,6 +801,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
         {
             _status = GameStatus.Lost;
             _winnerMessage = "Her iki hacker da güvenlik botlarına yakalandı!";
+            AddSoundCue("lose");
             return;
         }
 
@@ -611,6 +809,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
         {
             _status = GameStatus.Lost;
             _winnerMessage = "Güvenlik botları seni yakaladı! Rakip YZ kazandı.";
+            AddSoundCue("lose");
         }
     }
 
@@ -747,14 +946,16 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 p.ServersHacked,
                 p.Score,
                 p.IsCaught,
-                p.HasExited)).ToList(),
+                p.HasExited,
+                p.EmpCharges)).ToList(),
             Bots: _bots.Select(b => new BotRenderDto(
                 b.BotId,
                 b.Name,
                 b.Position,
                 b.State,
                 b.TargetPosition,
-                b.CurrentPath.ToList())).ToList(),
+                b.CurrentPath.ToList(),
+                b.StunRemainingSeconds)).ToList(),
             Footprints: _footprints.Select(f => new FootprintRenderDto(
                 f.Position,
                 f.OwnerPlayerId,
@@ -766,7 +967,85 @@ public sealed class CyberHeistGameEngine : IGameEngine
             ElapsedSeconds: _elapsedSeconds,
             TickCount: _tickCount,
             WinnerMessage: _winnerMessage,
-            StatusMessage: _statusMessage);
+            StatusMessage: _statusMessage,
+            ShowHeatmap: _showHeatmap,
+            ActiveHeatmap: BuildActiveHeatmap(),
+            ComboMultiplier: _comboMultiplier,
+            AlertCount: _alertCount,
+            IsRedAlert: _bots.Any(b => b.State == BotState.Chase),
+            MissionRank: CalculateMissionRank(),
+            TerminalEvents: _terminalEvents.ToList(),
+            TickSoundCues: _tickSoundCues.ToList());
+    }
+
+    private IReadOnlyList<HeatmapCellDto> BuildActiveHeatmap()
+    {
+        if (_historicalHeatmap.Count == 0 && _sessionHeatmapVisits.Count == 0)
+        {
+            return [];
+        }
+
+        var merged = new Dictionary<GridPosition, int>(_historicalHeatmap);
+        foreach (var kvp in _sessionHeatmapVisits)
+        {
+            merged[kvp.Key] = merged.TryGetValue(kvp.Key, out int existing)
+                ? existing + kvp.Value
+                : kvp.Value;
+        }
+
+        return merged
+            .Select(kvp => new HeatmapCellDto(kvp.Key.X, kvp.Key.Y, kvp.Value))
+            .ToList();
+    }
+
+    private string CalculateMissionRank()
+    {
+        if (_status is not (GameStatus.Won or GameStatus.Lost))
+        {
+            return "-";
+        }
+
+        if (_status == GameStatus.Lost)
+        {
+            return "F";
+        }
+
+        if (_alertCount == 0 && _elapsedSeconds <= 60.0 && _comboMultiplier >= 2.5)
+        {
+            return "S+";
+        }
+
+        if (_alertCount <= 1 && _elapsedSeconds <= 90.0)
+        {
+            return "A";
+        }
+
+        if (_alertCount <= 3 && _elapsedSeconds <= 150.0)
+        {
+            return "B";
+        }
+
+        return "C";
+    }
+
+    private void AddTerminalEvent(string severity, string message)
+    {
+        var ts = TimeSpan.FromSeconds(Math.Max(0, _elapsedSeconds));
+        string formattedTime = $"{(int)ts.TotalMinutes:00}:{ts.Seconds:00}";
+        _terminalEvents.Insert(0, new TerminalEventDto(formattedTime, severity, message));
+
+        if (_terminalEvents.Count > MaxTerminalEvents)
+        {
+            _terminalEvents.RemoveRange(MaxTerminalEvents, _terminalEvents.Count - MaxTerminalEvents);
+        }
+    }
+
+    private void AddSoundCue(string cue)
+    {
+        if (!_tickSoundCues.Contains(cue))
+        {
+            _tickSoundCues.Add(cue);
+        }
     }
 
     private static TileType[,] CloneGrid(TileType[,] source)

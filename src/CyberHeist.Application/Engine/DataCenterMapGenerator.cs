@@ -36,7 +36,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                     "####.###.###.###.####",
                     "#....#....V....#....#",
                     "#.##.#.#######.#.##.#",
-                    "#..S.............S..#",
+                    "#..S......P......S..#",
                     "#####################"
                 ]),
 
@@ -59,7 +59,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                     "#.##.###.#.###.###..#",
                     "#....B...........S..#",
                     "#.##.#.#####.#.##.#.#",
-                    "#...................#",
+                    "#.........P.........#",
                     "#####################"
                 ]),
 
@@ -82,7 +82,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                     "#.#.###.#.#.#.###.#.#",
                     "#.#..S..#...#..S..#.#",
                     "#.###.#.#####.#.###.#",
-                    "#...................#",
+                    "#.........P.........#",
                     "#####################"
                 ])
         };
@@ -115,6 +115,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         GridPosition? exitPos = null;
         var botSpawns = new List<GridPosition>();
         var serverPositions = new List<GridPosition>();
+        var empPositions = new List<GridPosition>();
         var patrolWaypoints = new List<GridPosition>();
 
         for (int y = 0; y < ExpectedHeight; y++)
@@ -147,6 +148,11 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                         tiles[x, y] = TileType.VpnPickup;
                         patrolWaypoints.Add(pos);
                         break;
+                    case 'P':
+                        tiles[x, y] = TileType.EmpPickup;
+                        empPositions.Add(pos);
+                        patrolWaypoints.Add(pos);
+                        break;
                     case '@':
                         tiles[x, y] = TileType.Corridor;
                         p1Spawn = pos;
@@ -177,7 +183,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             throw new DomainException($"Harita şablonu '{template.Info.MapKey}' tam {RequiredServerCount} veri sunucusu içermelidir (bulunan: {serverPositions.Count}).");
         }
 
-        ValidateReachability(tiles, p1Spawn.Value, serverPositions, exitPos.Value, template.Info.MapKey);
+        ValidateReachability(tiles, p1Spawn.Value, serverPositions, empPositions, exitPos.Value, template.Info.MapKey);
 
         return new GeneratedMap(
             MapKey: template.Info.MapKey,
@@ -197,6 +203,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         TileType[,] tiles,
         GridPosition start,
         IReadOnlyList<GridPosition> servers,
+        IReadOnlyList<GridPosition> empPickups,
         GridPosition exitPos,
         string mapKey)
     {
@@ -205,6 +212,14 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             if (_pathfinder.FindPath(tiles, start, server).Count == 0)
             {
                 throw new DomainException($"Harita '{mapKey}' içinde {server} konumundaki veri sunucusuna erişilemiyor.");
+            }
+        }
+
+        foreach (var emp in empPickups)
+        {
+            if (_pathfinder.FindPath(tiles, start, emp).Count == 0)
+            {
+                throw new DomainException($"Harita '{mapKey}' içinde {emp} konumundaki EMP hücresine erişilemiyor.");
             }
         }
 

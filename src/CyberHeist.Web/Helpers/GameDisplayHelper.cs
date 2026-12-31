@@ -9,6 +9,7 @@ public static class GameDisplayHelper
         GameMode.SinglePlayer => "Tek Kişilik",
         GameMode.LocalTwoPlayer => "2 Kişilik Lokal",
         GameMode.VsAi => "Bilgisayara Karşı",
+        GameMode.LocalAsymmetric => "2 Kişilik Asimetrik",
         _ => mode.ToString()
     };
 

@@ -13,4 +13,5 @@ public sealed record PlayerRenderDto(
     int ServersHacked,
     int Score,
     bool IsCaught,
-    bool HasExited);
+    bool HasExited,
+    int EmpCharges = 0);

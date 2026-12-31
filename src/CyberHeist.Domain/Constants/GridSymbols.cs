@@ -11,6 +11,7 @@ public static class GridSymbols
     public const char ExitLocked = 'X';
     public const char ExitOpen = 'E';
     public const char VpnPickup = 'V';
+    public const char EmpPickup = '⚡';
     public const char PlayerOne = '@';
     public const char PlayerTwoOrRival = '&';
     public const char SecurityBot = 'B';
@@ -26,6 +27,7 @@ public static class GridSymbols
         TileType.ExitLocked => ExitLocked,
         TileType.ExitOpen => ExitOpen,
         TileType.VpnPickup => VpnPickup,
+        TileType.EmpPickup => EmpPickup,
         _ => Corridor
     };
 }

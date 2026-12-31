@@ -21,6 +21,9 @@ public sealed class GameStateSnapshotDto
     public int ServersHackedTotal { get; set; }
     public bool IsExitOpen { get; set; }
     public bool ShowAiPaths { get; set; }
+    public bool ShowHeatmap { get; set; }
+    public double ComboMultiplier { get; set; } = 1.0;
+    public int AlertCount { get; set; }
     public double ElapsedSeconds { get; set; }
     public long TickCount { get; set; }
     public string? WinnerMessage { get; set; }
@@ -43,6 +46,7 @@ public sealed class PlayerSnapshotDto
     public int Score { get; set; }
     public bool IsCaught { get; set; }
     public bool HasExited { get; set; }
+    public int EmpCharges { get; set; }
 }
 
 public sealed class BotSnapshotDto
@@ -56,6 +60,7 @@ public sealed class BotSnapshotDto
     public int? TargetY { get; set; }
     public int SearchTicksRemaining { get; set; }
     public int PatrolPointIndex { get; set; }
+    public double StunRemainingSeconds { get; set; }
     public List<GridCoordSnapshotDto> PatrolRoute { get; set; } = [];
     public List<GridCoordSnapshotDto> CurrentPath { get; set; } = [];
 }

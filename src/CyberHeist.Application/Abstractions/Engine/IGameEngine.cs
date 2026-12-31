@@ -22,6 +22,10 @@ public interface IGameEngine
 
     void ToggleShowAiPaths();
 
+    void ToggleShowHeatmap(bool enabled);
+
+    void TriggerEmp(int playerIndex);
+
     GameStateDto StepTick(double deltaSeconds);
 
     GameStateSnapshotDto CreateSnapshot();

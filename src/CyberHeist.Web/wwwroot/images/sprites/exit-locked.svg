@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <filter id="glow-exit-lock" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Heavy security door frame -->
+  <rect x="4" y="3" width="24" height="26" rx="2.5" fill="#21060e" stroke="#ff3864" stroke-width="1.8" filter="url(#glow-exit-lock)"/>
+  <!-- Laser security bars -->
+  <line x1="6" y1="10" x2="26" y2="10" stroke="#ff3864" stroke-width="1.6" stroke-opacity="0.9"/>
+  <line x1="6" y1="16" x2="26" y2="16" stroke="#ff3864" stroke-width="1.6" stroke-opacity="0.9"/>
+  <line x1="6" y1="22" x2="26" y2="22" stroke="#ff3864" stroke-width="1.6" stroke-opacity="0.9"/>
+  <!-- Center lock emblem -->
+  <rect x="11.5" y="13.5" width="9" height="8" rx="1.5" fill="#380816" stroke="#ff6b8b" stroke-width="1.3"/>
+  <path d="M13.5 13.5 V11 A2.5 2.5 0 0 1 18.5 11 V13.5" fill="none" stroke="#ff6b8b" stroke-width="1.5"/>
+  <circle cx="16" cy="17.5" r="1.2" fill="#ffffff"/>
+</svg>

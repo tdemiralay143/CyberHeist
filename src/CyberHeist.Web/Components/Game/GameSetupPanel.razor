@@ -12,6 +12,7 @@
                 <select id="setup-mode" class="form-select" @bind="_selectedMode">
                     <option value="@GameMode.SinglePlayer">Tek Kişilik (Single Player)</option>
                     <option value="@GameMode.LocalTwoPlayer">2 Kişilik Lokal (WASD vs Ok Tuşları)</option>
+                    <option value="@GameMode.LocalAsymmetric">2 Kişilik Asimetrik (Hacker vs Güvenlik Operatörü)</option>
                     <option value="@GameMode.VsAi">Bilgisayara Karşı (Oyuncu vs Rakip YZ)</option>
                 </select>
                 <div class="form-text text-secondary">
@@ -120,6 +121,7 @@
     {
         GameMode.SinglePlayer => "WASD veya Ok Tuşları ile 5 veri sunucusunu hackleyip çıkışa ulaş.",
         GameMode.LocalTwoPlayer => "Oyuncu 1 (WASD) ve Oyuncu 2 (Ok Tuşları) aynı klavyede veri yarışı yapar.",
+        GameMode.LocalAsymmetric => "Oyuncu 1 (WASD) Etik Hacker olarak kaçmaya çalışır; Oyuncu 2 (Ok Tuşları) Güvenlik Operatörü olarak onu yakalar!",
         GameMode.VsAi => "Güvenlik botlarına yakalanmadan Rakip YZ'den daha fazla veri toplayıp kaç.",
         _ => string.Empty
     };

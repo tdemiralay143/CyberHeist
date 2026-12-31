@@ -1,3 +1,4 @@
+using CyberHeist.Application.DTOs.Heatmap;
 using CyberHeist.Domain.Enums;
 
 namespace CyberHeist.Application.DTOs.Engine;
@@ -23,4 +24,12 @@ public sealed record GameStateDto(
     double ElapsedSeconds,
     long TickCount,
     string? WinnerMessage,
-    string? StatusMessage);
+    string? StatusMessage,
+    bool ShowHeatmap,
+    IReadOnlyList<HeatmapCellDto> ActiveHeatmap,
+    double ComboMultiplier,
+    int AlertCount,
+    bool IsRedAlert,
+    string MissionRank,
+    IReadOnlyList<TerminalEventDto> TerminalEvents,
+    IReadOnlyList<string> TickSoundCues);
