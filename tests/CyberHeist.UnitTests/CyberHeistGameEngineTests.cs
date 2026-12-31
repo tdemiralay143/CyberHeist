@@ -113,18 +113,26 @@ public sealed class CyberHeistGameEngineTests
             }
 
             var servers = new List<GridPosition>();
+            var bonusCaches = new List<GridPosition>();
             int exitCount = 0;
             int vpnCount = 0;
             int empCount = 0;
             int overclockCount = 0;
             int portalCount = 0;
             int laserCount = 0;
+            int interiorWallCount = 0;
 
             for (int x = 0; x < map.Width; x++)
             {
                 for (int y = 0; y < map.Height; y++)
                 {
                     Assert.Equal(map.Tiles[x, y], deterministicRepeat.Tiles[x, y]);
+
+                    bool isInterior = x > 0 && x < map.Width - 1 && y > 0 && y < map.Height - 1;
+                    if (isInterior && map.Tiles[x, y] == TileType.Wall)
+                    {
+                        interiorWallCount++;
+                    }
 
                     switch (map.Tiles[x, y])
                     {
@@ -149,6 +157,9 @@ public sealed class CyberHeistGameEngineTests
                         case TileType.LaserBarrier:
                             laserCount++;
                             break;
+                        case TileType.BonusCache:
+                            bonusCaches.Add(new GridPosition(x, y));
+                            break;
                     }
                 }
             }
@@ -156,22 +167,38 @@ public sealed class CyberHeistGameEngineTests
             Assert.Equal(5, servers.Count);
             Assert.Equal(1, exitCount);
             Assert.True(vpnCount >= 1, $"Seviye {level} en az 1 VPN içermelidir.");
-            Assert.Equal(1, empCount);
+            Assert.Equal(level >= 11 ? 2 : 1, empCount);
             Assert.Equal(1, overclockCount);
 
             if (level >= 7)
             {
-                bool expectPortals = level >= 25 || level % 2 == 0;
+                Assert.True(
+                    interiorWallCount >= 45,
+                    $"Seviye {level} haritası çok boş! İç duvar sayısı en az 45 olmalı (bulunan: {interiorWallCount}).");
+
+                bool expectPortals = DataCenterMapGenerator.HasPortalsForLevel(level);
                 Assert.Equal(expectPortals ? 2 : 0, portalCount);
 
-                bool expectLasers = level >= 20 || level % 3 == 0;
+                bool expectLasers = DataCenterMapGenerator.HasLasersForLevel(level);
                 Assert.Equal(expectLasers, laserCount > 0);
+
+                int expectedBonusCaches = DataCenterMapGenerator.GetBonusCacheCountForLevel(level);
+                Assert.Equal(expectedBonusCaches, bonusCaches.Count);
+                if (level >= 21)
+                {
+                    Assert.True(bonusCaches.Count >= 1, $"Bölge 3+ (Seviye {level}) en az 1 BonusCache içermelidir.");
+                }
             }
 
-            // Tüm sunucular ve çıkış başlangıçtan erişilebilir olmalı
+            // Tüm sunucular, veri kasaları ve çıkış başlangıçtan erişilebilir olmalı
             foreach (var server in servers)
             {
                 Assert.NotEmpty(pathfinder.FindPath(map.Tiles, map.PlayerOneSpawn, server, isLaserActive: false));
+            }
+
+            foreach (var bonusCache in bonusCaches)
+            {
+                Assert.NotEmpty(pathfinder.FindPath(map.Tiles, map.PlayerOneSpawn, bonusCache, isLaserActive: false));
             }
 
             Assert.NotEmpty(pathfinder.FindPath(map.Tiles, map.PlayerOneSpawn, map.ExitPosition, isLaserActive: false));
@@ -767,6 +794,56 @@ public sealed class CyberHeistGameEngineTests
         Assert.Equal(expectedDefaultDisplayName, state.Players[1].DisplayName);
     }
 
+    [Fact]
+    public void StepTick_BonusCache_GrantsScoreMiniVpnSoundCueAndTerminalEvent()
+    {
+        Assert.Equal('♦', GridSymbols.FromTileType(TileType.BonusCache));
+
+        var engine = CreateEngine(new TestBonusCacheMapGenerator());
+        var initialState = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-bonus-cache",
+            LevelNumber: 21));
+
+        Assert.Equal(3, initialState.ChapterNumber);
+
+        // Snapshot içinde BonusCache geçerli tile olarak korunmalı
+        var snapshotWithCache = engine.CreateSnapshot();
+        var restoredWithCache = CreateEngine(new TestBonusCacheMapGenerator()).RestoreFromSnapshot(snapshotWithCache);
+        Assert.Equal(TileType.BonusCache, restoredWithCache.Tiles[2, 1]);
+
+        // (1,1) -> (2,1) BonusCache karesine gir
+        engine.QueuePlayerInput(1, Direction.Right);
+        var state = engine.StepTick(0.12);
+
+        Assert.Equal(TileType.Corridor, state.Tiles[2, 1]);
+        Assert.Equal(350, state.Players[0].Score);
+        Assert.True(state.Players[0].IsVpnActive);
+        Assert.Equal(1.5, state.Players[0].VpnRemainingSeconds, precision: 3);
+        Assert.Contains("bonus_cache", state.TickSoundCues);
+        Assert.Contains(state.TerminalEvents, e => e.Message == "💎 Şifreli Veri Kasası kırıldı (+350 puan)!");
+    }
+
+    [Fact]
+    public void StepTick_ChapterScoreMultiplier_ScalesServerHackScorePerChapter()
+    {
+        var engine = CreateEngine(new TestLinearMapGenerator());
+        var initialState = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-linear",
+            LevelNumber: 21));
+
+        Assert.Equal(3, initialState.ChapterNumber);
+
+        // Bölge 3 çarpanı: 1.0 + (3 - 1) * 0.10 = 1.20 -> ilk sunucu: 250 * 1.0 * 1.20 = 300 puan
+        engine.QueuePlayerInput(1, Direction.Right);
+        var state = engine.StepTick(0.12);
+
+        Assert.Equal(300, state.Players[0].Score);
+    }
+
     private static CyberHeistGameEngine CreateEngine(IMapGenerator mapGenerator)
     {
         var pathfinder = new AStarPathfinder();
@@ -1056,6 +1133,42 @@ public sealed class CyberHeistGameEngineTests
             return new GeneratedMap(
                 "test-overclock",
                 "Test Overclock",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(6, 1),
+                [],
+                [],
+                5);
+        }
+    }
+
+    private sealed class TestBonusCacheMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-bonus-cache", "Test Bonus Cache", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.BonusCache;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-bonus-cache",
+                "Test Bonus Cache",
                 8,
                 3,
                 tiles,

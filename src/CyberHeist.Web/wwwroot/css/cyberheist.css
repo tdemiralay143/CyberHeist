@@ -260,8 +260,8 @@ html, body {
 }
 
 .ch-cell {
-    width: clamp(16px, min(4.1vw, 4.15vh), 40px);
-    height: clamp(16px, min(4.1vw, 4.15vh), 40px);
+    width: clamp(18px, min(4.35vw, 4.75vh), 44px);
+    height: clamp(18px, min(4.35vw, 4.75vh), 44px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2281,6 +2281,7 @@ html, body {
 }
 
 /* Üst/alt şeritlerin genişliği yalnızca harita çerçevesine tam oturur */
+.ch-game-stage > .ch-slim-topbar,
 .ch-game-stage > .ch-tactical-bar,
 .ch-game-stage > .ch-action-strip,
 .ch-game-stage > .ch-legend-grid,
@@ -3425,5 +3426,356 @@ html, body {
         font-size: 0.62rem;
         padding: 0.18rem 0.56rem;
         letter-spacing: 0.05em;
+    }
+}
+
+/* =========================================================
+   CyberHeist v5.0 — Tek İnce Üst Şerit (.ch-slim-topbar),
+   10 Bölge Neon Renk Teması & Şifreli Veri Kasası (BonusCache)
+   ========================================================= */
+
+.ch-slim-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.65rem;
+    min-height: 42px;
+    padding: 0.32rem 0.62rem;
+    background: linear-gradient(180deg, rgba(14, 25, 50, 0.92) 0%, rgba(8, 15, 31, 0.94) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 44%, transparent);
+    border-radius: 0.68rem;
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.44),
+        0 0 16px color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 14%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 28%, transparent);
+    transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.ch-slim-left,
+.ch-slim-right {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+    min-width: 0;
+}
+
+.ch-slim-right {
+    margin-left: auto;
+}
+
+.ch-sector-level-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    padding: 0.24rem 0.48rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ch-sector-accent, var(--ch-neon-cyan));
+    background: color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 14%, rgba(6, 12, 26, 0.9));
+    border: 1px solid color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 52%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 22%, transparent);
+}
+
+.ch-slim-servers {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+}
+
+.ch-led-strip-slim {
+    gap: 3px;
+    padding: 3px 5px;
+    border-radius: 5px;
+}
+
+.ch-led-strip-slim .ch-led-seg {
+    width: 11px;
+    height: 8px;
+}
+
+.ch-slim-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.26rem;
+    padding: 0.16rem 0.44rem;
+    border-radius: 0.4rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1.2;
+    background: rgba(5, 11, 24, 0.86);
+    border: 1px solid rgba(31, 51, 88, 0.9);
+    color: var(--ch-text-main);
+    white-space: nowrap;
+}
+
+.ch-slim-val {
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.ch-bot-dots-slim {
+    gap: 0.2rem;
+    padding: 0.16rem 0.38rem;
+    border-radius: 0.4rem;
+}
+
+.ch-bot-dots-slim .ch-bot-dot-item {
+    font-size: 0.74rem;
+}
+
+.ch-slim-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    height: 28px;
+    padding: 0 0.46rem;
+    border-radius: 0.4rem;
+    background: rgba(11, 21, 42, 0.92);
+    border: 1px solid rgba(45, 72, 120, 0.85);
+    color: var(--ch-text-main);
+    font-family: var(--ch-font-ui);
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
+}
+
+.ch-slim-btn-icon {
+    min-width: 28px;
+    padding: 0 0.32rem;
+    font-size: 0.8rem;
+}
+
+.ch-slim-btn:hover:not(:disabled) {
+    border-color: var(--ch-sector-accent, var(--ch-neon-cyan));
+    background: color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 16%, rgba(11, 21, 42, 0.95));
+    color: #ffffff;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ch-sector-accent, var(--ch-neon-cyan)) 28%, transparent);
+}
+
+.ch-slim-btn:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.ch-slim-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* 10 Bölge (Her 10 Bölümde Bir) Dinamik Neon Renk Temaları */
+.ch-game-stage[data-chapter="1"] {
+    --ch-sector-accent: #00f0ff;
+    --ch-sector-wall-bg: #132544;
+    --ch-sector-wall-border: #1e4675;
+    --ch-sector-corridor-tint: rgba(0, 240, 255, 0.075);
+}
+
+.ch-game-stage[data-chapter="2"] {
+    --ch-sector-accent: #00ff88;
+    --ch-sector-wall-bg: #0f2c27;
+    --ch-sector-wall-border: #185c47;
+    --ch-sector-corridor-tint: rgba(0, 255, 136, 0.075);
+}
+
+.ch-game-stage[data-chapter="3"] {
+    --ch-sector-accent: #b565ff;
+    --ch-sector-wall-bg: #231842;
+    --ch-sector-wall-border: #4d2e88;
+    --ch-sector-corridor-tint: rgba(181, 101, 255, 0.08);
+}
+
+.ch-game-stage[data-chapter="4"] {
+    --ch-sector-accent: #ff4d6d;
+    --ch-sector-wall-bg: #361322;
+    --ch-sector-wall-border: #73233d;
+    --ch-sector-corridor-tint: rgba(255, 77, 109, 0.08);
+}
+
+.ch-game-stage[data-chapter="5"] {
+    --ch-sector-accent: #ffd166;
+    --ch-sector-wall-bg: #312512;
+    --ch-sector-wall-border: #6e5220;
+    --ch-sector-corridor-tint: rgba(255, 209, 102, 0.08);
+}
+
+.ch-game-stage[data-chapter="6"] {
+    --ch-sector-accent: #38bdf8;
+    --ch-sector-wall-bg: #102840;
+    --ch-sector-wall-border: #20547c;
+    --ch-sector-corridor-tint: rgba(56, 189, 248, 0.085);
+}
+
+.ch-game-stage[data-chapter="7"] {
+    --ch-sector-accent: #ec4899;
+    --ch-sector-wall-bg: #34132d;
+    --ch-sector-wall-border: #70235a;
+    --ch-sector-corridor-tint: rgba(236, 72, 153, 0.08);
+}
+
+.ch-game-stage[data-chapter="8"] {
+    --ch-sector-accent: #a3e635;
+    --ch-sector-wall-bg: #202e12;
+    --ch-sector-wall-border: #48691e;
+    --ch-sector-corridor-tint: rgba(163, 230, 53, 0.08);
+}
+
+.ch-game-stage[data-chapter="9"] {
+    --ch-sector-accent: #818cf8;
+    --ch-sector-wall-bg: #181d46;
+    --ch-sector-wall-border: #38418c;
+    --ch-sector-corridor-tint: rgba(129, 140, 248, 0.085);
+}
+
+.ch-game-stage[data-chapter="10"] {
+    --ch-sector-accent: #ff2e63;
+    --ch-sector-accent-secondary: #ffd166;
+    --ch-sector-wall-bg: #381221;
+    --ch-sector-wall-border: #873248;
+    --ch-sector-corridor-tint: rgba(255, 46, 99, 0.085);
+}
+
+/* Bölge Renginin Harita Çerçevesi, Duvarlar, Koridor ve HUD Köşelerine Uygulanması */
+.ch-game-stage[data-chapter] .ch-board-wrapper,
+.ch-game-stage[data-chapter] .ch-board-hud {
+    border-color: color-mix(in srgb, var(--ch-sector-accent) 46%, transparent);
+    box-shadow:
+        inset 0 0 46px rgba(2, 5, 14, 0.74),
+        inset 0 0 28px color-mix(in srgb, var(--ch-sector-accent) 16%, transparent),
+        0 14px 38px rgba(0, 0, 0, 0.65),
+        0 0 20px color-mix(in srgb, var(--ch-sector-accent) 12%, transparent);
+}
+
+.ch-game-stage[data-chapter] .ch-board-hud::before {
+    background:
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) top left / 22px 2px no-repeat,
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) top left / 2px 22px no-repeat,
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) top right / 22px 2px no-repeat,
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) top right / 2px 22px no-repeat;
+}
+
+.ch-game-stage[data-chapter] .ch-hud-corners-bottom {
+    background:
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) bottom left / 22px 2px no-repeat,
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) bottom left / 2px 22px no-repeat,
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) bottom right / 22px 2px no-repeat,
+        linear-gradient(var(--ch-sector-accent), var(--ch-sector-accent)) bottom right / 2px 22px no-repeat;
+}
+
+.ch-game-stage[data-chapter="10"] .ch-slim-topbar {
+    border-color: rgba(255, 46, 99, 0.56);
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.48),
+        0 0 18px rgba(255, 46, 99, 0.2),
+        inset 0 1px 0 rgba(255, 209, 102, 0.42);
+}
+
+.ch-game-stage[data-chapter="10"] .ch-sector-level-badge {
+    color: #ffd166;
+    background: linear-gradient(90deg, rgba(255, 46, 99, 0.24), rgba(255, 209, 102, 0.18));
+    border-color: rgba(255, 209, 102, 0.65);
+}
+
+.ch-game-stage[data-chapter="10"] .ch-board-hud::before {
+    background:
+        linear-gradient(#ff2e63, #ffd166) top left / 22px 2px no-repeat,
+        linear-gradient(#ff2e63, #ffd166) top left / 2px 22px no-repeat,
+        linear-gradient(#ffd166, #ff2e63) top right / 22px 2px no-repeat,
+        linear-gradient(#ffd166, #ff2e63) top right / 2px 22px no-repeat;
+}
+
+.ch-game-stage[data-chapter="10"] .ch-hud-corners-bottom {
+    background:
+        linear-gradient(#ffd166, #ff2e63) bottom left / 22px 2px no-repeat,
+        linear-gradient(#ffd166, #ff2e63) bottom left / 2px 22px no-repeat,
+        linear-gradient(#ff2e63, #ffd166) bottom right / 22px 2px no-repeat,
+        linear-gradient(#ff2e63, #ffd166) bottom right / 2px 22px no-repeat;
+}
+
+.ch-game-stage[data-chapter] .ch-tile-wall {
+    background-color: var(--ch-sector-wall-bg);
+    border-color: var(--ch-sector-wall-border);
+    color: color-mix(in srgb, var(--ch-sector-accent) 62%, #6c88b8);
+    box-shadow: inset 0 0 8px color-mix(in srgb, var(--ch-sector-accent) 18%, transparent);
+}
+
+.ch-game-stage[data-chapter] .ch-tile-wall .sprite-icon {
+    opacity: 0.72;
+    mix-blend-mode: luminosity;
+}
+
+.ch-game-stage[data-chapter] .ch-tile-corridor {
+    background: radial-gradient(circle at center, var(--ch-sector-corridor-tint) 0%, rgba(8, 14, 28, 0.96) 100%);
+    box-shadow: inset 0 0 5px color-mix(in srgb, var(--ch-sector-accent) 10%, transparent);
+}
+
+/* Şifreli Veri Kasası (TileType.BonusCache) Altın-Camgöbeği Kristal Parıltısı */
+.ch-tile-bonus-cache {
+    background: radial-gradient(circle, rgba(255, 209, 102, 0.36) 0%, rgba(0, 240, 255, 0.22) 68%, rgba(8, 18, 36, 0.75) 100%);
+    color: #ffe38f;
+    border: 1px solid rgba(255, 209, 102, 0.82);
+    text-shadow: 0 0 10px rgba(255, 209, 102, 0.95), 0 0 14px rgba(0, 240, 255, 0.75);
+    box-shadow: inset 0 0 10px rgba(255, 209, 102, 0.45), 0 0 12px rgba(0, 240, 255, 0.38);
+}
+
+.sprite-bonus-cache-pulse {
+    animation: ch-bonus-cache-shimmer 1.55s ease-in-out infinite;
+}
+
+@keyframes ch-bonus-cache-shimmer {
+    0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 3px rgba(255, 209, 102, 0.75));
+    }
+    50% {
+        transform: scale(1.12);
+        filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.92)) drop-shadow(0 0 12px rgba(255, 209, 102, 0.75));
+    }
+}
+
+@media (max-width: 576px) {
+    .ch-slim-topbar {
+        padding: 0.28rem 0.42rem;
+        gap: 0.3rem 0.4rem;
+    }
+
+    .ch-slim-left,
+    .ch-slim-right {
+        gap: 0.24rem;
+    }
+
+    .ch-slim-right {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .ch-led-strip-slim .ch-led-seg {
+        width: 9px;
+        height: 7px;
+    }
+
+    .ch-slim-pill {
+        font-size: 0.68rem;
+        padding: 0.14rem 0.34rem;
+    }
+
+    .ch-slim-btn {
+        height: 27px;
+        padding: 0 0.36rem;
+        font-size: 0.7rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sprite-bonus-cache-pulse {
+        animation: none !important;
     }
 }

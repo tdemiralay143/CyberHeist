@@ -15,6 +15,7 @@ public static class GridSymbols
     public const char Portal = 'O';
     public const char LaserBarrier = '=';
     public const char OverclockPickup = '+';
+    public const char BonusCache = '♦';
     public const char PlayerOne = '@';
     public const char PlayerTwoOrRival = '&';
     public const char SecurityBot = 'B';
@@ -34,6 +35,7 @@ public static class GridSymbols
         TileType.Portal => Portal,
         TileType.LaserBarrier => LaserBarrier,
         TileType.OverclockPickup => OverclockPickup,
+        TileType.BonusCache => BonusCache,
         _ => Corridor
     };
 }

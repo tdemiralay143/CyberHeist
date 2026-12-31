@@ -12,5 +12,6 @@ public enum TileType
     EmpPickup = 7,
     Portal = 8,
     LaserBarrier = 9,
-    OverclockPickup = 10
+    OverclockPickup = 10,
+    BonusCache = 11
 }

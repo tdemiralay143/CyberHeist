@@ -16,6 +16,8 @@ public sealed class DataCenterMapGenerator : IMapGenerator
     private const int RequiredServerCount = 5;
     private const int RequiredBotSpawnCount = 4;
     private const int ProceduralBotSpawnCount = 6;
+    private const int MinProceduralInteriorWalls = 84;
+    private const int MaxProceduralInteriorWalls = 99;
 
     private readonly IPathfinder _pathfinder;
 
@@ -224,6 +226,12 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
     }
 
+    public static int GetChapterNumber(int levelNumber)
+    {
+        int clamped = Math.Clamp(levelNumber, 1, MaxLevel);
+        return ((clamped - 1) / 10) + 1;
+    }
+
     public static string GetLevelMapKey(int levelNumber)
     {
         int clamped = Math.Clamp(levelNumber, 1, MaxLevel);
@@ -265,14 +273,18 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             }
             else
             {
+                int chapter = GetChapterNumber(level);
                 bool hasPortals = HasPortalsForLevel(level);
                 bool hasLasers = HasLasersForLevel(level);
-                string features = (hasPortals, hasLasers) switch
+                bool hasBonusCache = GetBonusCacheCountForLevel(level) > 0;
+                string features = (hasPortals, hasLasers, hasBonusCache) switch
                 {
-                    (true, true) => "Siber Portallar ve Periyodik Lazer Bariyerleri ile yüksek güvenlikli sektör.",
-                    (true, false) => "Bağlı Siber Portallar ile hızlı kanat geçişli veri merkezi katmanı.",
-                    (false, true) => "Periyodik Lazer Bariyerleri ile korunan taktiksel koridor ağı.",
-                    _ => "Simetrik sunucu blokları ve taktiksel gizlilik koridorları."
+                    (true, true, true) => $"Bölge {chapter}: Siber Portallar, Periyodik Lazerler, Çift EMP ve Şifreli Veri Kasaları.",
+                    (true, false, true) => $"Bölge {chapter}: Bağlı Siber Portallar, Çift EMP ve Şifreli Veri Kasaları.",
+                    (true, true, false) => $"Bölge {chapter}: Siber Portallar ve Periyodik Lazer Bariyerleri ile yüksek güvenlikli sektör.",
+                    (true, false, false) => $"Bölge {chapter}: Bağlı Siber Portallar ve ekstra EMP ile taktiksel veri merkezi katmanı.",
+                    (false, true, _) => $"Bölge {chapter}: Periyodik Lazer Bariyerleri ile korunan taktiksel koridor ağı.",
+                    _ => $"Bölge {chapter}: Simetrik sunucu blokları ve taktiksel gizlilik koridorları."
                 };
 
                 maps.Add(new MapTemplateInfo(key, GetLevelMapName(level), features));
@@ -331,6 +343,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         var empPositions = new List<GridPosition>();
         var overclockPositions = new List<GridPosition>();
         var portalPositions = new List<GridPosition>();
+        var bonusCachePositions = new List<GridPosition>();
         var patrolWaypoints = new List<GridPosition>();
 
         for (int y = 0; y < ExpectedHeight; y++)
@@ -381,6 +394,11 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                         overclockPositions.Add(pos);
                         patrolWaypoints.Add(pos);
                         break;
+                    case '♦':
+                        tiles[x, y] = TileType.BonusCache;
+                        bonusCachePositions.Add(pos);
+                        patrolWaypoints.Add(pos);
+                        break;
                     case '@':
                         tiles[x, y] = TileType.Corridor;
                         p1Spawn = pos;
@@ -420,6 +438,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             empPositions,
             overclockPositions,
             portalPositions,
+            bonusCachePositions,
             botSpawns,
             exitPos.Value,
             info.MapKey);
@@ -534,23 +553,32 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             availablePool.Remove(server);
         }
 
-        // 7. 1 VPN, 1 EMP, 1 Overclock pickup
+        // 7. 1 VPN, Bölge 1'de 1 / Bölge 2+'da 2 EMP, 1 Overclock pickup
         var vpnPos = PickFromPool(availablePool, p => p1Spawn.ManhattanDistance(p) >= 4, rng);
         tiles[vpnPos.X, vpnPos.Y] = TileType.VpnPickup;
         usedPositions.Add(vpnPos);
         availablePool.Remove(vpnPos);
 
-        var empPos = PickFromPool(availablePool, p => p1Spawn.ManhattanDistance(p) >= 5, rng);
-        tiles[empPos.X, empPos.Y] = TileType.EmpPickup;
-        usedPositions.Add(empPos);
-        availablePool.Remove(empPos);
+        int desiredEmpCount = GetEmpCountForLevel(levelNumber);
+        var empPositions = new List<GridPosition>(desiredEmpCount);
+        for (int i = 0; i < desiredEmpCount; i++)
+        {
+            var empPos = PickFromPool(
+                availablePool,
+                p => p1Spawn.ManhattanDistance(p) >= 5 && empPositions.All(e => e.ManhattanDistance(p) >= 5),
+                rng);
+            tiles[empPos.X, empPos.Y] = TileType.EmpPickup;
+            usedPositions.Add(empPos);
+            availablePool.Remove(empPos);
+            empPositions.Add(empPos);
+        }
 
         var overclockPos = PickFromPool(availablePool, p => p1Spawn.ManhattanDistance(p) >= 6, rng);
         tiles[overclockPos.X, overclockPos.Y] = TileType.OverclockPickup;
         usedPositions.Add(overclockPos);
         availablePool.Remove(overclockPos);
 
-        // 8. Siber Portallar: çift sayılı seviyelerde ve 25+ tüm seviyelerde 2 bağlı portal
+        // 8. Siber Portallar: Bölge 2+ (11-100) her bölümde, Bölge 1'de çift seviyelerde 2 bağlı portal
         var portalPositions = new List<GridPosition>();
         if (HasPortalsForLevel(levelNumber))
         {
@@ -567,18 +595,34 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             portalPositions.Add(rightPortal);
         }
 
-        // 9. Periyodik Lazer Bariyerleri: 3'ün katı seviyelerde ve 20+ tüm seviyelerde
+        // 9. Şifreli Veri Kasaları (BonusCache): Bölge 3-5'te 1 adet, Bölge 6-10'da 2 adet
+        int desiredBonusCacheCount = GetBonusCacheCountForLevel(levelNumber);
+        var bonusCachePositions = new List<GridPosition>(desiredBonusCacheCount);
+        for (int i = 0; i < desiredBonusCacheCount; i++)
+        {
+            var cachePos = PickFromPool(
+                availablePool,
+                p => p1Spawn.ManhattanDistance(p) >= 7 && bonusCachePositions.All(c => c.ManhattanDistance(p) >= 6),
+                rng);
+            tiles[cachePos.X, cachePos.Y] = TileType.BonusCache;
+            usedPositions.Add(cachePos);
+            availablePool.Remove(cachePos);
+            bonusCachePositions.Add(cachePos);
+        }
+
+        // 10. Periyodik Lazer Bariyerleri: Bölge 4+ (31-100) standart, Bölge 1-3'te 3'ün katı seviyelerde
         if (HasLasersForLevel(levelNumber))
         {
             PlaceLaserBarriers(tiles, availablePool, levelNumber, rng);
         }
 
-        var patrolWaypoints = new List<GridPosition>(RequiredServerCount + botSpawns.Count + 4);
+        var patrolWaypoints = new List<GridPosition>(RequiredServerCount + botSpawns.Count + empPositions.Count + bonusCachePositions.Count + 4);
         patrolWaypoints.AddRange(serverPositions);
         patrolWaypoints.Add(exitPos);
         patrolWaypoints.Add(vpnPos);
-        patrolWaypoints.Add(empPos);
+        patrolWaypoints.AddRange(empPositions);
         patrolWaypoints.Add(overclockPos);
+        patrolWaypoints.AddRange(bonusCachePositions);
         patrolWaypoints.AddRange(botSpawns);
 
         ValidateBotSpawns(p1Spawn, botSpawns, mapKey, ProceduralBotSpawnCount);
@@ -587,9 +631,10 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             p1Spawn,
             serverPositions,
             [vpnPos],
-            [empPos],
+            empPositions,
             [overclockPos],
             portalPositions,
+            bonusCachePositions,
             botSpawns,
             exitPos,
             mapKey);
@@ -608,11 +653,25 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             TotalServers: serverPositions.Count);
     }
 
-    private static bool HasPortalsForLevel(int levelNumber) =>
-        levelNumber >= 25 || levelNumber % 2 == 0;
+    public static bool HasPortalsForLevel(int levelNumber) =>
+        levelNumber >= 11 || levelNumber % 2 == 0;
 
-    private static bool HasLasersForLevel(int levelNumber) =>
-        levelNumber >= 20 || levelNumber % 3 == 0;
+    public static bool HasLasersForLevel(int levelNumber) =>
+        levelNumber >= 31 || levelNumber % 3 == 0;
+
+    public static int GetEmpCountForLevel(int levelNumber) =>
+        levelNumber >= 11 ? 2 : 1;
+
+    public static int GetBonusCacheCountForLevel(int levelNumber)
+    {
+        int chapter = GetChapterNumber(levelNumber);
+        if (chapter < 3)
+        {
+            return 0;
+        }
+
+        return chapter <= 5 ? 1 : 2;
+    }
 
     private static bool TryParseProceduralLevelKey(string mapKey, out int levelNumber)
     {
@@ -630,69 +689,184 @@ public sealed class DataCenterMapGenerator : IMapGenerator
 
     private static void CarveSymmetricServerBlocks(TileType[,] tiles, int levelNumber, Random rng)
     {
+        int targetWalls = rng.Next(MinProceduralInteriorWalls + 1, MaxProceduralInteriorWalls - 1);
+        int currentInteriorWalls = 0;
+        var start = new GridPosition(1, 1);
+
+        // Pac-Man veri merkezi sunucu rafı şekilleri: 2x2, 3x1, 1x3 ve 4 yönlü L blokları
+        (int Dx, int Dy)[][] primaryShapes =
+        [
+            [(0, 0), (1, 0), (0, 1), (1, 1)],         // 2x2 sunucu rafı
+            [(0, 0), (1, 0), (2, 0)],                 // 3x1 yatay raf
+            [(0, 0), (0, 1), (0, 2)],                 // 1x3 dikey raf
+            [(0, 0), (1, 0), (0, 1), (0, 2)],         // L-şekli (sol-üst)
+            [(0, 0), (1, 0), (2, 0), (0, 1)],         // L-şekli (yatay-sol)
+            [(0, 0), (1, 0), (1, 1), (1, 2)],         // L-şekli (sağ-üst)
+            [(0, 1), (1, 1), (2, 1), (2, 0)]          // L-şekli (yatay-sağ)
+        ];
+
+        // Seviyeye özgü deterministik başlangıç raf şablonu (dikey + yatay simetrik Pac-Man omurgası)
         int pattern = levelNumber % 5;
-
-        // Sabit veri merkezi sütun/raf iskeleti (Pac-Man koridor hissi)
-        for (int y = 2; y <= ExpectedHeight - 3; y += 2)
+        var seedAnchors = pattern switch
         {
-            for (int x = 2; x <= 9; x += 2)
+            0 => new (int X, int Y, int ShapeIdx)[] { (2, 2, 0), (5, 2, 1), (2, 5, 3), (6, 5, 0), (2, 9, 4), (6, 9, 0), (4, 11, 1) },
+            1 => new (int X, int Y, int ShapeIdx)[] { (2, 2, 4), (6, 2, 0), (3, 5, 2), (6, 6, 5), (2, 9, 0), (6, 10, 1), (3, 11, 1) },
+            2 => new (int X, int Y, int ShapeIdx)[] { (2, 2, 1), (6, 2, 3), (2, 5, 0), (5, 6, 1), (2, 9, 2), (5, 9, 6), (7, 11, 0) },
+            3 => new (int X, int Y, int ShapeIdx)[] { (2, 2, 3), (5, 2, 0), (2, 6, 1), (6, 5, 2), (3, 9, 0), (7, 9, 3), (2, 11, 1) },
+            _ => new (int X, int Y, int ShapeIdx)[] { (2, 2, 0), (6, 2, 6), (3, 5, 4), (7, 5, 2), (2, 9, 5), (5, 9, 0), (6, 12, 1) }
+        };
+
+        foreach (var (ax, ay, shapeIdx) in seedAnchors)
+        {
+            if (currentInteriorWalls >= targetWalls)
             {
-                bool shouldPlace = pattern switch
-                {
-                    0 => rng.NextDouble() < 0.72,
-                    1 => (x + y) % 4 == 0 || rng.NextDouble() < 0.45,
-                    2 => y != 6 && rng.NextDouble() < 0.75,
-                    3 => x != 6 && rng.NextDouble() < 0.70,
-                    _ => rng.NextDouble() < 0.65
-                };
+                break;
+            }
 
-                if (!shouldPlace)
-                {
-                    continue;
-                }
+            currentInteriorWalls += TryPlaceSymmetricShape(tiles, ax, ay, primaryShapes[shapeIdx], start, MaxProceduralInteriorWalls - currentInteriorWalls);
+        }
 
-                SetSymmetricWall(tiles, x, y);
+        // Ana şekillerle (2x2, 3x1, 1x3, L) rastgele simetrik raf yerleşimi
+        for (int attempt = 0; attempt < 240 && currentInteriorWalls < targetWalls; attempt++)
+        {
+            int ax = rng.Next(2, 9);
+            int ay = rng.Next(2, ExpectedHeight - 3);
+            var shape = primaryShapes[rng.Next(primaryShapes.Length)];
+            currentInteriorWalls += TryPlaceSymmetricShape(tiles, ax, ay, shape, start, MaxProceduralInteriorWalls - currentInteriorWalls);
+        }
 
-                // Sunucu rafını yatay veya dikey 1 kare uzat (taktiksel koridor oluşturur)
-                double extendRoll = rng.NextDouble();
-                if (extendRoll < 0.35 && x + 1 <= 9)
-                {
-                    SetSymmetricWall(tiles, x + 1, y);
-                }
-                else if (extendRoll < 0.65 && y + 1 <= ExpectedHeight - 3)
-                {
-                    SetSymmetricWall(tiles, x, y + 1);
-                }
+        // Merkez eksende (x = 10) dikey taktiksel sunucu bölücüleri (ana yatay geçitler korunur)
+        int[] centerRows = [2, 3, 5, 6, 8, 9, 11, 12];
+        foreach (int cy in centerRows.OrderBy(_ => rng.Next()))
+        {
+            if (currentInteriorWalls >= targetWalls)
+            {
+                break;
+            }
+
+            if (tiles[10, cy] == TileType.Corridor && TryPlaceWallCells(tiles, [new GridPosition(10, cy)], start))
+            {
+                currentInteriorWalls++;
             }
         }
 
-        // Merkez eksende (x = 10) taktiksel bölücüler — ana yatay koridorlar (y=1, y=7, y=13) açık kalır
-        for (int y = 2; y <= ExpectedHeight - 3; y++)
-        {
-            if (y is 4 or 7 or 10)
-            {
-                continue;
-            }
+        // Hedef %34-%40 bandına (min 84 iç duvar) ulaşmak için kompakt simetrik raflarla (2x1, 1x2, 1x1) ince tamamlama
+        (int Dx, int Dy)[][] fillerShapes =
+        [
+            [(0, 0), (1, 0)],
+            [(0, 0), (0, 1)],
+            [(0, 0)]
+        ];
 
-            if (rng.NextDouble() < 0.55)
-            {
-                tiles[10, y] = TileType.Wall;
-            }
-        }
-
-        // Yatay geçiş garantisi: y = 1, y = 7, y = 13 koridorlarında uzun tıkanma olmasın
-        for (int x = 2; x <= ExpectedWidth - 3; x += 4)
+        for (int attempt = 0; attempt < 300 && currentInteriorWalls < MinProceduralInteriorWalls; attempt++)
         {
-            tiles[x, 7] = TileType.Corridor;
-            tiles[x, 13] = TileType.Corridor;
+            int ax = rng.Next(2, 10);
+            int ay = rng.Next(2, ExpectedHeight - 2);
+            var shape = fillerShapes[rng.Next(fillerShapes.Length)];
+            currentInteriorWalls += TryPlaceSymmetricShape(tiles, ax, ay, shape, start, MaxProceduralInteriorWalls - currentInteriorWalls);
         }
     }
 
-    private static void SetSymmetricWall(TileType[,] tiles, int x, int y)
+    private static int TryPlaceSymmetricShape(
+        TileType[,] tiles,
+        int anchorX,
+        int anchorY,
+        (int Dx, int Dy)[] offsets,
+        GridPosition connectivityRoot,
+        int remainingWallBudget)
     {
-        int mirroredX = ExpectedWidth - 1 - x;
-        tiles[x, y] = TileType.Wall;
-        tiles[mirroredX, y] = TileType.Wall;
+        if (remainingWallBudget <= 0)
+        {
+            return 0;
+        }
+
+        var cells = new List<GridPosition>(offsets.Length * 2);
+        var uniqueCheck = new HashSet<GridPosition>();
+
+        foreach (var (dx, dy) in offsets)
+        {
+            int x = anchorX + dx;
+            int y = anchorY + dy;
+
+            // Dış halka koridorlarını (x=1, x=19, y=1, y=13) ve sol yarı sınırını koru
+            if (x < 2 || x > 9 || y < 2 || y > ExpectedHeight - 3)
+            {
+                return 0;
+            }
+
+            // Oyuncu doğuş güvenli bölgeleri
+            if (x <= 2 && y <= 2)
+            {
+                return 0;
+            }
+
+            int mirroredX = ExpectedWidth - 1 - x;
+            var left = new GridPosition(x, y);
+            var right = new GridPosition(mirroredX, y);
+
+            if (tiles[left.X, left.Y] == TileType.Corridor && uniqueCheck.Add(left))
+            {
+                cells.Add(left);
+            }
+
+            if (tiles[right.X, right.Y] == TileType.Corridor && uniqueCheck.Add(right))
+            {
+                cells.Add(right);
+            }
+        }
+
+        if (cells.Count == 0 || cells.Count > remainingWallBudget)
+        {
+            return 0;
+        }
+
+        return TryPlaceWallCells(tiles, cells, connectivityRoot) ? cells.Count : 0;
+    }
+
+    private static bool TryPlaceWallCells(
+        TileType[,] tiles,
+        IReadOnlyList<GridPosition> candidateWalls,
+        GridPosition connectivityRoot)
+    {
+        foreach (var pos in candidateWalls)
+        {
+            tiles[pos.X, pos.Y] = TileType.Wall;
+        }
+
+        if (AreAllCorridorsSingleConnectedComponent(tiles, connectivityRoot))
+        {
+            return true;
+        }
+
+        foreach (var pos in candidateWalls)
+        {
+            tiles[pos.X, pos.Y] = TileType.Corridor;
+        }
+
+        return false;
+    }
+
+    private static bool AreAllCorridorsSingleConnectedComponent(TileType[,] tiles, GridPosition start)
+    {
+        int totalCorridors = 0;
+        for (int x = 1; x < ExpectedWidth - 1; x++)
+        {
+            for (int y = 1; y < ExpectedHeight - 1; y++)
+            {
+                if (tiles[x, y] != TileType.Wall)
+                {
+                    totalCorridors++;
+                }
+            }
+        }
+
+        if (totalCorridors == 0 || tiles[start.X, start.Y] == TileType.Wall)
+        {
+            return false;
+        }
+
+        var reachable = CollectReachableCorridors(tiles, start);
+        return reachable.Count == totalCorridors;
     }
 
     private static void ClearSpawnSafeZone(TileType[,] tiles, GridPosition spawn)
@@ -915,6 +1089,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         IReadOnlyList<GridPosition> empPickups,
         IReadOnlyList<GridPosition> overclockPickups,
         IReadOnlyList<GridPosition> portals,
+        IReadOnlyList<GridPosition> bonusCaches,
         IReadOnlyList<GridPosition> botSpawns,
         GridPosition exitPos,
         string mapKey)
@@ -956,6 +1131,14 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             if (_pathfinder.FindPath(tiles, start, portal, isLaserActive: false).Count == 0)
             {
                 throw new DomainException($"Harita '{mapKey}' içinde {portal} konumundaki Siber Portal hücresine erişilemiyor.");
+            }
+        }
+
+        foreach (var bonusCache in bonusCaches)
+        {
+            if (_pathfinder.FindPath(tiles, start, bonusCache, isLaserActive: false).Count == 0)
+            {
+                throw new DomainException($"Harita '{mapKey}' içinde {bonusCache} konumundaki Şifreli Veri Kasasına erişilemiyor.");
             }
         }
 

@@ -1075,6 +1075,33 @@ window.cyberHeistSound = (function () {
                     break;
                 }
 
+                case 'bonus_cache': {
+                    // Şifreli Veri Kasası: parlak kristal yankılı altın-elmas onay tınısı
+                    playGlassMicroClick(ctx, 0.06, 2100, 0);
+                    playCleanTone(ctx, {
+                        type: 'sine',
+                        startFreq: 220.00,
+                        endFreq: 329.63,
+                        offset: 0.0,
+                        duration: 0.36,
+                        volume: 0.12,
+                        filterStart: 780,
+                        filterEnd: 360,
+                        attack: 0.01,
+                        reverb: 0.62
+                    });
+                    const cacheNotes = [587.33, 880.00, 1174.66, 1396.91]; // D5, A5, D6, F6
+                    for (let i = 0; i < cacheNotes.length; i++) {
+                        playGlassBellNote(ctx, cacheNotes[i], {
+                            offset: 0.02 + i * 0.055,
+                            duration: 0.62 + i * 0.08,
+                            volume: 0.115 - i * 0.012,
+                            reverb: 0.90
+                        });
+                    }
+                    break;
+                }
+
                 case 'skill_pickup': {
                     // Tok + parlak yankılı siber güçlenme onay tınısı (karanlık gerilim estetiği)
                     playGlassMicroClick(ctx, 0.055, 1850, 0);

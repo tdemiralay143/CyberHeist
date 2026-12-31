@@ -34,4 +34,7 @@ public sealed record GameStateDto(
     IReadOnlyList<TerminalEventDto> TerminalEvents,
     IReadOnlyList<string> TickSoundCues,
     bool IsLaserActive = false,
-    string? SecondPlayerName = null);
+    string? SecondPlayerName = null)
+{
+    public int ChapterNumber => ((Math.Max(1, LevelNumber) - 1) / 10) + 1;
+}

@@ -149,6 +149,13 @@
                 <span class="ch-legend-slot"><img src="images/sprites/overclock.svg" alt="Overclock" class="ch-legend-icon" /></span>
                 <span class="ch-legend-text">Overclock</span>
             </div>
+            @if (State.ChapterNumber >= 3)
+            {
+                <div class="ch-legend-chip ch-legend-gold">
+                    <span class="ch-legend-slot"><img src="images/sprites/bonus-cache.svg" alt="Şifreli Veri Kasası" class="ch-legend-icon" /></span>
+                    <span class="ch-legend-text">Veri Kasası</span>
+                </div>
+            }
         }
         else
         {
@@ -172,6 +179,10 @@
             <div class="ch-legend-chip ch-legend-purple"><span class="ch-legend-slot" style="color: var(--ch-neon-purple);">@GridSymbols.Portal</span><span class="ch-legend-text">Portal</span></div>
             <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.LaserBarrier</span><span class="ch-legend-text">Lazer</span></div>
             <div class="ch-legend-chip ch-legend-gold"><span class="ch-legend-slot text-warning">@GridSymbols.OverclockPickup</span><span class="ch-legend-text">Overclock</span></div>
+            @if (State.ChapterNumber >= 3)
+            {
+                <div class="ch-legend-chip ch-legend-gold"><span class="ch-legend-slot text-warning">@GridSymbols.BonusCache</span><span class="ch-legend-text">Veri Kasası</span></div>
+            }
         }
 
         <div class="ch-legend-chip ch-legend-cyan">
@@ -405,6 +416,7 @@
                 ? new CellVisual(GridSymbols.LaserBarrier, $"ch-tile-laser-on{heatSuffix}", "images/sprites/laser-on.svg", "Aktif Lazer Bariyeri", "sprite-pulse-fast")
                 : new CellVisual(GridSymbols.LaserBarrier, $"ch-tile-laser-off{heatSuffix}", "images/sprites/laser-off.svg", "Pasif Lazer Bariyeri"),
             TileType.OverclockPickup => new CellVisual(GridSymbols.OverclockPickup, $"ch-tile-overclock{heatSuffix}", "images/sprites/overclock.svg", "Overclock Turbo", "sprite-overclock-pulse"),
+            TileType.BonusCache => new CellVisual(GridSymbols.BonusCache, $"ch-tile-bonus-cache{heatSuffix}", "images/sprites/bonus-cache.svg", "Şifreli Veri Kasası", "sprite-bonus-cache-pulse"),
             _ => new CellVisual(GridSymbols.Corridor, $"ch-tile-corridor{heatSuffix}")
         };
     }

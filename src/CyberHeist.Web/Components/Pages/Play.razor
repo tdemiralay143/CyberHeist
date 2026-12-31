@@ -42,62 +42,51 @@ else
     bool isPaused = _state.Status == GameStatus.Paused;
     var latestEvent = _state.TerminalEvents.FirstOrDefault();
 
-    <div class="ch-game-stage">
-        @* ÜST ŞERİT 1: Durum, LED Sunucular, Skor/Kombo/Süre, VPN/OC & Bot FSM Radarı *@
-        <div class="ch-tactical-bar mb-2" role="region" aria-label="Üst taktiksel durum ve bot radarı">
-            <div class="ch-tactical-group">
-                <span class="badge ch-tac-level-badge font-monospace">BÖLÜM @_state.LevelNumber</span>
-                <span class="ch-tac-map-badge font-monospace text-truncate">
+    <div class="ch-game-stage" data-chapter="@_state.ChapterNumber">
+        @* TEK İNCE ÜST ŞERİT: Bölüm/LED/Skor/Kombo/Süre/Bot + Kompakt Aksiyon Butonları *@
+        <div class="ch-slim-topbar mb-2" role="region" aria-label="Oyun durum ve kontrol çubuğu">
+            <div class="ch-slim-left">
+                <span class="badge ch-sector-level-badge font-monospace" title="@_state.MapName">
                     <span class="ch-tac-dot @(_state.IsRedAlert ? "ch-tac-dot-alert" : isPaused ? "ch-tac-dot-paused" : "ch-tac-dot-live")" aria-hidden="true"></span>
-                    @_state.MapName
+                    BÖLÜM @_state.LevelNumber
                 </span>
                 @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric && !string.IsNullOrWhiteSpace(_lastRequest.SecondPlayerName))
                 {
                     <span class="badge ch-p2-badge font-monospace" title="2. Oyuncu">vs @_lastRequest.SecondPlayerName</span>
                 }
-            </div>
 
-            <div class="ch-tactical-group ch-tac-servers" title="Hacklenen sunucu ilerlemesi (@_state.ServersHackedTotal / @_state.TotalServers)">
-                <div class="ch-led-strip @(_state.IsExitOpen ? "ch-led-strip-complete" : string.Empty)" aria-label="Hacklenen sunucu: @_state.ServersHackedTotal / @_state.TotalServers">
-                    @for (int seg = 0; seg < totalServers; seg++)
-                    {
-                        bool isLit = seg < _state.ServersHackedTotal;
-                        <span class="ch-led-seg @(isLit ? "ch-led-lit" : "ch-led-off")"></span>
-                    }
+                <div class="ch-slim-servers" title="Hacklenen sunucu ilerlemesi (@_state.ServersHackedTotal / @_state.TotalServers)">
+                    <div class="ch-led-strip ch-led-strip-slim @(_state.IsExitOpen ? "ch-led-strip-complete" : string.Empty)" aria-label="Hacklenen sunucu: @_state.ServersHackedTotal / @_state.TotalServers">
+                        @for (int seg = 0; seg < totalServers; seg++)
+                        {
+                            bool isLit = seg < _state.ServersHackedTotal;
+                            <span class="ch-led-seg @(isLit ? "ch-led-lit" : "ch-led-off")"></span>
+                        }
+                    </div>
+                    <span class="ch-slim-val font-monospace @(_state.IsExitOpen ? "text-success" : "text-warning")">
+                        @_state.ServersHackedTotal/@_state.TotalServers
+                    </span>
                 </div>
-                <span class="ch-tac-val font-monospace @(_state.IsExitOpen ? "text-success" : "text-warning")">
-                    @_state.ServersHackedTotal/@_state.TotalServers
-                </span>
-            </div>
 
-            <div class="ch-tactical-group">
-                <div class="ch-tac-pill ch-tac-score font-monospace" title="Toplam skor">
+                <span class="ch-slim-pill font-monospace" title="Toplam skor">
                     <span class="ch-tac-label">SKOR</span>
-                    <span class="ch-tac-val text-info">@(p1?.Score ?? 0)</span>
-                </div>
-                <span class="ch-tac-pill font-monospace @(_state.ComboMultiplier > 1.0 ? "ch-tac-combo-hot" : "ch-tac-combo")" title="Kombo çarpanı">
-                    x@(_state.ComboMultiplier.ToString("0.0", CultureInfo.InvariantCulture))
+                    <span class="ch-slim-val text-info">@(p1?.Score ?? 0)</span>
                 </span>
-                <span class="ch-tac-pill font-monospace ch-tac-time" title="Geçen süre">
-                    ⏱ @_state.ElapsedSeconds.ToString("0.0", CultureInfo.InvariantCulture)s
-                </span>
-            </div>
 
-            <div class="ch-tactical-group">
-                @if (p1 is { IsOverclockActive: true })
+                @if (_state.ComboMultiplier > 1.0)
                 {
-                    <span class="ch-tac-pill font-monospace ch-tac-overclock-on" title="Overclock Turbo Aktif">
-                        ⚡ OC @($"{p1.OverclockRemainingSeconds:0.0}s")
+                    <span class="ch-slim-pill ch-tac-combo-hot font-monospace" title="Aktif kombo çarpanı">
+                        x@(_state.ComboMultiplier.ToString("0.0", CultureInfo.InvariantCulture))
                     </span>
                 }
-                <span class="ch-tac-pill font-monospace @(p1 is { IsVpnActive: true } ? "ch-tac-vpn-on" : "ch-tac-vpn-off")" title="VPN Gizlilik Durumu">
-                    🛡 @(p1 is { IsVpnActive: true } ? $"{p1.VpnRemainingSeconds:0.0}s" : "VPN")
+
+                <span class="ch-slim-pill ch-tac-time font-monospace" title="Geçen süre">
+                    @_state.ElapsedSeconds.ToString("0.0", CultureInfo.InvariantCulture)s
                 </span>
 
                 @if (_state.Bots.Count > 0)
                 {
-                    <div class="ch-bot-dots-strip font-monospace" aria-label="Güvenlik botları FSM radarı">
-                        <span class="ch-tac-label">BOT</span>
+                    <div class="ch-bot-dots-strip ch-bot-dots-slim font-monospace" aria-label="Güvenlik botları FSM radarı">
                         @foreach (var bot in _state.Bots)
                         {
                             string botIcon = bot.IsStunned
@@ -121,67 +110,76 @@ else
                     </div>
                 }
 
+                @if (p1 is { IsVpnActive: true })
+                {
+                    <span class="ch-slim-pill ch-tac-vpn-on font-monospace" title="VPN Gizlilik Aktif">
+                        🛡 @($"{p1.VpnRemainingSeconds:0.0}s")
+                    </span>
+                }
+
+                @if (p1 is { IsOverclockActive: true })
+                {
+                    <span class="ch-slim-pill ch-tac-overclock-on font-monospace" title="Overclock Turbo Aktif">
+                        ⚡ OC @($"{p1.OverclockRemainingSeconds:0.0}s")
+                    </span>
+                }
+            </div>
+
+            <div class="ch-slim-right" role="toolbar" aria-label="Oyun aksiyon kontrolleri">
                 <button type="button"
-                        class="ch-tac-icon-btn @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
-                        aria-pressed="@_musicEnabled"
-                        title="@(_musicEnabled ? "Gerilim müziğini kapat" : "Gerilim müziğini aç")"
-                        @onclick="HandleToggleMusicAsync">
-                    @(_musicEnabled ? "🎧" : "🔇")
+                        class="ch-slim-btn font-monospace @(empCharges > 0 ? "ch-compact-btn-emp-ready" : "ch-compact-btn-muted")"
+                        disabled="@(empCharges <= 0 || _isCountingDown || _state.Status != GameStatus.Running)"
+                        title="EMP Şok Dalgası (Space)"
+                        aria-label="EMP Şok Dalgası (@empCharges şarj)"
+                        @onclick="HandleTriggerEmp">
+                    ⚡@empCharges
                 </button>
                 <button type="button"
-                        class="ch-tac-icon-btn @(_soundEnabled ? "ch-tac-icon-active-green" : string.Empty)"
-                        aria-pressed="@_soundEnabled"
-                        title="@(_soundEnabled ? "Ses efektlerini kapat" : "Ses efektlerini aç")"
-                        @onclick="HandleToggleSoundAsync">
-                    @(_soundEnabled ? "🔊" : "🔇")
+                        class="ch-slim-btn @(_state.ShowAiPaths ? "ch-compact-btn-active-cyan" : string.Empty)"
+                        aria-pressed="@_state.ShowAiPaths"
+                        title="Bot A* YZ rotalarını göster/gizle"
+                        @onclick="ToggleAiPaths">
+                    🧭 YZ
+                </button>
+                <button type="button"
+                        class="ch-slim-btn @(_state.ShowHeatmap ? "ch-compact-btn-active-amber" : string.Empty)"
+                        aria-pressed="@_state.ShowHeatmap"
+                        title="Öğrenen devriye ısı haritasını göster/gizle"
+                        @onclick="HandleToggleHeatmap">
+                    🔥 Isı
+                </button>
+                <button type="button"
+                        class="ch-slim-btn ch-slim-btn-icon @(_useVisualSprites ? "ch-compact-btn-active-purple" : string.Empty)"
+                        aria-pressed="@_useVisualSprites"
+                        title="@(_useVisualSprites ? "Görsel ikon modu (ASCII'ye geç)" : "ASCII modu (İkonlara geç)")"
+                        aria-label="@(_useVisualSprites ? "Görsel ikon modu" : "ASCII modu")"
+                        @onclick="HandleToggleVisualMode">
+                    @(_useVisualSprites ? "🎨" : "⌨")
+                </button>
+                <button type="button"
+                        class="ch-slim-btn ch-slim-btn-icon @(isPaused ? "ch-compact-btn-active-green" : string.Empty)"
+                        disabled="@(_isCountingDown || isGameOver)"
+                        title="@(isPaused ? "Devam Et (P)" : "Duraklat (P)")"
+                        aria-label="@(isPaused ? "Devam Et" : "Duraklat")"
+                        @onclick="TogglePause">
+                    @(isPaused ? "▶" : "⏸")
+                </button>
+                <button type="button"
+                        class="ch-slim-btn ch-slim-btn-icon"
+                        disabled="@(_isCountingDown || isGameOver)"
+                        title="Oyunu Kaydet"
+                        aria-label="Oyunu Kaydet"
+                        @onclick="OpenSaveModal">
+                    💾
+                </button>
+                <button type="button"
+                        class="ch-slim-btn ch-slim-btn-icon"
+                        title="Yeni Oyun / Ayarlar"
+                        aria-label="Yeni Oyun ve Ayarlar"
+                        @onclick="OpenSetupPanel">
+                    ⚙
                 </button>
             </div>
-        </div>
-
-        @* ÜST ŞERİT 2: Kompakt Aksiyon Butonları *@
-        <div class="ch-action-strip mb-2" role="toolbar" aria-label="Oyun aksiyon kontrolleri">
-            <button type="button"
-                    class="ch-compact-btn font-monospace @(empCharges > 0 ? "ch-compact-btn-emp-ready" : "ch-compact-btn-muted")"
-                    disabled="@(empCharges <= 0 || _isCountingDown || _state.Status != GameStatus.Running)"
-                    title="EMP Şok Dalgası (Space)"
-                    @onclick="HandleTriggerEmp">
-                ⚡ EMP (@empCharges)
-            </button>
-            <button type="button"
-                    class="ch-compact-btn @(_state.ShowAiPaths ? "ch-compact-btn-active-cyan" : string.Empty)"
-                    aria-pressed="@_state.ShowAiPaths"
-                    @onclick="ToggleAiPaths">
-                🧭 YZ Yolu
-            </button>
-            <button type="button"
-                    class="ch-compact-btn @(_state.ShowHeatmap ? "ch-compact-btn-active-amber" : string.Empty)"
-                    aria-pressed="@_state.ShowHeatmap"
-                    @onclick="HandleToggleHeatmap">
-                🔥 Isı Haritası
-            </button>
-            <button type="button"
-                    class="ch-compact-btn @(_useVisualSprites ? "ch-compact-btn-active-purple" : string.Empty)"
-                    aria-pressed="@_useVisualSprites"
-                    @onclick="HandleToggleVisualMode">
-                @(_useVisualSprites ? "🎨 İkon" : "⌨ ASCII")
-            </button>
-            <button type="button"
-                    class="ch-compact-btn @(isPaused ? "ch-compact-btn-active-green" : string.Empty)"
-                    disabled="@(_isCountingDown || isGameOver)"
-                    @onclick="TogglePause">
-                @(isPaused ? "▶ Devam" : "⏸ Duraklat")
-            </button>
-            <button type="button"
-                    class="ch-compact-btn"
-                    disabled="@(_isCountingDown || isGameOver)"
-                    @onclick="OpenSaveModal">
-                💾 Kaydet
-            </button>
-            <button type="button"
-                    class="ch-compact-btn"
-                    @onclick="OpenSetupPanel">
-                ⚙ Yeni Oyun
-            </button>
         </div>
 
         @* HARİTA + ORTALANMIŞ ÖLÜM / KAZANMA OVERLAY'İ *@
@@ -979,46 +977,6 @@ else
         _useVisualSprites = !_useVisualSprites;
     }
 
-    private async Task HandleToggleSoundAsync()
-    {
-        _soundEnabled = !_soundEnabled;
-        try
-        {
-            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setUiSoundsEnabled", _soundEnabled);
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
-        {
-            // Sessizce geç
-        }
-    }
-
-    private async Task HandleToggleMusicAsync()
-    {
-        _musicEnabled = !_musicEnabled;
-
-        try
-        {
-            if (_musicEnabled)
-            {
-                int activeLevel = _showSetupPanel ? 0 : (_state?.LevelNumber ?? 0);
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setLevelMusic", activeLevel);
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
-            }
-            else
-            {
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", false);
-            }
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
-        {
-            // Devre kapandıysa sessizce geç
-        }
-        catch (Exception ex)
-        {
-            Logger.LogDebug(ex, "Müzik durumu güncellenemedi.");
-        }
-    }
-
     private async Task SetLevelMusicSafeAsync(int levelNumber)
     {
         try
@@ -1106,6 +1064,7 @@ else
     private void TriggerSkillToastFromTick(IReadOnlyList<string> cues, bool empPickedUp)
     {
         bool hasExitOpen = false;
+        bool hasBonusCache = false;
         bool hasOverclock = false;
         bool hasVpn = false;
         bool hasPortal = false;
@@ -1116,6 +1075,9 @@ else
             {
                 case "exit_open":
                     hasExitOpen = true;
+                    break;
+                case "bonus_cache":
+                    hasBonusCache = true;
                     break;
                 case "overclock":
                     hasOverclock = true;
@@ -1132,6 +1094,10 @@ else
         if (hasExitOpen)
         {
             ShowSkillToast("images/sprites/exit-open.svg", "ÇIKIŞ KAPISI AÇILDI", "5/5 Sunucu hacklendi — Kaç!", "green");
+        }
+        else if (hasBonusCache)
+        {
+            ShowSkillToast("images/sprites/bonus-cache.svg", "ŞİFRELİ VERİ KASASI", "+350 Puan · 1.5 sn Gizlilik", "gold");
         }
         else if (hasOverclock)
         {

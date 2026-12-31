@@ -15,10 +15,12 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private const int VpnPickupScore = 100;
     private const int EmpPickupScore = 100;
     private const int OverclockPickupScore = 200;
+    private const int BonusCacheScore = 350;
     private const int ExitEscapeBonus = 500;
     private const int EmpRangeManhattan = 3;
     private const double EmpStunDurationSeconds = 3.0;
     private const double OverclockDurationSeconds = 5.0;
+    private const double BonusCacheMiniVpnSeconds = 1.5;
     private const int MaxTerminalEvents = 8;
     private const double MinComboMultiplier = 1.0;
     private const double MaxComboMultiplier = 3.0;
@@ -57,6 +59,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private string? _statusMessage;
     private string? _secondPlayerName;
 
+    private int CurrentChapter => DataCenterMapGenerator.GetChapterNumber(_levelNumber);
+    private double ChapterScoreMultiplier => 1.0 + ((CurrentChapter - 1) * 0.10);
     private long CurrentLaserCycleTicks => _levelNumber >= 60 ? 16 : (_levelNumber >= 30 ? 18 : 20);
     private bool IsLaserActive => (_tickCount / CurrentLaserCycleTicks) % 2 == 0;
 
@@ -693,7 +697,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             case TileType.DataServer:
                 _tiles[pos.X, pos.Y] = TileType.HackedServer;
                 player.ServersHacked++;
-                int awardedScore = (int)Math.Round(ServerHackScore * _comboMultiplier);
+                int awardedScore = (int)Math.Round(ServerHackScore * _comboMultiplier * ChapterScoreMultiplier);
                 player.Score += awardedScore;
                 _serversHackedTotal++;
                 _comboMultiplier = Math.Min(MaxComboMultiplier, Math.Round(_comboMultiplier + ComboStep, 1));
@@ -740,6 +744,15 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 _statusMessage = $"⚡ {playerLabel} Turbo Overclock aldı (+{OverclockPickupScore} puan, Kombo x{_comboMultiplier:0.0})!";
                 AddSoundCue("overclock");
                 AddTerminalEvent("success", $"⚡ {playerLabel} Turbo Overclock aktifleştirdi (+{OverclockPickupScore} puan, {OverclockDurationSeconds:0} sn).");
+                break;
+
+            case TileType.BonusCache:
+                _tiles[pos.X, pos.Y] = TileType.Corridor;
+                player.Score += BonusCacheScore;
+                player.VpnRemainingSeconds = Math.Max(player.VpnRemainingSeconds, BonusCacheMiniVpnSeconds);
+                _statusMessage = $"💎 {playerLabel} Şifreli Veri Kasasını kırdı (+{BonusCacheScore} puan, {BonusCacheMiniVpnSeconds:0.0} sn mini-gizlilik)!";
+                AddSoundCue("bonus_cache");
+                AddTerminalEvent("success", "💎 Şifreli Veri Kasası kırıldı (+350 puan)!");
                 break;
 
             case TileType.ExitOpen:
