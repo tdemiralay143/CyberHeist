@@ -55,11 +55,12 @@ erDiagram
         int GameMode "Composite Index"
         int Difficulty "Composite Index"
         int RivalDifficulty "Nullable"
-        int LevelNumber
+        int LevelNumber "1..100"
         int Score "Composite Index DESC"
         int ElapsedSeconds
         int ServersHacked
         bool IsVictory
+        string SecondPlayerName "Nullable, max 50 (2P Modları)"
         datetime PlayedAtUtc
         bool IsDeleted "Global Query Filter"
     }
