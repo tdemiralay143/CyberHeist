@@ -1,0 +1,182 @@
+using CyberHeist.Application.Abstractions.Persistence;
+using CyberHeist.Application.DTOs.Heatmap;
+using CyberHeist.Application.DTOs.Leaderboard;
+using CyberHeist.Application.Services;
+using CyberHeist.Domain.Entities;
+using CyberHeist.Domain.Enums;
+using CyberHeist.Domain.Exceptions;
+
+namespace CyberHeist.UnitTests;
+
+public sealed class LeaderboardServiceTests
+{
+    [Fact]
+    public async Task RecordMatchResultAsync_WithHeatmapVisits_ExecutesAtomicallyInTransaction()
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var heatmapRepo = new FakeHeatmapRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LeaderboardService(scoreRepo, heatmapRepo, unitOfWork);
+
+        var request = new RecordScoreRequestDto(
+            GameMode.SinglePlayer,
+            DifficultyLevel.Hard,
+            null,
+            LevelNumber: 2,
+            Score: 2750,
+            ElapsedSeconds: 92.4,
+            ServersHacked: 6,
+            IsVictory: true,
+            MapKey: "level-2-hard",
+            SessionHeatmapVisits:
+            [
+                new HeatmapCellDto(3, 4, 2),
+                new HeatmapCellDto(5, 6, 0)
+            ]);
+
+        await service.RecordMatchResultAsync("user-42", request);
+
+        Assert.Equal(1, unitOfWork.TransactionCount);
+        Assert.Single(scoreRepo.Scores);
+        Assert.Equal(2750, scoreRepo.Scores[0].Score);
+        Assert.Single(heatmapRepo.RecordedVisits);
+        Assert.Equal(3, heatmapRepo.RecordedVisits[0].X);
+    }
+
+    [Fact]
+    public async Task RecordMatchResultAsync_WithoutHeatmapVisits_SavesScoreWithoutTransaction()
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var heatmapRepo = new FakeHeatmapRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LeaderboardService(scoreRepo, heatmapRepo, unitOfWork);
+
+        var request = new RecordScoreRequestDto(
+            GameMode.VsAi,
+            DifficultyLevel.Medium,
+            DifficultyLevel.Hard,
+            LevelNumber: 1,
+            Score: 1900,
+            ElapsedSeconds: 61.0,
+            ServersHacked: 4,
+            IsVictory: true,
+            MapKey: "level-1-medium",
+            SessionHeatmapVisits: null);
+
+        await service.RecordMatchResultAsync("user-42", request);
+
+        Assert.Equal(0, unitOfWork.TransactionCount);
+        Assert.Single(scoreRepo.Scores);
+        Assert.Empty(heatmapRepo.RecordedVisits);
+    }
+
+    [Fact]
+    public async Task GetLeaderboardAsync_OutOfRangePagination_ClampsPageNumberAndPageSize()
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var heatmapRepo = new FakeHeatmapRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LeaderboardService(scoreRepo, heatmapRepo, unitOfWork);
+
+        await service.GetLeaderboardAsync(pageNumber: -5, pageSize: 500);
+
+        Assert.Equal(1, scoreRepo.LastPageNumber);
+        Assert.Equal(100, scoreRepo.LastPageSize);
+    }
+
+    [Fact]
+    public async Task RecordMatchResultAsync_EmptyUserId_ThrowsDomainException()
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var heatmapRepo = new FakeHeatmapRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LeaderboardService(scoreRepo, heatmapRepo, unitOfWork);
+
+        var request = new RecordScoreRequestDto(
+            GameMode.SinglePlayer,
+            DifficultyLevel.Easy,
+            null,
+            LevelNumber: 1,
+            Score: 500,
+            ElapsedSeconds: 30,
+            ServersHacked: 2,
+            IsVictory: false,
+            MapKey: "level-1-easy");
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            service.RecordMatchResultAsync(" ", request));
+    }
+
+    private sealed class FakeGameScoreRepository : IGameScoreRepository
+    {
+        public List<GameScore> Scores { get; } = [];
+        public int LastPageNumber { get; private set; }
+        public int LastPageSize { get; private set; }
+
+        public Task AddAsync(GameScore score, CancellationToken cancellationToken = default)
+        {
+            Scores.Add(score);
+            return Task.CompletedTask;
+        }
+
+        public Task<(IReadOnlyList<LeaderboardEntryDto> Items, int TotalCount)> GetLeaderboardPageAsync(
+            GameMode? gameMode,
+            DifficultyLevel? difficulty,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+        {
+            LastPageNumber = pageNumber;
+            LastPageSize = pageSize;
+            return Task.FromResult<(IReadOnlyList<LeaderboardEntryDto>, int)>(([], 0));
+        }
+
+        public Task<bool> SoftDeleteAsync(Guid scoreId, CancellationToken cancellationToken = default)
+        {
+            var match = Scores.FirstOrDefault(s => s.Id == scoreId && !s.IsDeleted);
+            if (match is null)
+            {
+                return Task.FromResult(false);
+            }
+
+            match.IsDeleted = true;
+            return Task.FromResult(true);
+        }
+    }
+
+    private sealed class FakeHeatmapRepository : IHeatmapRepository
+    {
+        public List<HeatmapCellDto> RecordedVisits { get; } = [];
+
+        public Task<IReadOnlyList<HeatmapCellDto>> GetUserMapHeatmapAsync(
+            string userId,
+            string mapKey,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<HeatmapCellDto>>(RecordedVisits);
+        }
+
+        public Task UpsertVisitsAsync(
+            string userId,
+            string mapKey,
+            IReadOnlyList<HeatmapCellDto> visits,
+            CancellationToken cancellationToken = default)
+        {
+            RecordedVisits.AddRange(visits);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeUnitOfWork : IUnitOfWork
+    {
+        public int TransactionCount { get; private set; }
+
+        public async Task ExecuteInTransactionAsync(
+            Func<CancellationToken, Task> operation,
+            CancellationToken cancellationToken = default)
+        {
+            TransactionCount++;
+            await operation(cancellationToken);
+        }
+    }
+}
