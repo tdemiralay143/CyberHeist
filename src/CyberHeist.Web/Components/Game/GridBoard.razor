@@ -57,7 +57,7 @@
                 </div>
             }
 
-            @if (OverlayContent is not null)
+            @if (ShowOverlay && OverlayContent is not null)
             {
                 <div class="ch-board-overlay" role="dialog" aria-modal="false" aria-label="Görev sonuç raporu">
                     @OverlayContent
@@ -173,6 +173,9 @@
 
     [Parameter]
     public bool IsCountdownGo { get; set; }
+
+    [Parameter]
+    public bool ShowOverlay { get; set; }
 
     [Parameter]
     public RenderFragment? OverlayContent { get; set; }

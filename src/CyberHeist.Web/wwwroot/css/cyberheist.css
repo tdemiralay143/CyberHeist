@@ -172,7 +172,8 @@ html, body {
     border: 2px solid var(--ch-border);
     border-radius: 0.75rem;
     padding: 0.75rem;
-    overflow-x: auto;
+    overflow: hidden;
+    width: 100%;
     max-width: 100%;
     box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.06), 0 0 24px rgba(0, 0, 0, 0.55);
 }
@@ -186,8 +187,8 @@ html, body {
 }
 
 .ch-cell {
-    width: clamp(28px, 2.8vw, 38px);
-    height: clamp(28px, 2.8vw, 38px);
+    width: clamp(16px, min(3.7vw, 3.8vh), 38px);
+    height: clamp(16px, min(3.7vw, 3.8vh), 38px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2168,7 +2169,7 @@ html, body {
 
 .ch-game-stage {
     width: 100%;
-    max-width: 980px;
+    max-width: 1080px;
     margin: 0 auto;
 }
 
@@ -2295,7 +2296,7 @@ html, body {
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
     border-radius: inherit;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 .ch-mission-overlay-card {
