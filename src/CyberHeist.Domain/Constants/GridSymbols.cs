@@ -1,0 +1,31 @@
+using CyberHeist.Domain.Enums;
+
+namespace CyberHeist.Domain.Constants;
+
+public static class GridSymbols
+{
+    public const char Wall = '#';
+    public const char Corridor = '.';
+    public const char DataServer = 'S';
+    public const char HackedServer = '✓';
+    public const char ExitLocked = 'X';
+    public const char ExitOpen = 'E';
+    public const char VpnPickup = 'V';
+    public const char PlayerOne = '@';
+    public const char PlayerTwoOrRival = '&';
+    public const char SecurityBot = 'B';
+    public const char Footprint = '~';
+    public const char AiPathMarker = '·';
+
+    public static char FromTileType(TileType tileType) => tileType switch
+    {
+        TileType.Wall => Wall,
+        TileType.Corridor => Corridor,
+        TileType.DataServer => DataServer,
+        TileType.HackedServer => HackedServer,
+        TileType.ExitLocked => ExitLocked,
+        TileType.ExitOpen => ExitOpen,
+        TileType.VpnPickup => VpnPickup,
+        _ => Corridor
+    };
+}

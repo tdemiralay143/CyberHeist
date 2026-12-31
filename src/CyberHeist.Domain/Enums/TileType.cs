@@ -1,0 +1,12 @@
+namespace CyberHeist.Domain.Enums;
+
+public enum TileType
+{
+    Wall = 0,
+    Corridor = 1,
+    DataServer = 2,
+    HackedServer = 3,
+    ExitLocked = 4,
+    ExitOpen = 5,
+    VpnPickup = 6
+}
