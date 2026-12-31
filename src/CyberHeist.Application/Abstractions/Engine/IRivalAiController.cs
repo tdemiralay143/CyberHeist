@@ -13,5 +13,6 @@ public interface IRivalAiController
         IReadOnlyList<BotAgent> bots,
         GridPosition exitPosition,
         bool isExitOpen,
-        RivalDifficultyConfig config);
+        RivalDifficultyConfig config,
+        bool isLaserActive = false);
 }

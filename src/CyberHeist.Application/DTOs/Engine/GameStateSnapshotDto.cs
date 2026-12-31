@@ -24,6 +24,7 @@ public sealed class GameStateSnapshotDto
     public bool ShowHeatmap { get; set; }
     public double ComboMultiplier { get; set; } = 1.0;
     public int AlertCount { get; set; }
+    public bool IsLaserActive { get; set; }
     public double ElapsedSeconds { get; set; }
     public long TickCount { get; set; }
     public string? WinnerMessage { get; set; }
@@ -42,6 +43,7 @@ public sealed class PlayerSnapshotDto
     public int Y { get; set; }
     public bool IsAiControlled { get; set; }
     public double VpnRemainingSeconds { get; set; }
+    public double OverclockRemainingSeconds { get; set; }
     public int ServersHacked { get; set; }
     public int Score { get; set; }
     public bool IsCaught { get; set; }

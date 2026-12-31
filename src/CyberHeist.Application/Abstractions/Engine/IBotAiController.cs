@@ -16,5 +16,6 @@ public interface IBotAiController
         IReadOnlyList<Footprint> footprints,
         IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
         DifficultyConfig config,
-        bool shouldMoveThisTick);
+        bool shouldMoveThisTick,
+        bool isLaserActive = false);
 }

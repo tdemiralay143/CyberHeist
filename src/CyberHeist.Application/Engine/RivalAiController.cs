@@ -21,7 +21,8 @@ public sealed class RivalAiController : IRivalAiController
         IReadOnlyList<BotAgent> bots,
         GridPosition exitPosition,
         bool isExitOpen,
-        RivalDifficultyConfig config)
+        RivalDifficultyConfig config,
+        bool isLaserActive = false)
     {
         ArgumentNullException.ThrowIfNull(rival);
         ArgumentNullException.ThrowIfNull(grid);
@@ -39,11 +40,11 @@ public sealed class RivalAiController : IRivalAiController
 
         if (isExitOpen)
         {
-            chosenPath = _pathfinder.FindPath(grid, rival.Position, exitPosition, extraCosts);
+            chosenPath = _pathfinder.FindPath(grid, rival.Position, exitPosition, extraCosts, isLaserActive);
         }
         else
         {
-            chosenPath = FindBestObjectivePath(rival, grid, extraCosts, config);
+            chosenPath = FindBestObjectivePath(rival, grid, extraCosts, config, isLaserActive);
         }
 
         if (chosenPath.Count < 2)
@@ -58,14 +59,15 @@ public sealed class RivalAiController : IRivalAiController
         PlayerAgent rival,
         TileType[,] grid,
         IReadOnlyDictionary<GridPosition, int>? extraCosts,
-        RivalDifficultyConfig config)
+        RivalDifficultyConfig config,
+        bool isLaserActive)
     {
         var servers = FindTilesOfType(grid, TileType.DataServer);
 
         if (config.PrioritizeVpn && !rival.IsVpnActive)
         {
             var vpns = FindTilesOfType(grid, TileType.VpnPickup);
-            var bestVpnPath = FindLowestCostPath(rival.Position, vpns, grid, extraCosts);
+            var bestVpnPath = FindLowestCostPath(rival.Position, vpns, grid, extraCosts, isLaserActive);
             if (bestVpnPath.Count > 1 && bestVpnPath.Count <= 8)
             {
                 return bestVpnPath;
@@ -77,21 +79,22 @@ public sealed class RivalAiController : IRivalAiController
             return [];
         }
 
-        return FindLowestCostPath(rival.Position, servers, grid, extraCosts);
+        return FindLowestCostPath(rival.Position, servers, grid, extraCosts, isLaserActive);
     }
 
     private IReadOnlyList<GridPosition> FindLowestCostPath(
         GridPosition start,
         IReadOnlyList<GridPosition> targets,
         TileType[,] grid,
-        IReadOnlyDictionary<GridPosition, int>? extraCosts)
+        IReadOnlyDictionary<GridPosition, int>? extraCosts,
+        bool isLaserActive)
     {
         IReadOnlyList<GridPosition> bestPath = [];
         int bestCost = int.MaxValue;
 
         foreach (var target in targets)
         {
-            var path = _pathfinder.FindPath(grid, start, target, extraCosts);
+            var path = _pathfinder.FindPath(grid, start, target, extraCosts, isLaserActive);
             if (path.Count < 2)
             {
                 continue;

@@ -12,6 +12,9 @@ public static class GridSymbols
     public const char ExitOpen = 'E';
     public const char VpnPickup = 'V';
     public const char EmpPickup = '⚡';
+    public const char Portal = 'O';
+    public const char LaserBarrier = '=';
+    public const char OverclockPickup = '+';
     public const char PlayerOne = '@';
     public const char PlayerTwoOrRival = '&';
     public const char SecurityBot = 'B';
@@ -28,6 +31,9 @@ public static class GridSymbols
         TileType.ExitOpen => ExitOpen,
         TileType.VpnPickup => VpnPickup,
         TileType.EmpPickup => EmpPickup,
+        TileType.Portal => Portal,
+        TileType.LaserBarrier => LaserBarrier,
+        TileType.OverclockPickup => OverclockPickup,
         _ => Corridor
     };
 }

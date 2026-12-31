@@ -9,5 +9,6 @@ public interface IPathfinder
         TileType[,] grid,
         GridPosition start,
         GridPosition goal,
-        IReadOnlyDictionary<GridPosition, int>? extraTileCosts = null);
+        IReadOnlyDictionary<GridPosition, int>? extraTileCosts = null,
+        bool isLaserActive = false);
 }

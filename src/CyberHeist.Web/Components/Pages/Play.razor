@@ -70,12 +70,24 @@ else
         </div>
 
         <div class="ch-tactical-group">
+            @if (p1 is { IsOverclockActive: true })
+            {
+                <span class="ch-tac-pill font-monospace ch-tac-overclock-on" title="Overclock Turbo Aktif">
+                    ⚡ OC @($"{p1.OverclockRemainingSeconds:0.0}s")
+                </span>
+            }
             <span class="ch-tac-pill font-monospace @(p1 is { IsVpnActive: true } ? "ch-tac-vpn-on" : "ch-tac-vpn-off")" title="VPN Gizlilik Durumu">
                 🛡 @(p1 is { IsVpnActive: true } ? $"{p1.VpnRemainingSeconds:0.0}s" : "VPN")
             </span>
             <span class="ch-tac-pill font-monospace @((p1?.EmpCharges ?? 0) > 0 ? "ch-tac-emp-on" : "ch-tac-emp-off")" title="EMP Şok Şarjı">
                 ⚡ @(p1?.EmpCharges ?? 0)
             </span>
+            <button type="button"
+                    class="ch-tac-icon-btn ch-tac-track-btn font-monospace @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
+                    title="Müzik parçasını değiştir (@MusicTracks[_musicTrack])"
+                    @onclick="HandleCycleMusicTrackAsync">
+                ⏭ @(_musicTrack + 1)/3
+            </button>
             <button type="button"
                     class="ch-tac-icon-btn @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
                     aria-pressed="@_musicEnabled"
@@ -87,7 +99,7 @@ else
                     class="ch-tac-icon-btn @(_soundEnabled ? "ch-tac-icon-active-green" : string.Empty)"
                     aria-pressed="@_soundEnabled"
                     title="@(_soundEnabled ? "Ses efektlerini kapat" : "Ses efektlerini aç")"
-                    @onclick="HandleToggleSound">
+                    @onclick="HandleToggleSoundAsync">
                 @(_soundEnabled ? "🔊" : "🔇")
             </button>
         </div>
@@ -204,10 +216,13 @@ else
                       UseVisualSprites="_useVisualSprites"
                       SoundEnabled="_soundEnabled"
                       MusicEnabled="_musicEnabled"
+                      MusicTrackIndex="_musicTrack"
+                      MusicTrackName="@MusicTracks[_musicTrack]"
                       OnToggleVisualMode="HandleToggleVisualMode"
                       OnToggleHeatmap="HandleToggleHeatmap"
-                      OnToggleSound="HandleToggleSound"
+                      OnToggleSound="HandleToggleSoundAsync"
                       OnToggleMusic="HandleToggleMusicAsync"
+                      OnCycleMusicTrack="HandleCycleMusicTrackAsync"
                       OnTriggerEmp="HandleTriggerEmp"
                       OnToggleAiPaths="ToggleAiPaths"
                       OnTogglePause="TogglePause"
@@ -243,9 +258,17 @@ else
     private string? _toastMessage;
     private bool _matchResultSaved;
     private bool _keyboardRegistered;
+    private static readonly string[] MusicTracks =
+    [
+        "Neon Infiltration",
+        "Quantum Pulse",
+        "Citadel Overdrive"
+    ];
+
     private bool _useVisualSprites = true;
     private bool _soundEnabled = true;
-    private bool _musicEnabled;
+    private bool _musicEnabled = true;
+    private int _musicTrack;
     private string _boardEffectClass = string.Empty;
     private int _boardEffectTicksRemaining;
 
@@ -389,6 +412,11 @@ else
             _boardEffectClass = string.Empty;
             _boardEffectTicksRemaining = 0;
             _showSetupPanel = false;
+
+            if (_soundEnabled)
+            {
+                await PlaySoundCuesAsync(["mission_start"]);
+            }
 
             if (_musicEnabled)
             {
@@ -644,9 +672,40 @@ else
         _useVisualSprites = !_useVisualSprites;
     }
 
-    private void HandleToggleSound()
+    private async Task HandleToggleSoundAsync()
     {
         _soundEnabled = !_soundEnabled;
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setUiSoundsEnabled", _soundEnabled);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Sessizce geç
+        }
+    }
+
+    private async Task HandleCycleMusicTrackAsync()
+    {
+        _musicTrack = (_musicTrack + 1) % MusicTracks.Length;
+        _musicEnabled = true;
+
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
+            if (_state is { Status: GameStatus.Running } && !_showSetupPanel)
+            {
+                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Sessizce geç
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Müzik parçası değiştirilemedi.");
+        }
     }
 
     private async Task HandleToggleMusicAsync()
@@ -657,6 +716,7 @@ else
         {
             if (_musicEnabled && _state is { Status: GameStatus.Running } && !_showSetupPanel)
             {
+                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
                 await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
             }
             else if (!_musicEnabled)
@@ -683,6 +743,7 @@ else
     {
         try
         {
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
             await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)

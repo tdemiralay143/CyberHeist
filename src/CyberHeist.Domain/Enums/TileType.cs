@@ -9,5 +9,8 @@ public enum TileType
     ExitLocked = 4,
     ExitOpen = 5,
     VpnPickup = 6,
-    EmpPickup = 7
+    EmpPickup = 7,
+    Portal = 8,
+    LaserBarrier = 9,
+    OverclockPickup = 10
 }

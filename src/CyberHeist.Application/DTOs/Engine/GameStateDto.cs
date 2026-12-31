@@ -32,4 +32,5 @@ public sealed record GameStateDto(
     bool IsRedAlert,
     string MissionRank,
     IReadOnlyList<TerminalEventDto> TerminalEvents,
-    IReadOnlyList<string> TickSoundCues);
+    IReadOnlyList<string> TickSoundCues,
+    bool IsLaserActive = false);

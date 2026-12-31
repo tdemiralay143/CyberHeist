@@ -14,4 +14,8 @@ public sealed record PlayerRenderDto(
     int Score,
     bool IsCaught,
     bool HasExited,
-    int EmpCharges = 0);
+    int EmpCharges = 0,
+    double OverclockRemainingSeconds = 0.0)
+{
+    public bool IsOverclockActive => OverclockRemainingSeconds > 0.001;
+}

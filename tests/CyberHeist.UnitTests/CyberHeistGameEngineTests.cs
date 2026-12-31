@@ -14,9 +14,14 @@ public sealed class CyberHeistGameEngineTests
     [InlineData("dc-alpha")]
     [InlineData("dc-beta")]
     [InlineData("dc-omega")]
+    [InlineData("dc-nexus")]
+    [InlineData("dc-vault")]
+    [InlineData("dc-citadel")]
     public void DataCenterMapGenerator_AllTemplates_HaveFiveReachableServers(string mapKey)
     {
         var generator = new DataCenterMapGenerator(new AStarPathfinder());
+
+        Assert.Equal(6, generator.GetAvailableMaps().Count);
 
         var map = generator.Generate(mapKey);
 
@@ -26,18 +31,44 @@ public sealed class CyberHeistGameEngineTests
         Assert.True(map.BotSpawns.Count >= 4);
 
         int empCount = 0;
+        int overclockCount = 0;
+        int portalCount = 0;
+        int laserCount = 0;
+
         for (int x = 0; x < map.Width; x++)
         {
             for (int y = 0; y < map.Height; y++)
             {
-                if (map.Tiles[x, y] == TileType.EmpPickup)
+                switch (map.Tiles[x, y])
                 {
-                    empCount++;
+                    case TileType.EmpPickup:
+                        empCount++;
+                        break;
+                    case TileType.OverclockPickup:
+                        overclockCount++;
+                        break;
+                    case TileType.Portal:
+                        portalCount++;
+                        break;
+                    case TileType.LaserBarrier:
+                        laserCount++;
+                        break;
                 }
             }
         }
 
         Assert.Equal(1, empCount);
+        Assert.Equal(1, overclockCount);
+
+        if (mapKey is "dc-omega" or "dc-nexus" or "dc-citadel")
+        {
+            Assert.Equal(2, portalCount);
+        }
+
+        if (mapKey is "dc-vault" or "dc-citadel")
+        {
+            Assert.True(laserCount > 0);
+        }
     }
 
     [Fact]
@@ -356,6 +387,103 @@ public sealed class CyberHeistGameEngineTests
         Assert.Equal(before.Bots[0].StunRemainingSeconds, restored.Bots[0].StunRemainingSeconds, precision: 3);
     }
 
+    [Fact]
+    public void StepTick_CyberPortal_TeleportsPlayerOnceWithCueAndEvent()
+    {
+        var engine = CreateEngine(new TestPortalMapGenerator());
+        engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-portal"));
+
+        // (1,1) -> (2,1) Portal A'ya gir -> (6,1) Portal B'ye ışınlanmalı
+        engine.QueuePlayerInput(1, Direction.Right);
+        var state = engine.StepTick(0.12);
+
+        Assert.Equal(new GridPosition(6, 1), state.Players[0].Position);
+        Assert.Contains("portal", state.TickSoundCues);
+        Assert.Contains(state.TerminalEvents, e => e.Message.Contains("Siber Portal ile ışınlandı!"));
+
+        // Bir sonraki tick'te girdi yoksa geri ışınlanmamalı
+        state = engine.StepTick(0.12);
+        Assert.Equal(new GridPosition(6, 1), state.Players[0].Position);
+    }
+
+    [Fact]
+    public void StepTick_PeriodicLaserBarrier_BlocksWhenActiveAndAllowsWhenInactive()
+    {
+        var engine = CreateEngine(new TestLaserMapGenerator());
+        var state = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-laser"));
+
+        // Tick 0..19 arası lazer aktif -> (1,1) -> (2,1) engellenmeli
+        Assert.True(state.IsLaserActive);
+        engine.QueuePlayerInput(1, Direction.Right);
+        state = engine.StepTick(0.12);
+
+        Assert.True(state.IsLaserActive);
+        Assert.Equal(new GridPosition(1, 1), state.Players[0].Position);
+
+        // Bot (4,1) de lazer aktifken (2,1) üzerinden geçememeli
+        Assert.True(state.Bots[0].Position.X > 2);
+
+        // Tick 20'ye ulaş -> lazer kapanmalı ((20 / 20) % 2 == 1 -> false)
+        for (int i = 0; i < 19; i++)
+        {
+            state = engine.StepTick(0.12);
+        }
+
+        Assert.Equal(20, state.TickCount);
+        Assert.False(state.IsLaserActive);
+
+        // Lazer kapalıyken oyuncu (2,1) karesine serbestçe geçebilmeli ve "step" ses ipucu üretmeli
+        engine.QueuePlayerInput(1, Direction.Right);
+        state = engine.StepTick(0.12);
+
+        Assert.False(state.IsLaserActive);
+        Assert.Equal(new GridPosition(2, 1), state.Players[0].Position);
+        Assert.Contains("step", state.TickSoundCues);
+    }
+
+    [Fact]
+    public void StepTick_OverclockPickup_GrantsScoreComboDurationAndPreservesInSnapshot()
+    {
+        var engine = CreateEngine(new TestOverclockMapGenerator());
+        engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-overclock"));
+
+        // (1,1) -> (2,1) OverclockPickup karesine gir
+        engine.QueuePlayerInput(1, Direction.Right);
+        var state = engine.StepTick(0.12);
+
+        Assert.Equal(TileType.Corridor, state.Tiles[2, 1]);
+        Assert.True(state.Players[0].IsOverclockActive);
+        Assert.Equal(5.0, state.Players[0].OverclockRemainingSeconds, precision: 3);
+        Assert.Equal(200, state.Players[0].Score);
+        Assert.Equal(1.5, state.ComboMultiplier, precision: 1);
+        Assert.Contains("overclock", state.TickSoundCues);
+        Assert.Contains(state.TerminalEvents, e => e.Message.Contains("Turbo Overclock"));
+
+        // Snapshot geriye uyumlu şekilde OverclockRemainingSeconds ve IsLaserActive değerlerini korumalı
+        var snapshot = engine.CreateSnapshot();
+        var restored = CreateEngine(new TestOverclockMapGenerator()).RestoreFromSnapshot(snapshot);
+        Assert.Equal(state.Players[0].OverclockRemainingSeconds, restored.Players[0].OverclockRemainingSeconds, precision: 3);
+        Assert.Equal(state.IsLaserActive, restored.IsLaserActive);
+
+        // Süre geçtikçe Overclock geri saymalı ve 5 sn sonra bitmeli
+        for (int i = 0; i < 45; i++)
+        {
+            state = engine.StepTick(0.12);
+        }
+
+        Assert.False(state.Players[0].IsOverclockActive);
+        Assert.Equal(0.0, state.Players[0].OverclockRemainingSeconds, precision: 3);
+    }
+
     private static CyberHeistGameEngine CreateEngine(IMapGenerator mapGenerator)
     {
         var pathfinder = new AStarPathfinder();
@@ -544,6 +672,115 @@ public sealed class CyberHeistGameEngineTests
                 new GridPosition(7, 1),
                 [new GridPosition(6, 1)],
                 [new GridPosition(6, 1)],
+                5);
+        }
+    }
+
+    private sealed class TestPortalMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-portal", "Test Portal", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[9, 3];
+            for (int x = 0; x < 9; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 8 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.Portal;
+            tiles[6, 1] = TileType.Portal;
+            tiles[7, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-portal",
+                "Test Portal",
+                9,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(7, 1),
+                [],
+                [],
+                5);
+        }
+    }
+
+    private sealed class TestLaserMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-laser", "Test Laser", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.LaserBarrier;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-laser",
+                "Test Laser",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(6, 1),
+                [new GridPosition(4, 1)],
+                [new GridPosition(1, 1), new GridPosition(5, 1)],
+                5);
+        }
+    }
+
+    private sealed class TestOverclockMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-overclock", "Test Overclock", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.OverclockPickup;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-overclock",
+                "Test Overclock",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(6, 1),
+                [],
+                [],
                 5);
         }
     }

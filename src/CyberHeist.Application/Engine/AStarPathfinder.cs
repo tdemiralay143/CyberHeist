@@ -18,14 +18,15 @@ public sealed class AStarPathfinder : IPathfinder
         TileType[,] grid,
         GridPosition start,
         GridPosition goal,
-        IReadOnlyDictionary<GridPosition, int>? extraTileCosts = null)
+        IReadOnlyDictionary<GridPosition, int>? extraTileCosts = null,
+        bool isLaserActive = false)
     {
         ArgumentNullException.ThrowIfNull(grid);
 
         int width = grid.GetLength(0);
         int height = grid.GetLength(1);
 
-        if (!IsWalkable(grid, width, height, start) || !IsWalkable(grid, width, height, goal))
+        if (!IsWalkable(grid, width, height, start, isLaserActive) || !IsWalkable(grid, width, height, goal, isLaserActive))
         {
             return [];
         }
@@ -65,7 +66,7 @@ public sealed class AStarPathfinder : IPathfinder
             {
                 var neighbor = current.Move(direction);
 
-                if (!IsWalkable(grid, width, height, neighbor) || closedSet.Contains(neighbor))
+                if (!IsWalkable(grid, width, height, neighbor, isLaserActive) || closedSet.Contains(neighbor))
                 {
                     continue;
                 }
@@ -91,14 +92,25 @@ public sealed class AStarPathfinder : IPathfinder
         return [];
     }
 
-    private static bool IsWalkable(TileType[,] grid, int width, int height, GridPosition pos)
+    private static bool IsWalkable(TileType[,] grid, int width, int height, GridPosition pos, bool isLaserActive)
     {
         if (pos.X < 0 || pos.X >= width || pos.Y < 0 || pos.Y >= height)
         {
             return false;
         }
 
-        return grid[pos.X, pos.Y] != TileType.Wall;
+        var tile = grid[pos.X, pos.Y];
+        if (tile == TileType.Wall)
+        {
+            return false;
+        }
+
+        if (isLaserActive && tile == TileType.LaserBarrier)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private static List<GridPosition> ReconstructPath(

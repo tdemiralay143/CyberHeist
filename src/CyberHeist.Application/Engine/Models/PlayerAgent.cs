@@ -10,6 +10,7 @@ public sealed class PlayerAgent
     public GridPosition Position { get; set; }
     public bool IsAiControlled { get; init; }
     public double VpnRemainingSeconds { get; set; }
+    public double OverclockRemainingSeconds { get; set; }
     public int EmpCharges { get; set; }
     public int ServersHacked { get; set; }
     public int Score { get; set; }
@@ -17,5 +18,6 @@ public sealed class PlayerAgent
     public bool HasExited { get; set; }
 
     public bool IsVpnActive => VpnRemainingSeconds > 0.001;
+    public bool IsOverclockActive => OverclockRemainingSeconds > 0.001;
     public bool IsActive => !IsCaught && !HasExited;
 }

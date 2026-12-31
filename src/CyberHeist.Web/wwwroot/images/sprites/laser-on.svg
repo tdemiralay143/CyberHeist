@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="lo-emitter" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4e5d78"/>
+      <stop offset="50%" stop-color="#1f293d"/>
+      <stop offset="100%" stop-color="#0f1522"/>
+    </linearGradient>
+    <linearGradient id="lo-beam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff3864" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#ff2e5b" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ff3864" stop-opacity="0.2"/>
+    </linearGradient>
+    <filter id="lo-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="6" y="10" width="20" height="12" fill="url(#lo-beam)" filter="url(#lo-glow)"/>
+  <line x1="6" y1="13" x2="26" y2="13" stroke="#ff5c82" stroke-width="1.4" opacity="0.9"/>
+  <line x1="6" y1="16" x2="26" y2="16" stroke="#ffffff" stroke-width="2.2" filter="url(#lo-glow)"/>
+  <line x1="6" y1="19" x2="26" y2="19" stroke="#ff5c82" stroke-width="1.4" opacity="0.9"/>
+  <rect x="1.5" y="7" width="5.5" height="18" rx="1.6" fill="url(#lo-emitter)" stroke="#ff3864" stroke-width="1.2"/>
+  <rect x="25" y="7" width="5.5" height="18" rx="1.6" fill="url(#lo-emitter)" stroke="#ff3864" stroke-width="1.2"/>
+  <circle cx="4.2" cy="16" r="1.6" fill="#ff3864" filter="url(#lo-glow)"/>
+  <circle cx="27.8" cy="16" r="1.6" fill="#ff3864" filter="url(#lo-glow)"/>
+</svg>

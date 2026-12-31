@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="oc-chip" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="50%" stop-color="#ff9f1c"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <radialGradient id="oc-core" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#3b2806"/>
+      <stop offset="100%" stop-color="#0b1729"/>
+    </radialGradient>
+    <filter id="oc-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M11 3 V7 M16 3 V7 M21 3 V7 M11 25 V29 M16 25 V29 M21 25 V29 M3 11 H7 M3 16 H7 M3 21 H7 M25 11 H29 M25 16 H29 M25 21 H29" stroke="#00f0ff" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="7" y="7" width="18" height="18" rx="3" fill="url(#oc-core)" stroke="url(#oc-chip)" stroke-width="1.8" filter="url(#oc-glow)"/>
+  <polygon points="17.2,9.5 11.8,16.8 15.8,16.8 14.5,22.5 20.4,15 16.4,15" fill="#ffd166" stroke="#ffffff" stroke-width="0.6" filter="url(#oc-glow)"/>
+</svg>

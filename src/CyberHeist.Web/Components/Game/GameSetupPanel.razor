@@ -1,11 +1,14 @@
 @using CyberHeist.Application.Engine.Models
 
-<div class="ch-card overflow-hidden">
+<div class="ch-card ch-chamfer-card overflow-hidden">
     <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
-        <span class="ch-neon-title">Görev Yapılandırması</span>
-        <span class="badge text-bg-info text-dark">Yeni Operasyon</span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="ch-header-bar-accent" aria-hidden="true"></span>
+            <span class="ch-neon-title">GÖREV YAPILANDIRMASI</span>
+        </div>
+        <span class="badge ch-tac-level-badge font-monospace">YENİ OPERASYON</span>
     </div>
-    <div class="p-4">
+    <div class="p-3 p-md-4">
         <div class="row g-3">
             <div class="col-md-6">
                 <label class="form-label fw-semibold" for="setup-mode">Oyun Modu</label>
@@ -41,32 +44,53 @@
                 </div>
             }
 
-            <div class="col-md-6">
-                <label class="form-label fw-semibold" for="setup-map">Veri Merkezi Haritası</label>
-                <select id="setup-map" class="form-select" @bind="_selectedMapKey">
-                    @foreach (var map in AvailableMaps)
-                    {
-                        <option value="@map.MapKey">@map.MapName</option>
-                    }
-                </select>
-                @{
-                    var activeMap = AvailableMaps.FirstOrDefault(m => m.MapKey == _selectedMapKey);
-                }
-                @if (activeMap is not null)
-                {
-                    <div class="form-text text-secondary">@activeMap.Description</div>
-                }
-            </div>
-
             <div class="col-md-4">
                 <label class="form-label fw-semibold" for="setup-level">Bölüm Numarası</label>
                 <input id="setup-level" type="number" class="form-control" min="1" max="99" @bind="_levelNumber" />
             </div>
         </div>
 
+        <div class="mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="form-label fw-semibold mb-0">Veri Merkezi Haritası Seçimi</span>
+                <span class="small font-monospace text-info">@AvailableMaps.Count Sektör Hazır</span>
+            </div>
+
+            <div class="ch-map-grid" role="radiogroup" aria-label="Veri merkezi harita kartları">
+                @for (int i = 0; i < AvailableMaps.Count; i++)
+                {
+                    var map = AvailableMaps[i];
+                    int sectorNo = i + 1;
+                    bool isSelected = string.Equals(map.MapKey, _selectedMapKey, StringComparison.OrdinalIgnoreCase);
+                    var features = GetMapFeatures(map.MapKey);
+
+                    <button type="button"
+                            class="ch-map-card @(isSelected ? "ch-map-card-selected" : string.Empty)"
+                            aria-pressed="@isSelected"
+                            @onclick="() => SelectMap(map.MapKey, sectorNo)">
+                        <div class="ch-map-card-top">
+                            <span class="ch-map-sector font-monospace">SEKTÖR 0@(sectorNo)</span>
+                            @if (isSelected)
+                            {
+                                <span class="ch-map-selected-pill font-monospace">AKTİF</span>
+                            }
+                        </div>
+                        <div class="ch-map-name">@map.MapName</div>
+                        <div class="ch-map-desc">@map.Description</div>
+                        <div class="ch-map-tags">
+                            @foreach (var tag in features)
+                            {
+                                <span class="ch-map-tag @tag.CssClass">@tag.Label</span>
+                            }
+                        </div>
+                    </button>
+                }
+            </div>
+        </div>
+
         <div class="mt-4 d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-info text-dark fw-bold px-4 py-2" @onclick="StartAsync">
-                Sızmayı Başlat
+            <button type="button" class="btn ch-btn-neon-cyan fw-bold px-4 py-2" @onclick="StartAsync">
+                ▶ Sızmayı Başlat
             </button>
             @if (ShowCancelButton)
             {
@@ -97,12 +121,20 @@
     private string _selectedMapKey = "dc-alpha";
     private int _levelNumber = 1;
 
+    private readonly record struct MapFeatureTag(string Label, string CssClass);
+
     protected override void OnParametersSet()
     {
         if (AvailableMaps.Count > 0 && AvailableMaps.All(m => m.MapKey != _selectedMapKey))
         {
             _selectedMapKey = AvailableMaps[0].MapKey;
         }
+    }
+
+    private void SelectMap(string mapKey, int sectorNo)
+    {
+        _selectedMapKey = mapKey;
+        _levelNumber = sectorNo;
     }
 
     private Task StartAsync()
@@ -116,6 +148,15 @@
 
         return OnStartGame.InvokeAsync(request);
     }
+
+    private static IReadOnlyList<MapFeatureTag> GetMapFeatures(string mapKey) => mapKey.ToLowerInvariant() switch
+    {
+        "dc-omega" => [new("🌀 Portal", "ch-tag-portal"), new("⚡ Overclock", "ch-tag-overclock")],
+        "dc-nexus" => [new("🌀 Portal", "ch-tag-portal"), new("⚡ Overclock", "ch-tag-overclock")],
+        "dc-vault" => [new("🔴 Lazer", "ch-tag-laser"), new("⚡ Overclock", "ch-tag-overclock")],
+        "dc-citadel" => [new("🌀 Portal", "ch-tag-portal"), new("🔴 Lazer", "ch-tag-laser"), new("⚡ Overclock", "ch-tag-overclock")],
+        _ => [new("⚡ Overclock", "ch-tag-overclock")]
+    };
 
     private static string GetModeDescription(GameMode mode) => mode switch
     {

@@ -20,7 +20,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             ["dc-alpha"] = (
                 new MapTemplateInfo(
                     "dc-alpha",
-                    "Alfa Sunucu Salonu",
+                    "Bölüm 1 — Alfa Sunucu Salonu",
                     "Dengeli koridorlar ve klasik 4 bölge veri merkezi düzeni."),
                 [
                     "#####################",
@@ -30,7 +30,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                     "####.###.###.###.####",
                     "#S..B.....#.....B..S#",
                     "#.##.####.#.####.##.#",
-                    "#.........X.........#",
+                    "#....+....X.........#",
                     "#.##.####.#.####.##.#",
                     "#...B.....#.....B...#",
                     "####.###.###.###.####",
@@ -43,7 +43,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             ["dc-beta"] = (
                 new MapTemplateInfo(
                     "dc-beta",
-                    "Beta Çekirdek Ağı",
+                    "Bölüm 2 — Beta Çekirdek Ağı",
                     "Merkezi halka koridor ve çapraz güvenlik kapıları."),
                 [
                     "#####################",
@@ -53,7 +53,7 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                     "###.###.#.#.###.###.#",
                     "#V..B...#.#.....#..S#",
                     "#.#.###.#.#.###.#.#.#",
-                    "#.#.......X.......#.#",
+                    "#.#...+...X.......#.#",
                     "#.#.###.#.#.###.#.#.#",
                     "#S..#.....#...B..V#.#",
                     "#.##.###.#.###.###..#",
@@ -66,23 +66,92 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             ["dc-omega"] = (
                 new MapTemplateInfo(
                     "dc-omega",
-                    "Omega Yüksek Güvenlik",
-                    "Dar geçitler, kör noktalar ve yüksek riskli çekirdek odası."),
+                    "Bölüm 3 — Omega Yüksek Güvenlik",
+                    "Dar geçitler, bağlı siber portallar ve yüksek riskli çekirdek odası."),
                 [
                     "#####################",
                     "#@....#...S...#....&#",
                     "#.###.#.#####.#.###.#",
-                    "#.#.V...#...#...V.#.#",
+                    "#.#.V...#.+.#...V.#.#",
                     "#.#.###.#.#.#.###.#.#",
                     "#S..B.....#.....B..S#",
                     "###.#.####.####.#.###",
-                    "#.....#...X...#.....#",
+                    "#O....#...X...#....O#",
                     "###.#.###...###.#.###",
                     "#...B.....#.....B...#",
                     "#.#.###.#.#.#.###.#.#",
                     "#.#..S..#...#..S..#.#",
                     "#.###.#.#####.#.###.#",
                     "#.........P.........#",
+                    "#####################"
+                ]),
+
+            ["dc-nexus"] = (
+                new MapTemplateInfo(
+                    "dc-nexus",
+                    "Bölüm 4 — Fiber Optik Kavşak",
+                    "Çift Siber Portal ağıyla kanatlar arası anlık ışınlanma imkânı."),
+                [
+                    "#####################",
+                    "#@..#.....S.....#..&#",
+                    "#.##.#.#######.#.##.#",
+                    "#O...#..V...V..#...O#",
+                    "###.###.#.#.#.###.###",
+                    "#S..B...#.#.#...B..S#",
+                    "#.#.###.#.#.#.###.#.#",
+                    "#.#.....+.X.......#.#",
+                    "#.#.###.#.#.#.###.#.#",
+                    "#...B...#...#...B...#",
+                    "###.###.#####.###.###",
+                    "#..S....#...#....S..#",
+                    "#.#####.#.#.#.#####.#",
+                    "#.........P.........#",
+                    "#####################"
+                ]),
+
+            ["dc-vault"] = (
+                new MapTemplateInfo(
+                    "dc-vault",
+                    "Bölüm 5 — Kuantum Kasa",
+                    "Periyodik Lazer Bariyerleri ile korunan yüksek güvenlikli kasa odası."),
+                [
+                    "#####################",
+                    "#@...#....S....#...&#",
+                    "#.##.#.#######.#.##.#",
+                    "#..S.=....V....=.S..#",
+                    "####.###.###.###.####",
+                    "#...B.....#.....B...#",
+                    "#.##.####=#.####.##.#",
+                    "#....=....X....=....#",
+                    "#.##.####.#=####.##.#",
+                    "#...B.....#.....B...#",
+                    "####.###.###.###.####",
+                    "#..V.#....+....#.S..#",
+                    "#.##.#.#######.#.##.#",
+                    "#..S......P.........#",
+                    "#####################"
+                ]),
+
+            ["dc-citadel"] = (
+                new MapTemplateInfo(
+                    "dc-citadel",
+                    "Bölüm 6 — Ana Kale Finali",
+                    "Siber Portallar, Periyodik Lazer Bariyerleri ve Overclock ile final operasyonu."),
+                [
+                    "#####################",
+                    "#@...#....S....#...&#",
+                    "#.##.#.#######.#.##.#",
+                    "#O...=.V..+..V.=...O#",
+                    "####.###.###.###.####",
+                    "#S..B.....#.....B..S#",
+                    "#.##.####.#.####.##.#",
+                    "#....=....X....=....#",
+                    "#.##.####.#.####.##.#",
+                    "#...B.....#.....B...#",
+                    "####.###.###.###.####",
+                    "#..S.=....P....=.S..#",
+                    "#.##.#.#######.#.##.#",
+                    "#...................#",
                     "#####################"
                 ])
         };
@@ -116,6 +185,8 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         var botSpawns = new List<GridPosition>();
         var serverPositions = new List<GridPosition>();
         var empPositions = new List<GridPosition>();
+        var overclockPositions = new List<GridPosition>();
+        var portalPositions = new List<GridPosition>();
         var patrolWaypoints = new List<GridPosition>();
 
         for (int y = 0; y < ExpectedHeight; y++)
@@ -153,6 +224,18 @@ public sealed class DataCenterMapGenerator : IMapGenerator
                         empPositions.Add(pos);
                         patrolWaypoints.Add(pos);
                         break;
+                    case 'O':
+                        tiles[x, y] = TileType.Portal;
+                        portalPositions.Add(pos);
+                        break;
+                    case '=':
+                        tiles[x, y] = TileType.LaserBarrier;
+                        break;
+                    case '+':
+                        tiles[x, y] = TileType.OverclockPickup;
+                        overclockPositions.Add(pos);
+                        patrolWaypoints.Add(pos);
+                        break;
                     case '@':
                         tiles[x, y] = TileType.Corridor;
                         p1Spawn = pos;
@@ -183,7 +266,15 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             throw new DomainException($"Harita şablonu '{template.Info.MapKey}' tam {RequiredServerCount} veri sunucusu içermelidir (bulunan: {serverPositions.Count}).");
         }
 
-        ValidateReachability(tiles, p1Spawn.Value, serverPositions, empPositions, exitPos.Value, template.Info.MapKey);
+        ValidateReachability(
+            tiles,
+            p1Spawn.Value,
+            serverPositions,
+            empPositions,
+            overclockPositions,
+            portalPositions,
+            exitPos.Value,
+            template.Info.MapKey);
 
         return new GeneratedMap(
             MapKey: template.Info.MapKey,
@@ -204,12 +295,14 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         GridPosition start,
         IReadOnlyList<GridPosition> servers,
         IReadOnlyList<GridPosition> empPickups,
+        IReadOnlyList<GridPosition> overclockPickups,
+        IReadOnlyList<GridPosition> portals,
         GridPosition exitPos,
         string mapKey)
     {
         foreach (var server in servers)
         {
-            if (_pathfinder.FindPath(tiles, start, server).Count == 0)
+            if (_pathfinder.FindPath(tiles, start, server, isLaserActive: false).Count == 0)
             {
                 throw new DomainException($"Harita '{mapKey}' içinde {server} konumundaki veri sunucusuna erişilemiyor.");
             }
@@ -217,13 +310,29 @@ public sealed class DataCenterMapGenerator : IMapGenerator
 
         foreach (var emp in empPickups)
         {
-            if (_pathfinder.FindPath(tiles, start, emp).Count == 0)
+            if (_pathfinder.FindPath(tiles, start, emp, isLaserActive: false).Count == 0)
             {
                 throw new DomainException($"Harita '{mapKey}' içinde {emp} konumundaki EMP hücresine erişilemiyor.");
             }
         }
 
-        if (_pathfinder.FindPath(tiles, start, exitPos).Count == 0)
+        foreach (var overclock in overclockPickups)
+        {
+            if (_pathfinder.FindPath(tiles, start, overclock, isLaserActive: false).Count == 0)
+            {
+                throw new DomainException($"Harita '{mapKey}' içinde {overclock} konumundaki Overclock hücresine erişilemiyor.");
+            }
+        }
+
+        foreach (var portal in portals)
+        {
+            if (_pathfinder.FindPath(tiles, start, portal, isLaserActive: false).Count == 0)
+            {
+                throw new DomainException($"Harita '{mapKey}' içinde {portal} konumundaki Siber Portal hücresine erişilemiyor.");
+            }
+        }
+
+        if (_pathfinder.FindPath(tiles, start, exitPos, isLaserActive: false).Count == 0)
         {
             throw new DomainException($"Harita '{mapKey}' içinde {exitPos} konumundaki çıkış kapısına erişilemiyor.");
         }

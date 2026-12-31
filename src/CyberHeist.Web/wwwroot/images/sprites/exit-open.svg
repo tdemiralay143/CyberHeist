@@ -1,18 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <filter id="glow-exit-open" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="1.6" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <radialGradient id="eo-core" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#e0fff0"/>
+      <stop offset="45%" stop-color="#00ff88"/>
+      <stop offset="100%" stop-color="#043320"/>
+    </radialGradient>
+    <filter id="eo-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- Open portal frame -->
-  <rect x="4" y="3" width="24" height="26" rx="3" fill="#052617" stroke="#00ff88" stroke-width="1.8" filter="url(#glow-exit-open)"/>
-  <!-- Inner portal vortex -->
-  <rect x="8.5" y="6.5" width="15" height="19" rx="2" fill="#0a4028" stroke="#7affbe" stroke-width="1.2"/>
-  <ellipse cx="16" cy="16" rx="5" ry="7" fill="#00ff88" fill-opacity="0.35" filter="url(#glow-exit-open)"/>
-  <!-- Escape arrow -->
-  <path d="M12.5 16 H19.5 M16.8 12.5 L20.5 16 L16.8 19.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="4" y="3" width="24" height="26" rx="3" fill="#06291a" stroke="#00ff88" stroke-width="1.6"/>
+  <rect x="7.5" y="6.2" width="17" height="19.6" rx="2" fill="url(#eo-core)" filter="url(#eo-glow)"/>
+  <path d="M13 11.5 L19.5 16 L13 20.5" fill="none" stroke="#032114" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="10" y1="16" x2="18.5" y2="16" stroke="#032114" stroke-width="2.2" stroke-linecap="round"/>
 </svg>

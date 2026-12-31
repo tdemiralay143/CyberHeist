@@ -33,7 +33,7 @@
                     @for (int x = 0; x < State.Width; x++)
                     {
                         var pos = new GridPosition(x, y);
-                        var cell = ResolveCell(pos, State.Tiles[x, y], playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
+                        var cell = ResolveCell(pos, State.Tiles[x, y], State.IsLaserActive, playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
                         <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
                             @if (UseVisualSprites && !string.IsNullOrEmpty(cell.SpritePath))
                             {
@@ -50,46 +50,94 @@
         </div>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 mt-3 justify-content-center">
+    <div class="ch-legend-grid mt-3" aria-label="Harita sembol göstergesi">
         @if (UseVisualSprites)
         {
-            <span class="ch-legend-badge"><img src="images/sprites/hacker.svg" alt="Oyuncu 1" class="ch-legend-icon" /> Oyuncu 1</span>
+            <div class="ch-legend-chip ch-legend-cyan">
+                <span class="ch-legend-slot"><img src="images/sprites/hacker.svg" alt="Oyuncu 1" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Oyuncu 1</span>
+            </div>
             @if (State.Mode != GameMode.SinglePlayer)
             {
                 var p2Icon = State.Mode == GameMode.LocalAsymmetric ? "images/sprites/bot-operator.svg" : "images/sprites/rival.svg";
-                var p2Label = State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2";
-                <span class="ch-legend-badge"><img src="@p2Icon" alt="@p2Label" class="ch-legend-icon" /> @p2Label</span>
+                var p2Label = State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Operatör" : "Oyuncu 2";
+                <div class="ch-legend-chip @(State.Mode == GameMode.LocalAsymmetric ? "ch-legend-red" : "ch-legend-green")">
+                    <span class="ch-legend-slot"><img src="@p2Icon" alt="@p2Label" class="ch-legend-icon" /></span>
+                    <span class="ch-legend-text">@p2Label</span>
+                </div>
             }
-            <span class="ch-legend-badge"><img src="images/sprites/bot-patrol.svg" alt="Güvenlik Botu" class="ch-legend-icon" /> Bot</span>
-            <span class="ch-legend-badge"><img src="images/sprites/server-locked.svg" alt="Veri Sunucusu" class="ch-legend-icon" /> Sunucu</span>
-            <span class="ch-legend-badge"><img src="images/sprites/server-hacked.svg" alt="Hacklendi" class="ch-legend-icon" /> Hacklendi</span>
-            <span class="ch-legend-badge"><img src="images/sprites/exit-locked.svg" alt="Kilitli Çıkış" class="ch-legend-icon" /> / <img src="images/sprites/exit-open.svg" alt="Açık Çıkış" class="ch-legend-icon" /> Çıkış</span>
-            <span class="ch-legend-badge"><img src="images/sprites/vpn-mask.svg" alt="VPN Maskesi" class="ch-legend-icon" /> VPN</span>
-            <span class="ch-legend-badge"><img src="images/sprites/emp-charge.svg" alt="EMP Şoku" class="ch-legend-icon" /> EMP</span>
+            <div class="ch-legend-chip ch-legend-red">
+                <span class="ch-legend-slot"><img src="images/sprites/bot-chase.svg" alt="Güvenlik Botu" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Bot</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-amber">
+                <span class="ch-legend-slot"><img src="images/sprites/server-locked.svg" alt="Veri Sunucusu" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Sunucu</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-green">
+                <span class="ch-legend-slot"><img src="images/sprites/server-hacked.svg" alt="Hacklendi" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Hacklendi</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-green">
+                <span class="ch-legend-slot"><img src="images/sprites/exit-open.svg" alt="Çıkış Kapısı" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Çıkış</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-purple">
+                <span class="ch-legend-slot"><img src="images/sprites/vpn-mask.svg" alt="VPN Maskesi" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">VPN</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-cyan">
+                <span class="ch-legend-slot"><img src="images/sprites/emp-charge.svg" alt="EMP Şoku" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">EMP</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-purple">
+                <span class="ch-legend-slot"><img src="images/sprites/portal.svg" alt="Siber Portal" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Portal</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-red">
+                <span class="ch-legend-slot"><img src="images/sprites/laser-on.svg" alt="Lazer Bariyeri" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Lazer</span>
+            </div>
+            <div class="ch-legend-chip ch-legend-gold">
+                <span class="ch-legend-slot"><img src="images/sprites/overclock.svg" alt="Overclock" class="ch-legend-icon" /></span>
+                <span class="ch-legend-text">Overclock</span>
+            </div>
         }
         else
         {
-            <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.PlayerOne</strong> Oyuncu 1</span>
+            <div class="ch-legend-chip ch-legend-cyan"><span class="ch-legend-slot text-info">@GridSymbols.PlayerOne</span><span class="ch-legend-text">Oyuncu 1</span></div>
             @if (State.Mode != GameMode.SinglePlayer)
             {
-                <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.PlayerTwoOrRival</strong> @(State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2")</span>
+                <div class="ch-legend-chip ch-legend-green"><span class="ch-legend-slot text-success">@GridSymbols.PlayerTwoOrRival</span><span class="ch-legend-text">@(State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Operatör" : "Oyuncu 2")</span></div>
             }
-            <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.SecurityBot</strong> Güvenlik Botu</span>
-            <span class="ch-legend-badge"><strong class="text-warning">@GridSymbols.DataServer</strong> Veri Sunucusu</span>
-            <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.HackedServer</strong> Hacklendi</span>
-            <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.ExitLocked</strong> / <strong class="text-success">@GridSymbols.ExitOpen</strong> Çıkış</span>
-            <span class="ch-legend-badge"><strong style="color: var(--ch-neon-purple);">@GridSymbols.VpnPickup</strong> VPN Maskesi</span>
-            <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.EmpPickup</strong> EMP</span>
+            <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.SecurityBot</span><span class="ch-legend-text">Bot</span></div>
+            <div class="ch-legend-chip ch-legend-amber"><span class="ch-legend-slot text-warning">@GridSymbols.DataServer</span><span class="ch-legend-text">Sunucu</span></div>
+            <div class="ch-legend-chip ch-legend-green"><span class="ch-legend-slot text-success">@GridSymbols.HackedServer</span><span class="ch-legend-text">Hacklendi</span></div>
+            <div class="ch-legend-chip ch-legend-green"><span class="ch-legend-slot text-success">@GridSymbols.ExitOpen</span><span class="ch-legend-text">Çıkış</span></div>
+            <div class="ch-legend-chip ch-legend-purple"><span class="ch-legend-slot" style="color: var(--ch-neon-purple);">@GridSymbols.VpnPickup</span><span class="ch-legend-text">VPN</span></div>
+            <div class="ch-legend-chip ch-legend-cyan"><span class="ch-legend-slot text-info">@GridSymbols.EmpPickup</span><span class="ch-legend-text">EMP</span></div>
+            <div class="ch-legend-chip ch-legend-purple"><span class="ch-legend-slot" style="color: var(--ch-neon-purple);">@GridSymbols.Portal</span><span class="ch-legend-text">Portal</span></div>
+            <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.LaserBarrier</span><span class="ch-legend-text">Lazer</span></div>
+            <div class="ch-legend-chip ch-legend-gold"><span class="ch-legend-slot text-warning">@GridSymbols.OverclockPickup</span><span class="ch-legend-text">Overclock</span></div>
         }
 
-        <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.Footprint</strong> Ayak İzi</span>
+        <div class="ch-legend-chip ch-legend-cyan">
+            <span class="ch-legend-slot text-info">@GridSymbols.Footprint</span>
+            <span class="ch-legend-text">Ayak İzi</span>
+        </div>
         @if (State.ShowAiPaths)
         {
-            <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.AiPathMarker</strong> Canlı A* Rotası</span>
+            <div class="ch-legend-chip ch-legend-red">
+                <span class="ch-legend-slot text-danger">@GridSymbols.AiPathMarker</span>
+                <span class="ch-legend-text">A* Rotası</span>
+            </div>
         }
         @if (State.ShowHeatmap)
         {
-            <span class="ch-legend-badge"><span class="ch-heat-dot"></span> Isı Haritası</span>
+            <div class="ch-legend-chip ch-legend-amber">
+                <span class="ch-legend-slot"><span class="ch-heat-dot"></span></span>
+                <span class="ch-legend-text">Isı Haritası</span>
+            </div>
         }
     </div>
 }
@@ -166,6 +214,7 @@
     private static CellVisual ResolveCell(
         GridPosition pos,
         TileType tile,
+        bool isLaserActive,
         Dictionary<GridPosition, PlayerRenderDto> players,
         Dictionary<GridPosition, BotRenderDto> bots,
         Dictionary<GridPosition, FootprintRenderDto> footprints,
@@ -210,11 +259,13 @@
 
         if (players.TryGetValue(pos, out var player))
         {
+            string overclockSuffix = player.IsOverclockActive ? " ch-overclock-aura" : string.Empty;
+
             if (player.Role == PlayerRole.SecurityOperator)
             {
                 return new CellVisual(
                     GridSymbols.PlayerTwoOrRival,
-                    $"ch-entity-operator{heatSuffix}",
+                    $"ch-entity-operator{overclockSuffix}{heatSuffix}",
                     "images/sprites/bot-operator.svg",
                     "Güvenlik Operatörü");
             }
@@ -222,13 +273,13 @@
             if (player.PlayerId == 1)
             {
                 return player.IsVpnActive
-                    ? new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1-vpn{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 1 (VPN Aktif)", "sprite-pulse-soft")
-                    : new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1{heatSuffix}", "images/sprites/hacker.svg", "Oyuncu 1");
+                    ? new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1-vpn{overclockSuffix}{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 1 (VPN Aktif)", "sprite-pulse-soft")
+                    : new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1{overclockSuffix}{heatSuffix}", "images/sprites/hacker.svg", "Oyuncu 1");
             }
 
             return player.IsVpnActive
-                ? new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p1-vpn{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 2 (VPN Aktif)", "sprite-pulse-soft")
-                : new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p2{heatSuffix}", "images/sprites/rival.svg", player.IsAiControlled ? "Rakip YZ" : "Oyuncu 2");
+                ? new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p1-vpn{overclockSuffix}{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 2 (VPN Aktif)", "sprite-pulse-soft")
+                : new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p2{overclockSuffix}{heatSuffix}", "images/sprites/rival.svg", player.IsAiControlled ? "Rakip YZ" : "Oyuncu 2");
         }
 
         if (tile == TileType.Corridor)
@@ -261,6 +312,11 @@
             TileType.ExitOpen => new CellVisual(GridSymbols.ExitOpen, $"ch-tile-exit-open{heatSuffix}", "images/sprites/exit-open.svg", "Açık Çıkış", "sprite-pulse-fast"),
             TileType.VpnPickup => new CellVisual(GridSymbols.VpnPickup, $"ch-tile-vpn{heatSuffix}", "images/sprites/vpn-mask.svg", "VPN Maskesi", "sprite-pulse-soft"),
             TileType.EmpPickup => new CellVisual(GridSymbols.EmpPickup, $"ch-tile-emp{heatSuffix}", "images/sprites/emp-charge.svg", "EMP Şok Küresi", "sprite-pulse-soft"),
+            TileType.Portal => new CellVisual(GridSymbols.Portal, $"ch-tile-portal{heatSuffix}", "images/sprites/portal.svg", "Siber Portal", "sprite-portal-spin"),
+            TileType.LaserBarrier => isLaserActive
+                ? new CellVisual(GridSymbols.LaserBarrier, $"ch-tile-laser-on{heatSuffix}", "images/sprites/laser-on.svg", "Aktif Lazer Bariyeri", "sprite-pulse-fast")
+                : new CellVisual(GridSymbols.LaserBarrier, $"ch-tile-laser-off{heatSuffix}", "images/sprites/laser-off.svg", "Pasif Lazer Bariyeri"),
+            TileType.OverclockPickup => new CellVisual(GridSymbols.OverclockPickup, $"ch-tile-overclock{heatSuffix}", "images/sprites/overclock.svg", "Overclock Turbo", "sprite-overclock-pulse"),
             _ => new CellVisual(GridSymbols.Corridor, $"ch-tile-corridor{heatSuffix}")
         };
     }

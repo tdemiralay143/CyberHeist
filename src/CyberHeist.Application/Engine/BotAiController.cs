@@ -82,7 +82,8 @@ public sealed class BotAiController : IBotAiController
         IReadOnlyList<Footprint> footprints,
         IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
         DifficultyConfig config,
-        bool shouldMoveThisTick)
+        bool shouldMoveThisTick,
+        bool isLaserActive = false)
     {
         ArgumentNullException.ThrowIfNull(bot);
         ArgumentNullException.ThrowIfNull(grid);
@@ -107,20 +108,20 @@ public sealed class BotAiController : IBotAiController
         }
         else
         {
-            HandleNoVisiblePlayer(bot, grid, footprints, historicalHeatmap, config);
+            HandleNoVisiblePlayer(bot, grid, footprints, historicalHeatmap, config, isLaserActive);
         }
 
         if (bot.TargetPosition is null)
         {
-            bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config);
+            bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config, isLaserActive);
         }
 
-        var path = _pathfinder.FindPath(grid, bot.Position, bot.TargetPosition.Value);
+        var path = _pathfinder.FindPath(grid, bot.Position, bot.TargetPosition.Value, isLaserActive: isLaserActive);
 
         if (path.Count == 0 && bot.State == BotState.Patrol && bot.PatrolRoute.Count > 0)
         {
             bot.TargetPosition = AdvancePatrolWaypoint(bot);
-            path = _pathfinder.FindPath(grid, bot.Position, bot.TargetPosition.Value);
+            path = _pathfinder.FindPath(grid, bot.Position, bot.TargetPosition.Value, isLaserActive: isLaserActive);
         }
 
         bot.CurrentPath = path.Count > 1 ? [.. path.Skip(1)] : [];
@@ -169,7 +170,8 @@ public sealed class BotAiController : IBotAiController
         TileType[,] grid,
         IReadOnlyList<Footprint> footprints,
         IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
-        DifficultyConfig config)
+        DifficultyConfig config,
+        bool isLaserActive)
     {
         if (bot.State == BotState.Chase)
         {
@@ -194,7 +196,7 @@ public sealed class BotAiController : IBotAiController
             if (reachedLastKnown || bot.SearchTicksRemaining <= 0)
             {
                 bot.State = BotState.Patrol;
-                bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config);
+                bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config, isLaserActive);
             }
 
             return;
@@ -202,7 +204,7 @@ public sealed class BotAiController : IBotAiController
 
         if (bot.TargetPosition is null || bot.Position == bot.TargetPosition.Value)
         {
-            bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config);
+            bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config, isLaserActive);
         }
     }
 
@@ -239,11 +241,12 @@ public sealed class BotAiController : IBotAiController
         BotAgent bot,
         TileType[,] grid,
         IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
-        DifficultyConfig config)
+        DifficultyConfig config,
+        bool isLaserActive)
     {
         if (historicalHeatmap.Count > 0 && _randomDoubleProvider() < config.HeatmapPatrolWeight)
         {
-            var heatmapTarget = SelectWeightedHeatmapTarget(bot.Position, grid, historicalHeatmap);
+            var heatmapTarget = SelectWeightedHeatmapTarget(bot.Position, grid, historicalHeatmap, isLaserActive);
             if (heatmapTarget.HasValue)
             {
                 return heatmapTarget.Value;
@@ -256,7 +259,8 @@ public sealed class BotAiController : IBotAiController
     private GridPosition? SelectWeightedHeatmapTarget(
         GridPosition botPos,
         TileType[,] grid,
-        IReadOnlyDictionary<GridPosition, int> historicalHeatmap)
+        IReadOnlyDictionary<GridPosition, int> historicalHeatmap,
+        bool isLaserActive)
     {
         int width = grid.GetLength(0);
         int height = grid.GetLength(1);
@@ -267,7 +271,8 @@ public sealed class BotAiController : IBotAiController
                 kvp.Key != botPos &&
                 kvp.Key.X >= 0 && kvp.Key.X < width &&
                 kvp.Key.Y >= 0 && kvp.Key.Y < height &&
-                grid[kvp.Key.X, kvp.Key.Y] != TileType.Wall)
+                grid[kvp.Key.X, kvp.Key.Y] != TileType.Wall &&
+                !(isLaserActive && grid[kvp.Key.X, kvp.Key.Y] == TileType.LaserBarrier))
             .OrderByDescending(kvp => kvp.Value)
             .Take(8)
             .ToList();

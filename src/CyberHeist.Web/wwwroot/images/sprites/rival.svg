@@ -1,23 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <filter id="glow-rival" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="1.4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <radialGradient id="rv-bg" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#0b4a2e"/>
+      <stop offset="100%" stop-color="#041810"/>
+    </radialGradient>
+    <linearGradient id="rv-helm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#136b42"/>
+      <stop offset="100%" stop-color="#062618"/>
+    </linearGradient>
+    <linearGradient id="rv-visor" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00ff88"/>
+      <stop offset="50%" stop-color="#b8ffdc"/>
+      <stop offset="100%" stop-color="#00e077"/>
+    </linearGradient>
+    <filter id="rv-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- Outer magenta halo -->
-  <circle cx="16" cy="16" r="14" fill="#240519" stroke="#ff2e97" stroke-width="1.4" stroke-opacity="0.75"/>
-  <!-- Angular cyber hood -->
-  <path d="M16 4 L25.5 11.5 L24 25 L16 28 L8 25 L6.5 11.5 Z"
-        fill="#330824" stroke="#ff2e97" stroke-width="1.6" filter="url(#glow-rival)"/>
-  <!-- Inner mask -->
-  <path d="M16 8 L22 13 L21 22 L16 24 L11 22 L10 13 Z" fill="#12020d"/>
-  <!-- Split neon visor -->
-  <polygon points="10.5,14 15.2,15.5 14.5,18 11,17.2" fill="#ff2e97" filter="url(#glow-rival)"/>
-  <polygon points="21.5,14 16.8,15.5 17.5,18 21,17.2" fill="#ff2e97" filter="url(#glow-rival)"/>
-  <circle cx="13" cy="16" r="0.9" fill="#ffffff"/>
-  <circle cx="19" cy="16" r="0.9" fill="#ffffff"/>
+  <circle cx="16" cy="16" r="14.5" fill="url(#rv-bg)" stroke="#00ff88" stroke-width="1.2" stroke-opacity="0.78"/>
+  <polygon points="16,3.5 25.5,10 25,23.5 16,28.5 7,23.5 6.5,10" fill="url(#rv-helm)" stroke="#00ff88" stroke-width="1.4"/>
+  <polygon points="16,7.2 22.4,11.6 21.8,21 16,24.2 10.2,21 9.6,11.6" fill="#03120b"/>
+  <polygon points="10.2,13.6 15.3,15.2 15.3,17.8 11.2,17.2" fill="url(#rv-visor)" filter="url(#rv-glow)"/>
+  <polygon points="21.8,13.6 16.7,15.2 16.7,17.8 20.8,17.2" fill="url(#rv-visor)" filter="url(#rv-glow)"/>
+  <path d="M12 22.8 L16 25.4 L20 22.8" fill="none" stroke="#00ff88" stroke-width="1.2" stroke-linecap="round"/>
 </svg>
