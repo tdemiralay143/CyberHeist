@@ -103,7 +103,11 @@
             @if (State.Mode != GameMode.SinglePlayer)
             {
                 var p2Icon = State.Mode == GameMode.LocalAsymmetric ? "images/sprites/bot-operator.svg" : "images/sprites/rival.svg";
-                var p2Label = State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Operatör" : "Oyuncu 2";
+                var p2Label = State.Mode == GameMode.VsAi
+                    ? "Rakip YZ"
+                    : !string.IsNullOrWhiteSpace(State.SecondPlayerName)
+                        ? State.SecondPlayerName
+                        : (State.Mode == GameMode.LocalAsymmetric ? "Operatör" : "Oyuncu 2");
                 <div class="ch-legend-chip @(State.Mode == GameMode.LocalAsymmetric ? "ch-legend-red" : "ch-legend-magenta")">
                     <span class="ch-legend-slot"><img src="@p2Icon" alt="@p2Label" class="ch-legend-icon" /></span>
                     <span class="ch-legend-text">@p2Label</span>
@@ -152,7 +156,12 @@
             @if (State.Mode != GameMode.SinglePlayer)
             {
                 bool isOperatorMode = State.Mode == GameMode.LocalAsymmetric;
-                <div class="ch-legend-chip @(isOperatorMode ? "ch-legend-red" : "ch-legend-magenta")"><span class="ch-legend-slot @(isOperatorMode ? "text-danger" : string.Empty)">@GridSymbols.PlayerTwoOrRival</span><span class="ch-legend-text">@(State.Mode == GameMode.VsAi ? "Rakip YZ" : isOperatorMode ? "Operatör" : "Oyuncu 2")</span></div>
+                string p2AsciiLabel = State.Mode == GameMode.VsAi
+                    ? "Rakip YZ"
+                    : !string.IsNullOrWhiteSpace(State.SecondPlayerName)
+                        ? State.SecondPlayerName
+                        : (isOperatorMode ? "Operatör" : "Oyuncu 2");
+                <div class="ch-legend-chip @(isOperatorMode ? "ch-legend-red" : "ch-legend-magenta")"><span class="ch-legend-slot @(isOperatorMode ? "text-danger" : string.Empty)">@GridSymbols.PlayerTwoOrRival</span><span class="ch-legend-text">@p2AsciiLabel</span></div>
             }
             <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.SecurityBot</span><span class="ch-legend-text">Bot</span></div>
             <div class="ch-legend-chip ch-legend-amber"><span class="ch-legend-slot text-warning">@GridSymbols.DataServer</span><span class="ch-legend-text">Sunucu</span></div>
@@ -334,11 +343,15 @@
 
             if (player.Role == PlayerRole.SecurityOperator)
             {
+                string operatorLabel = !string.IsNullOrWhiteSpace(player.DisplayName)
+                    ? player.DisplayName
+                    : "Güvenlik Operatörü";
+
                 return new CellVisual(
                     GridSymbols.PlayerTwoOrRival,
                     $"ch-entity-operator{overclockSuffix}{heatSuffix}",
                     "images/sprites/bot-operator.svg",
-                    "Güvenlik Operatörü");
+                    operatorLabel);
             }
 
             if (player.PlayerId == 1)
@@ -348,9 +361,13 @@
                     : new CellVisual(GridSymbols.PlayerOne, $"ch-entity-p1{overclockSuffix}{heatSuffix}", "images/sprites/hacker.svg", "Oyuncu 1");
             }
 
+            string p2CellLabel = !string.IsNullOrWhiteSpace(player.DisplayName)
+                ? player.DisplayName
+                : (player.IsAiControlled ? "Rakip YZ" : "Oyuncu 2");
+
             return player.IsVpnActive
-                ? new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p1-vpn{overclockSuffix}{heatSuffix}", "images/sprites/hacker-vpn.svg", "Oyuncu 2 (VPN Aktif)", "sprite-pulse-soft")
-                : new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p2{overclockSuffix}{heatSuffix}", "images/sprites/rival.svg", player.IsAiControlled ? "Rakip YZ" : "Oyuncu 2");
+                ? new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p1-vpn{overclockSuffix}{heatSuffix}", "images/sprites/hacker-vpn.svg", $"{p2CellLabel} (VPN Aktif)", "sprite-pulse-soft")
+                : new CellVisual(GridSymbols.PlayerTwoOrRival, $"ch-entity-p2{overclockSuffix}{heatSuffix}", "images/sprites/rival.svg", p2CellLabel);
         }
 
         if (tile == TileType.Corridor)

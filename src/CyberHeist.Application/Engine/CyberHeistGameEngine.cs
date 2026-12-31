@@ -55,6 +55,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private long _tickCount;
     private string? _winnerMessage;
     private string? _statusMessage;
+    private string? _secondPlayerName;
 
     private long CurrentLaserCycleTicks => _levelNumber >= 60 ? 16 : (_levelNumber >= 30 ? 18 : 20);
     private bool IsLaserActive => (_tickCount / CurrentLaserCycleTicks) % 2 == 0;
@@ -113,8 +114,10 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _elapsedSeconds = 0;
         _tickCount = 0;
         _winnerMessage = null;
+        _secondPlayerName = NormalizeSecondPlayerName(_mode, request.SecondPlayerName);
+        string asymOperatorLabel = _secondPlayerName ?? "Güvenlik Operatörü";
         _statusMessage = _mode == GameMode.LocalAsymmetric
-            ? "Asimetrik Operasyon: Etik Hacker (WASD) 5 sunucuyu hackleyip kaçmalı, Güvenlik Operatörü (Ok Tuşları) onu yakalamalı!"
+            ? $"Asimetrik Operasyon: Etik Hacker (WASD) 5 sunucuyu hackleyip kaçmalı, {asymOperatorLabel} (Ok Tuşları) onu yakalamalı!"
             : "Veri merkezine sızıldı. 5 veri sunucusunu (S) hackle ve çıkışa ulaş!";
         _status = GameStatus.Running;
 
@@ -128,9 +131,6 @@ public sealed class CyberHeistGameEngine : IGameEngine
         LoadHistoricalHeatmap(historicalHeatmap);
 
         int initialEmpCharges = _difficulty == DifficultyLevel.Hard ? 0 : 1;
-        string? secondPlayerName = string.IsNullOrWhiteSpace(request.SecondPlayerName)
-            ? null
-            : request.SecondPlayerName.Trim();
 
         _players.Add(new PlayerAgent
         {
@@ -147,7 +147,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             _players.Add(new PlayerAgent
             {
                 PlayerId = 2,
-                DisplayName = secondPlayerName ?? "Oyuncu 2",
+                DisplayName = _secondPlayerName ?? "Oyuncu 2",
                 Role = PlayerRole.EthicalHacker,
                 Position = generatedMap.PlayerTwoSpawn,
                 IsAiControlled = false,
@@ -171,7 +171,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             _players.Add(new PlayerAgent
             {
                 PlayerId = 2,
-                DisplayName = secondPlayerName ?? "Güvenlik Operatörü",
+                DisplayName = _secondPlayerName ?? "Güvenlik Operatörü",
                 Role = PlayerRole.SecurityOperator,
                 Position = generatedMap.PlayerTwoSpawn,
                 IsAiControlled = false,
@@ -278,6 +278,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _tickCount = snapshot.TickCount;
         _winnerMessage = snapshot.WinnerMessage;
         _statusMessage = snapshot.StatusMessage ?? "Kayıtlı oyun yüklendi.";
+        _secondPlayerName = NormalizeSecondPlayerName(_mode, snapshot.SecondPlayerName);
         _status = snapshot.Status == GameStatus.Paused ? GameStatus.Running : snapshot.Status;
 
         _players.Clear();
@@ -289,10 +290,14 @@ public sealed class CyberHeistGameEngine : IGameEngine
                     ? "Rakip YZ"
                     : $"Oyuncu {p.PlayerId}";
 
+            string resolvedDisplayName = p.PlayerId == 2 && !p.IsAiControlled && !string.IsNullOrWhiteSpace(_secondPlayerName)
+                ? _secondPlayerName
+                : defaultDisplayName;
+
             _players.Add(new PlayerAgent
             {
                 PlayerId = p.PlayerId,
-                DisplayName = defaultDisplayName,
+                DisplayName = resolvedDisplayName,
                 Role = p.Role,
                 Position = new GridPosition(p.X, p.Y),
                 IsAiControlled = p.IsAiControlled,
@@ -495,6 +500,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             TickCount = _tickCount,
             WinnerMessage = _winnerMessage,
             StatusMessage = _statusMessage,
+            SecondPlayerName = _secondPlayerName,
             Players = _players.Select(p => new PlayerSnapshotDto
             {
                 PlayerId = p.PlayerId,
@@ -654,6 +660,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private void HandleTileInteraction(PlayerAgent player, GridPosition pos)
     {
         var tile = _tiles[pos.X, pos.Y];
+        string playerLabel = GetPlayerLabel(player);
 
         if (tile == TileType.Portal)
         {
@@ -668,9 +675,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
                         : 1;
                 }
 
-                _statusMessage = $"🌀 Oyuncu {player.PlayerId} Siber Portal ile ışınlandı!";
+                _statusMessage = $"🌀 {playerLabel} Siber Portal ile ışınlandı!";
                 AddSoundCue("portal");
-                AddTerminalEvent("info", "🌀 Siber Portal ile ışınlandı!");
+                AddTerminalEvent("info", $"🌀 {playerLabel} Siber Portal ile ışınlandı!");
             }
 
             return;
@@ -702,8 +709,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 }
                 else
                 {
-                    _statusMessage = $"Oyuncu {player.PlayerId} bir veri sunucusunu hackledi ({_serversHackedTotal}/{_totalServers}).";
-                    AddTerminalEvent("success", $"💾 Oyuncu {player.PlayerId} sunucu hackledi (+{awardedScore} puan, Kombo x{_comboMultiplier:0.0}).");
+                    _statusMessage = $"{playerLabel} bir veri sunucusunu hackledi ({_serversHackedTotal}/{_totalServers}).";
+                    AddTerminalEvent("success", $"💾 {playerLabel} sunucu hackledi (+{awardedScore} puan, Kombo x{_comboMultiplier:0.0}).");
                 }
                 break;
 
@@ -711,18 +718,18 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 _tiles[pos.X, pos.Y] = TileType.Corridor;
                 player.VpnRemainingSeconds = _securityConfig.VpnDurationSeconds;
                 player.Score += VpnPickupScore;
-                _statusMessage = $"Oyuncu {player.PlayerId} VPN Maskesi aldı ({_securityConfig.VpnDurationSeconds:0} sn görünmezlik)!";
+                _statusMessage = $"{playerLabel} VPN Maskesi aldı ({_securityConfig.VpnDurationSeconds:0} sn görünmezlik)!";
                 AddSoundCue("vpn");
-                AddTerminalEvent("info", $"🛡️ Oyuncu {player.PlayerId} VPN Maskesi aldı ({_securityConfig.VpnDurationSeconds:0} sn).");
+                AddTerminalEvent("info", $"🛡️ {playerLabel} VPN Maskesi aldı ({_securityConfig.VpnDurationSeconds:0} sn).");
                 break;
 
             case TileType.EmpPickup:
                 _tiles[pos.X, pos.Y] = TileType.Corridor;
                 player.EmpCharges++;
                 player.Score += EmpPickupScore;
-                _statusMessage = $"Oyuncu {player.PlayerId} EMP hücresi aldı (Toplam EMP: {player.EmpCharges})!";
+                _statusMessage = $"{playerLabel} EMP hücresi aldı (Toplam EMP: {player.EmpCharges})!";
                 AddSoundCue("emp");
-                AddTerminalEvent("info", $"⚡ Oyuncu {player.PlayerId} EMP hücresi topladı (Yük: {player.EmpCharges}).");
+                AddTerminalEvent("info", $"⚡ {playerLabel} EMP hücresi topladı (Yük: {player.EmpCharges}).");
                 break;
 
             case TileType.OverclockPickup:
@@ -730,9 +737,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 player.OverclockRemainingSeconds = OverclockDurationSeconds;
                 player.Score += OverclockPickupScore;
                 _comboMultiplier = Math.Min(MaxComboMultiplier, Math.Round(_comboMultiplier + ComboStep, 1));
-                _statusMessage = $"⚡ Oyuncu {player.PlayerId} Turbo Overclock aldı (+{OverclockPickupScore} puan, Kombo x{_comboMultiplier:0.0})!";
+                _statusMessage = $"⚡ {playerLabel} Turbo Overclock aldı (+{OverclockPickupScore} puan, Kombo x{_comboMultiplier:0.0})!";
                 AddSoundCue("overclock");
-                AddTerminalEvent("success", $"⚡ Oyuncu {player.PlayerId} Turbo Overclock aktifleştirdi (+{OverclockPickupScore} puan, {OverclockDurationSeconds:0} sn).");
+                AddTerminalEvent("success", $"⚡ {playerLabel} Turbo Overclock aktifleştirdi (+{OverclockPickupScore} puan, {OverclockDurationSeconds:0} sn).");
                 break;
 
             case TileType.ExitOpen:
@@ -817,8 +824,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 if (bot.Position == player.Position)
                 {
                     player.IsCaught = true;
-                    _statusMessage = $"Oyuncu {player.PlayerId}, {bot.Name} güvenlik botu tarafından yakalandı!";
-                    AddTerminalEvent("danger", $"🚨 Oyuncu {player.PlayerId}, {bot.Name} tarafından yakalandı!");
+                    string playerLabel = GetPlayerLabel(player);
+                    _statusMessage = $"{playerLabel}, {bot.Name} güvenlik botu tarafından yakalandı!";
+                    AddTerminalEvent("danger", $"🚨 {playerLabel}, {bot.Name} tarafından yakalandı!");
                     AddSoundCue("lose");
                     break;
                 }
@@ -1094,7 +1102,29 @@ public sealed class CyberHeistGameEngine : IGameEngine
             MissionRank: CalculateMissionRank(),
             TerminalEvents: _terminalEvents.ToList(),
             TickSoundCues: _tickSoundCues.ToList(),
-            IsLaserActive: IsLaserActive);
+            IsLaserActive: IsLaserActive,
+            SecondPlayerName: _secondPlayerName);
+    }
+
+    private static string GetPlayerLabel(PlayerAgent player) =>
+        !string.IsNullOrWhiteSpace(player.DisplayName)
+            ? player.DisplayName
+            : $"Oyuncu {player.PlayerId}";
+
+    private static string? NormalizeSecondPlayerName(GameMode mode, string? rawName)
+    {
+        if (mode is not (GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric))
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            return null;
+        }
+
+        string trimmed = rawName.Trim();
+        return trimmed.Length > 50 ? trimmed[..50] : trimmed;
     }
 
     private IReadOnlyList<HeatmapCellDto> BuildActiveHeatmap()

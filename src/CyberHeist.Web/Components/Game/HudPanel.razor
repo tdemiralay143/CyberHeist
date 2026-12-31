@@ -10,11 +10,14 @@
     <aside class="ch-hud-sidebar d-flex flex-column gap-2" aria-label="Taktiksel kontrol paneli">
         @if (p2 is not null)
         {
+            string p2DisplayLabel = !string.IsNullOrWhiteSpace(p2.DisplayName)
+                ? p2.DisplayName
+                : (p2.Role == PlayerRole.SecurityOperator
+                    ? "Operatör"
+                    : p2.IsAiControlled ? "Rakip YZ" : "Oyuncu 2");
             <div class="ch-card ch-hud-compact-card px-2 py-2 d-flex justify-content-between align-items-center small">
                 <span class="fw-semibold @(p2.Role == PlayerRole.SecurityOperator ? "text-danger" : "text-success") text-truncate me-2">
-                    @(p2.Role == PlayerRole.SecurityOperator
-                        ? "Operatör (&)"
-                        : p2.IsAiControlled ? "Rakip YZ (&)" : "Oyuncu 2 (&)")
+                    @p2DisplayLabel (&amp;)
                 </span>
                 <span class="d-inline-flex align-items-center gap-1 flex-shrink-0 font-monospace">
                     <span class="badge text-bg-dark border @(p2.Role == PlayerRole.SecurityOperator ? "border-danger" : "border-success")">@p2.Score p</span>

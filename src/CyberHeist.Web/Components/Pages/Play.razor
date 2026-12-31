@@ -323,9 +323,12 @@ else
         <div class="d-none d-lg-block mt-2 text-center small text-secondary">
             @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
             {
+                string p2HintLabel = !string.IsNullOrWhiteSpace(_state.SecondPlayerName)
+                    ? _state.SecondPlayerName
+                    : (_state.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2");
                 <span>
                     Oyuncu 1: <kbd>W A S D</kbd> &nbsp;•&nbsp;
-                    @(_state.Mode == GameMode.LocalAsymmetric ? "Güvenlik Operatörü" : "Oyuncu 2"): <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp;
+                    @p2HintLabel: <kbd>Ok Tuşları</kbd> &nbsp;•&nbsp;
                     EMP: <kbd>Space</kbd> &nbsp;•&nbsp; Duraklat: <kbd>P</kbd>
                 </span>
             }
@@ -906,7 +909,7 @@ else
             var p1 = finalState.Players.FirstOrDefault(p => p.PlayerId == 1);
             var visits = GameEngine.DrainSessionHeatmapVisits();
             string? secondPlayerName = finalState.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric
-                ? _lastRequest.SecondPlayerName
+                ? finalState.SecondPlayerName
                 : null;
 
             var request = new RecordScoreRequestDto(

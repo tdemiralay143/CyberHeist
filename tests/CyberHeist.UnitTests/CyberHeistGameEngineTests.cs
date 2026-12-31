@@ -688,6 +688,85 @@ public sealed class CyberHeistGameEngineTests
         Assert.Equal(0.0, state.Players[0].OverclockRemainingSeconds, precision: 3);
     }
 
+    [Theory]
+    [InlineData(GameMode.LocalTwoPlayer, "  CyberGhost  ", "CyberGhost")]
+    [InlineData(GameMode.LocalAsymmetric, "  SecOps_01  ", "SecOps_01")]
+    public void CyberHeistGameEngine_LocalTwoPlayerModes_PreservesTrimmedSecondPlayerNameInStateAndSnapshot(
+        GameMode mode,
+        string rawSecondPlayerName,
+        string expectedName)
+    {
+        var pathfinder = new AStarPathfinder();
+        var engine = CreateEngine(new DataCenterMapGenerator(pathfinder));
+
+        var state = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: mode,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "dc-alpha",
+            LevelNumber: 1,
+            SecondPlayerName: rawSecondPlayerName));
+
+        Assert.Equal(expectedName, state.SecondPlayerName);
+        Assert.Equal(2, state.Players.Count);
+        Assert.Equal(expectedName, state.Players[1].DisplayName);
+
+        var snapshot = engine.CreateSnapshot();
+        Assert.Equal(expectedName, snapshot.SecondPlayerName);
+
+        var restoredEngine = CreateEngine(new DataCenterMapGenerator(pathfinder));
+        var restoredState = restoredEngine.RestoreFromSnapshot(snapshot);
+
+        Assert.Equal(expectedName, restoredState.SecondPlayerName);
+        Assert.Equal(expectedName, restoredState.Players[1].DisplayName);
+    }
+
+    [Fact]
+    public void CyberHeistGameEngine_LocalAsymmetric_UsesCustomSecondPlayerNameInCaptureAndWinnerMessages()
+    {
+        var engine = CreateEngine(new TestAsymmetricMapGenerator());
+
+        engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.LocalAsymmetric,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-asym",
+            LevelNumber: 1,
+            SecondPlayerName: "  NeonWarden  "));
+
+        // Oyuncu 1 (1,1), Operatör (4,1) -> 3 adım sola giderek yakala
+        GameStateDto state = engine.CurrentState;
+        for (int i = 0; i < 3 && state.Status == GameStatus.Running; i++)
+        {
+            engine.QueuePlayerInput(2, Direction.Left);
+            state = engine.StepTick(0.12);
+        }
+
+        Assert.Equal(GameStatus.Lost, state.Status);
+        Assert.Equal("NeonWarden", state.SecondPlayerName);
+        Assert.NotNull(state.WinnerMessage);
+        Assert.Contains("NeonWarden", state.WinnerMessage);
+        Assert.Contains(state.TerminalEvents, e => e.Message.Contains("NeonWarden", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(GameMode.LocalTwoPlayer, "Oyuncu 2")]
+    [InlineData(GameMode.LocalAsymmetric, "Güvenlik Operatörü")]
+    public void CyberHeistGameEngine_LocalTwoPlayerModes_BlankSecondPlayerName_UsesDefaultDisplayName(
+        GameMode mode,
+        string expectedDefaultDisplayName)
+    {
+        var engine = CreateEngine(new DataCenterMapGenerator(new AStarPathfinder()));
+
+        var state = engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: mode,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "dc-alpha",
+            LevelNumber: 1,
+            SecondPlayerName: "   "));
+
+        Assert.Null(state.SecondPlayerName);
+        Assert.Equal(expectedDefaultDisplayName, state.Players[1].DisplayName);
+    }
+
     private static CyberHeistGameEngine CreateEngine(IMapGenerator mapGenerator)
     {
         var pathfinder = new AStarPathfinder();
