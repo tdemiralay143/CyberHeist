@@ -1,0 +1,129 @@
+@if (State is not null && State.Width > 0 && State.Height > 0)
+{
+    var playerLookup = State.Players
+        .Where(p => !p.IsCaught && !p.HasExited)
+        .GroupBy(p => p.Position)
+        .ToDictionary(g => g.Key, g => g.First());
+    var botLookup = State.Bots.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.State).First());
+    var footprintLookup = State.Footprints.GroupBy(f => f.Position).ToDictionary(g => g.Key, g => g.First());
+    var aiPathLookup = BuildAiPathLookup(State);
+
+    <div class="ch-board-wrapper text-center">
+        <div class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
+            @for (int y = 0; y < State.Height; y++)
+            {
+                @for (int x = 0; x < State.Width; x++)
+                {
+                    var pos = new GridPosition(x, y);
+                    var (symbol, cssClass) = ResolveCell(pos, State.Tiles[x, y], playerLookup, botLookup, footprintLookup, aiPathLookup);
+                    <span class="ch-cell @cssClass">@symbol</span>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3 justify-content-center">
+        <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.PlayerOne</strong> Oyuncu 1</span>
+        @if (State.Mode != GameMode.SinglePlayer)
+        {
+            <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.PlayerTwoOrRival</strong> @(State.Mode == GameMode.VsAi ? "Rakip YZ" : "Oyuncu 2")</span>
+        }
+        <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.SecurityBot</strong> Güvenlik Botu</span>
+        <span class="ch-legend-badge"><strong class="text-warning">@GridSymbols.DataServer</strong> Veri Sunucusu</span>
+        <span class="ch-legend-badge"><strong class="text-success">@GridSymbols.HackedServer</strong> Hacklendi</span>
+        <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.ExitLocked</strong> / <strong class="text-success">@GridSymbols.ExitOpen</strong> Çıkış</span>
+        <span class="ch-legend-badge"><strong style="color: var(--ch-neon-purple);">@GridSymbols.VpnPickup</strong> VPN Maskesi</span>
+        <span class="ch-legend-badge"><strong class="text-info">@GridSymbols.Footprint</strong> Ayak İzi</span>
+        @if (State.ShowAiPaths)
+        {
+            <span class="ch-legend-badge"><strong class="text-danger">@GridSymbols.AiPathMarker</strong> Canlı A* Rotası</span>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public GameStateDto? State { get; set; }
+
+    private static Dictionary<GridPosition, BotState> BuildAiPathLookup(GameStateDto state)
+    {
+        var map = new Dictionary<GridPosition, BotState>();
+        if (!state.ShowAiPaths)
+        {
+            return map;
+        }
+
+        foreach (var bot in state.Bots)
+        {
+            foreach (var step in bot.CurrentPath)
+            {
+                if (!map.TryGetValue(step, out var existing) || bot.State > existing)
+                {
+                    map[step] = bot.State;
+                }
+            }
+        }
+
+        return map;
+    }
+
+    private static (char Symbol, string CssClass) ResolveCell(
+        GridPosition pos,
+        TileType tile,
+        Dictionary<GridPosition, PlayerRenderDto> players,
+        Dictionary<GridPosition, BotRenderDto> bots,
+        Dictionary<GridPosition, FootprintRenderDto> footprints,
+        Dictionary<GridPosition, BotState> aiPaths)
+    {
+        if (bots.TryGetValue(pos, out var bot))
+        {
+            string botCss = bot.State switch
+            {
+                BotState.Chase => "ch-entity-bot-chase",
+                BotState.Suspicious => "ch-entity-bot-suspicious",
+                _ => "ch-entity-bot-patrol"
+            };
+            return (GridSymbols.SecurityBot, botCss);
+        }
+
+        if (players.TryGetValue(pos, out var player))
+        {
+            if (player.PlayerId == 1)
+            {
+                return (GridSymbols.PlayerOne, player.IsVpnActive ? "ch-entity-p1-vpn" : "ch-entity-p1");
+            }
+
+            return (GridSymbols.PlayerTwoOrRival, player.IsVpnActive ? "ch-entity-p1-vpn" : "ch-entity-p2");
+        }
+
+        if (tile == TileType.Corridor)
+        {
+            if (aiPaths.TryGetValue(pos, out var pathState))
+            {
+                string pathCss = pathState switch
+                {
+                    BotState.Chase => "ch-ai-path-chase",
+                    BotState.Suspicious => "ch-ai-path-suspicious",
+                    _ => "ch-ai-path-patrol"
+                };
+                return (GridSymbols.AiPathMarker, pathCss);
+            }
+
+            if (footprints.ContainsKey(pos))
+            {
+                return (GridSymbols.Footprint, "ch-footprint");
+            }
+        }
+
+        return tile switch
+        {
+            TileType.Wall => (GridSymbols.Wall, "ch-tile-wall"),
+            TileType.DataServer => (GridSymbols.DataServer, "ch-tile-server"),
+            TileType.HackedServer => (GridSymbols.HackedServer, "ch-tile-hacked"),
+            TileType.ExitLocked => (GridSymbols.ExitLocked, "ch-tile-exit-locked"),
+            TileType.ExitOpen => (GridSymbols.ExitOpen, "ch-tile-exit-open"),
+            TileType.VpnPickup => (GridSymbols.VpnPickup, "ch-tile-vpn"),
+            _ => (GridSymbols.Corridor, "ch-tile-corridor")
+        };
+    }
+}

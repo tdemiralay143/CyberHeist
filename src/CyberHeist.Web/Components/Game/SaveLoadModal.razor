@@ -1,0 +1,73 @@
+@if (IsVisible)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0, 0, 0, 0.72);" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content ch-card border-info">
+                <div class="modal-header ch-card-header">
+                    <h5 class="modal-title ch-neon-title">Oyunu Kaydet</h5>
+                    <button type="button" class="btn-close btn-close-white" aria-label="Kapat" @onclick="OnClose"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(ErrorMessage))
+                    {
+                        <div class="alert alert-danger py-2 small">@ErrorMessage</div>
+                    }
+
+                    <label for="save-slot-name" class="form-label">Kayıt Slotu Adı</label>
+                    <input id="save-slot-name"
+                           type="text"
+                           class="form-control"
+                           maxlength="80"
+                           placeholder="Örn: Alfa Bölüm 1 - 3 Sunucu"
+                           @bind="_slotName" />
+                    <div class="form-text text-secondary">
+                        Aynı isimde bir slot varsa üzerine yazılır.
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary-subtle">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="OnClose" disabled="@IsSaving">
+                        İptal
+                    </button>
+                    <button type="button" class="btn btn-info text-dark fw-semibold" @onclick="SubmitAsync" disabled="@IsSaving">
+                        @(IsSaving ? "Kaydediliyor..." : "Kaydet")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public bool IsVisible { get; set; }
+
+    [Parameter]
+    public bool IsSaving { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public string DefaultSlotName { get; set; } = "Hızlı Kayıt";
+
+    [Parameter]
+    public EventCallback<string> OnConfirmSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private string _slotName = string.Empty;
+    private bool _wasVisible;
+
+    protected override void OnParametersSet()
+    {
+        if (IsVisible && !_wasVisible)
+        {
+            _slotName = DefaultSlotName;
+        }
+
+        _wasVisible = IsVisible;
+    }
+
+    private Task SubmitAsync() => OnConfirmSave.InvokeAsync(_slotName);
+}

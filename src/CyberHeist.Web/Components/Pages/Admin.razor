@@ -1,0 +1,401 @@
+@page "/admin"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@implements IDisposable
+@using CyberHeist.Web.Helpers
+@inject IAdminApiClient AdminApiClient
+@inject ILeaderboardApiClient LeaderboardApiClient
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ILogger<Admin> Logger
+
+<PageTitle>Admin Paneli — CyberHeist</PageTitle>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="ch-neon-title mb-1">Admin Yönetim Paneli</h2>
+        <p class="text-secondary small mb-0">Sistem istatistikleri, kullanıcı dizini ve skor moderasyonu.</p>
+    </div>
+    <button type="button"
+            class="btn btn-sm btn-outline-info align-self-start align-self-md-auto"
+            disabled="@(_isLoading || _isDeletingScore)"
+            @onclick="ReloadAllAsync">
+        Verileri Yenile
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger py-2 small" role="alert">@_errorMessage</div>
+}
+
+@if (!string.IsNullOrEmpty(_feedbackMessage))
+{
+    <div class="alert alert-success py-2 small" role="status">@_feedbackMessage</div>
+}
+
+@if (_isLoading && _overview is null)
+{
+    <div class="ch-card p-5 text-center text-secondary">Yönetim verileri yükleniyor...</div>
+}
+else
+{
+    @if (_overview is not null)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="ch-card p-3 h-100">
+                    <div class="small text-secondary mb-1">Toplam Kullanıcı</div>
+                    <div class="fs-3 fw-bold font-monospace text-info">@_overview.TotalUsers</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ch-card p-3 h-100">
+                    <div class="small text-secondary mb-1">Toplam Oyun</div>
+                    <div class="fs-3 fw-bold font-monospace text-success">@_overview.TotalGamesPlayed</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ch-card p-3 h-100">
+                    <div class="small text-secondary mb-1">Aktif Kayıt</div>
+                    <div class="fs-3 fw-bold font-monospace text-light">@_overview.TotalActiveSaves</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ch-card p-3 h-100">
+                    <div class="small text-secondary mb-1">En Yüksek Skor</div>
+                    <div class="fs-3 fw-bold font-monospace text-warning">@_overview.HighestScore</div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="ch-card overflow-hidden mb-4">
+        <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-info">Kayıtlı Kullanıcılar</h5>
+            <span class="small text-secondary">Toplam @_usersTotalCount kullanıcı</span>
+        </div>
+
+        @if (_users.Count == 0)
+        {
+            <div class="p-4 text-center text-secondary small">Gösterilecek kullanıcı bulunamadı.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Kod Adı</th>
+                            <th>E-posta</th>
+                            <th>Roller</th>
+                            <th>Kayıt Tarihi (UTC)</th>
+                            <th class="text-end">Oyun Sayısı</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in _users)
+                        {
+                            <tr>
+                                <td class="fw-semibold text-info">@user.DisplayName</td>
+                                <td class="small">@user.Email</td>
+                                <td>
+                                    @foreach (var role in user.Roles)
+                                    {
+                                        <span class="badge me-1 @(role == AppRoles.Admin ? "text-bg-warning text-dark" : "text-bg-secondary")">
+                                            @role
+                                        </span>
+                                    }
+                                </td>
+                                <td class="small text-secondary font-monospace">@user.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="text-end font-monospace">@user.TotalGamesPlayed</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-3 border-top border-secondary-subtle d-flex justify-content-between align-items-center small text-secondary">
+                <span>Sayfa @_usersPage / @UsersTotalPages</span>
+                <div class="btn-group btn-group-sm">
+                    <button type="button"
+                            class="btn btn-outline-info"
+                            disabled="@(_isLoading || _usersPage <= 1)"
+                            @onclick="PreviousUsersPageAsync">
+                        Önceki
+                    </button>
+                    <button type="button"
+                            class="btn btn-outline-info"
+                            disabled="@(_isLoading || _usersPage >= UsersTotalPages)"
+                            @onclick="NextUsersPageAsync">
+                        Sonraki
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="ch-card overflow-hidden">
+        <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-warning">Skor Moderasyonu</h5>
+            <span class="small text-secondary">Toplam @_scoresTotalCount skor</span>
+        </div>
+
+        @if (_scores.Count == 0)
+        {
+            <div class="p-4 text-center text-secondary small">Liderlik tablosunda kayıt bulunamadı.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Hacker</th>
+                            <th>Mod</th>
+                            <th>Zorluk</th>
+                            <th>Bölüm</th>
+                            <th>Tarih (UTC)</th>
+                            <th class="text-end">Skor</th>
+                            <th class="text-end">Moderasyon</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in _scores)
+                        {
+                            <tr>
+                                <td class="fw-semibold text-info">@entry.PlayerDisplayName</td>
+                                <td>@GameDisplayHelper.TranslateMode(entry.GameMode)</td>
+                                <td>@GameDisplayHelper.TranslateDifficulty(entry.Difficulty)</td>
+                                <td>@entry.LevelNumber</td>
+                                <td class="small text-secondary font-monospace">@entry.PlayedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="text-end fw-bold font-monospace text-warning">@entry.Score</td>
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            disabled="@(_isLoading || _isDeletingScore)"
+                                            aria-label="@($"{entry.PlayerDisplayName} kullanıcısının {entry.Score} puanlık skorunu sil")"
+                                            @onclick="() => DeleteScoreAsync(entry.Id)">
+                                        Skoru Sil
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-3 border-top border-secondary-subtle d-flex justify-content-between align-items-center small text-secondary">
+                <span>Sayfa @_scoresPage / @ScoresTotalPages</span>
+                <div class="btn-group btn-group-sm">
+                    <button type="button"
+                            class="btn btn-outline-info"
+                            disabled="@(_isLoading || _isDeletingScore || _scoresPage <= 1)"
+                            @onclick="PreviousScoresPageAsync">
+                        Önceki
+                    </button>
+                    <button type="button"
+                            class="btn btn-outline-info"
+                            disabled="@(_isLoading || _isDeletingScore || _scoresPage >= ScoresTotalPages)"
+                            @onclick="NextScoresPageAsync">
+                        Sonraki
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private const int UsersPageSize = 10;
+    private const int ScoresPageSize = 10;
+
+    private readonly CancellationTokenSource _cts = new();
+    private string? _accessToken;
+    private AdminOverviewDto? _overview;
+    private IReadOnlyList<AdminUserDto> _users = [];
+    private int _usersTotalCount;
+    private int _usersPage = 1;
+
+    private IReadOnlyList<LeaderboardEntryDto> _scores = [];
+    private int _scoresTotalCount;
+    private int _scoresPage = 1;
+
+    private bool _isLoading = true;
+    private bool _isDeletingScore;
+    private string? _errorMessage;
+    private string? _feedbackMessage;
+
+    private int UsersTotalPages => Math.Max(1, (int)Math.Ceiling((double)_usersTotalCount / UsersPageSize));
+    private int ScoresTotalPages => Math.Max(1, (int)Math.Ceiling((double)_scoresTotalCount / ScoresPageSize));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _accessToken = authState.User.FindFirst("access_token")?.Value;
+        await ReloadAllAsync();
+    }
+
+    private async Task ReloadAllAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_accessToken))
+            {
+                _errorMessage = "Oturum belirteci bulunamadı. Lütfen Admin hesabıyla tekrar giriş yapın.";
+                return;
+            }
+
+            var ct = _cts.Token;
+            var overviewTask = AdminApiClient.GetOverviewAsync(_accessToken, ct);
+            var usersTask = AdminApiClient.GetUsersAsync(_usersPage, UsersPageSize, _accessToken, ct);
+            var scoresTask = LeaderboardApiClient.GetLeaderboardAsync(
+                pageNumber: _scoresPage,
+                pageSize: ScoresPageSize,
+                cancellationToken: ct);
+
+            await Task.WhenAll(overviewTask, usersTask, scoresTask);
+
+            var overviewResult = await overviewTask;
+            if (overviewResult.IsSuccess && overviewResult.Data is not null)
+            {
+                _overview = overviewResult.Data;
+            }
+            else
+            {
+                _errorMessage = overviewResult.ErrorMessage ?? "Genel istatistikler yüklenemedi.";
+            }
+
+            var usersResult = await usersTask;
+            if (usersResult.IsSuccess && usersResult.Data is not null)
+            {
+                _users = usersResult.Data.Items;
+                _usersTotalCount = usersResult.Data.TotalCount;
+            }
+            else if (string.IsNullOrEmpty(_errorMessage))
+            {
+                _errorMessage = usersResult.ErrorMessage ?? "Kullanıcı listesi yüklenemedi.";
+            }
+
+            var scoresResult = await scoresTask;
+            if (scoresResult.IsSuccess && scoresResult.Data is not null)
+            {
+                _scores = scoresResult.Data.Items;
+                _scoresTotalCount = scoresResult.Data.TotalCount;
+            }
+            else if (string.IsNullOrEmpty(_errorMessage))
+            {
+                _errorMessage = scoresResult.ErrorMessage ?? "Skor listesi yüklenemedi.";
+            }
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Admin paneli verileri yüklenirken hata oluştu.");
+            _errorMessage = "Yönetim verileri yüklenirken beklenmeyen bir hata oluştu.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task DeleteScoreAsync(Guid scoreId)
+    {
+        if (string.IsNullOrWhiteSpace(_accessToken) || _isDeletingScore)
+        {
+            return;
+        }
+
+        _isDeletingScore = true;
+        _errorMessage = null;
+        _feedbackMessage = null;
+
+        try
+        {
+            var result = await AdminApiClient.DeleteScoreAsync(scoreId, _accessToken, _cts.Token);
+            if (result.IsSuccess)
+            {
+                _feedbackMessage = "Skor kaydı başarıyla silindi (mantıksal silme).";
+                await ReloadAllAsync();
+                if (_scoresPage > ScoresTotalPages)
+                {
+                    _scoresPage = ScoresTotalPages;
+                    await ReloadAllAsync();
+                }
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Skor silinemedi.";
+            }
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Admin skor silme işleminde hata oluştu. ScoreId: {ScoreId}", scoreId);
+            _errorMessage = "Skor silinirken beklenmeyen bir hata oluştu.";
+        }
+        finally
+        {
+            _isDeletingScore = false;
+        }
+    }
+
+    private Task PreviousUsersPageAsync()
+    {
+        if (!_isLoading && _usersPage > 1)
+        {
+            _usersPage--;
+            return ReloadAllAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task NextUsersPageAsync()
+    {
+        if (!_isLoading && _usersPage < UsersTotalPages)
+        {
+            _usersPage++;
+            return ReloadAllAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task PreviousScoresPageAsync()
+    {
+        if (!_isLoading && !_isDeletingScore && _scoresPage > 1)
+        {
+            _scoresPage--;
+            return ReloadAllAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task NextScoresPageAsync()
+    {
+        if (!_isLoading && !_isDeletingScore && _scoresPage < ScoresTotalPages)
+        {
+            _scoresPage++;
+            return ReloadAllAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

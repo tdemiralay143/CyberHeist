@@ -1,0 +1,186 @@
+@page "/saved-games"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using CyberHeist.Web.Helpers
+@inject IGameSaveApiClient GameSaveApiClient
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+@inject ILogger<SavedGames> Logger
+
+<PageTitle>Kayıtlı Oyunlar — CyberHeist</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="ch-neon-title mb-1">Kayıtlı Operasyonlar</h2>
+        <p class="text-secondary small mb-0">Kaldığın yerden devam et veya eski kayıtlarını temizle.</p>
+    </div>
+    <a href="/play" class="btn btn-info text-dark fw-semibold">Yeni Oyun</a>
+</div>
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger py-2 small" role="alert">@_errorMessage</div>
+}
+
+@if (!string.IsNullOrEmpty(_feedbackMessage))
+{
+    <div class="alert alert-info py-2 small" role="status">@_feedbackMessage</div>
+}
+
+@if (_isLoading)
+{
+    <div class="ch-card p-5 text-center text-secondary">Kayıtlar yükleniyor...</div>
+}
+else if (_saves.Count == 0)
+{
+    <div class="ch-card p-5 text-center">
+        <h5 class="mb-2">Henüz kayıtlı oyunun yok</h5>
+        <p class="text-secondary small mb-3">Oyun esnasında "Oyunu Kaydet" butonunu kullanarak ilerlemeni saklayabilirsin.</p>
+        <a href="/play" class="btn btn-outline-info">Oyuna Başla</a>
+    </div>
+}
+else
+{
+    <div class="ch-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Slot Adı</th>
+                        <th>Mod</th>
+                        <th>Zorluk</th>
+                        <th>Harita / Bölüm</th>
+                        <th>Son Kayıt (UTC)</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var save in _saves)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-info">@save.SlotName</td>
+                            <td>@GameDisplayHelper.TranslateMode(save.GameMode)</td>
+                            <td>
+                                @GameDisplayHelper.TranslateDifficulty(save.Difficulty)
+                                @if (save.RivalDifficulty.HasValue)
+                                {
+                                    <span class="text-secondary small"> (YZ: @GameDisplayHelper.TranslateDifficulty(save.RivalDifficulty.Value))</span>
+                                }
+                            </td>
+                            <td class="font-monospace small">@save.MapKey / B.@save.LevelNumber</td>
+                            <td class="small text-secondary">@save.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button"
+                                            class="btn btn-info text-dark fw-semibold"
+                                            disabled="@(_isLoading || _isDeleting)"
+                                            @onclick="() => LoadSave(save.Id)">
+                                        Devam Et
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-danger"
+                                            disabled="@(_isLoading || _isDeleting)"
+                                            @onclick="() => DeleteSaveAsync(save.Id)">
+                                        Sil
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<SaveGameSummaryDto> _saves = [];
+    private string? _accessToken;
+    private bool _isLoading = true;
+    private bool _isDeleting;
+    private string? _feedbackMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _accessToken = authState.User.FindFirst("access_token")?.Value;
+        await RefreshListAsync();
+    }
+
+    private async Task RefreshListAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_accessToken))
+            {
+                _errorMessage = "Oturum belirteci bulunamadı. Lütfen tekrar giriş yapın.";
+                return;
+            }
+
+            var result = await GameSaveApiClient.ListSavesAsync(_accessToken);
+            if (result.IsSuccess && result.Data is not null)
+            {
+                _saves = result.Data;
+            }
+            else
+            {
+                _saves = [];
+                _errorMessage = result.ErrorMessage ?? "Kayıtlı oyunlar yüklenemedi.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Kayıtlı oyunlar listelenirken hata oluştu.");
+            _errorMessage = "Kayıtlı oyunlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void LoadSave(Guid saveId)
+    {
+        Navigation.NavigateTo($"/play?saveId={saveId}");
+    }
+
+    private async Task DeleteSaveAsync(Guid saveId)
+    {
+        if (string.IsNullOrWhiteSpace(_accessToken) || _isDeleting)
+        {
+            return;
+        }
+
+        _isDeleting = true;
+        _errorMessage = null;
+        _feedbackMessage = null;
+
+        try
+        {
+            var result = await GameSaveApiClient.DeleteSaveAsync(saveId, _accessToken);
+            if (result.IsSuccess)
+            {
+                _feedbackMessage = "Kayıt silindi.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Kayıt silinemedi.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Kayıt silinirken hata oluştu. SaveId: {SaveId}", saveId);
+            _errorMessage = "Kayıt silinirken beklenmeyen bir hata oluştu.";
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+
+        await RefreshListAsync();
+    }
+}

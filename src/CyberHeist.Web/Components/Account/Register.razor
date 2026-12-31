@@ -1,0 +1,156 @@
+@page "/Account/Register"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@inject IAuthApiClient AuthApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Kayıt Ol — CyberHeist</PageTitle>
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="ch-card overflow-hidden">
+            <div class="ch-card-header p-3">
+                <h4 class="mb-0 ch-neon-title">Yeni Etik Hacker Kaydı</h4>
+            </div>
+            <div class="p-4">
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+                }
+
+                @if (Input is not null)
+                {
+                    <EditForm Model="Input" method="post" OnValidSubmit="HandleRegisterAsync" FormName="register">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger small mb-3" />
+
+                        <div class="mb-3">
+                            <label for="reg-display" class="form-label">Kod Adı (Görünen Ad)</label>
+                            <InputText id="reg-display" @bind-Value="Input.DisplayName" class="form-control" placeholder="NeoGhost" />
+                            <ValidationMessage For="() => Input.DisplayName" class="text-danger small" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="reg-email" class="form-label">E-posta Adresi</label>
+                            <InputText id="reg-email" @bind-Value="Input.Email" class="form-control" autocomplete="username" placeholder="hacker@cyberheist.local" />
+                            <ValidationMessage For="() => Input.Email" class="text-danger small" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="reg-password" class="form-label">Parola</label>
+                            <InputText id="reg-password" type="password" @bind-Value="Input.Password" class="form-control" autocomplete="new-password" />
+                            <ValidationMessage For="() => Input.Password" class="text-danger small" />
+                            <div class="form-text text-secondary">En az 6 karakter, en az 1 küçük harf ve 1 rakam içermelidir.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="reg-confirm" class="form-label">Parola (Tekrar)</label>
+                            <InputText id="reg-confirm" type="password" @bind-Value="Input.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger small" />
+                        </div>
+
+                        <button type="submit" class="btn btn-info text-dark fw-semibold w-100 py-2">Hesap Oluştur ve Başla</button>
+                    </EditForm>
+                }
+
+                <hr class="border-secondary-subtle my-4" />
+                <p class="text-center text-secondary small mb-0">
+                    Zaten hesabın var mı?
+                    <a href="/Account/Login" class="link-info text-decoration-none fw-semibold">Giriş Yap</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm]
+    private RegisterInputModel? Input { get; set; }
+
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new RegisterInputModel();
+    }
+
+    private async Task HandleRegisterAsync()
+    {
+        Input ??= new RegisterInputModel();
+        _errorMessage = null;
+
+        if (HttpContext is null)
+        {
+            _errorMessage = "Oturum bağlamı başlatılamadı. Lütfen sayfayı yenileyip tekrar deneyin.";
+            return;
+        }
+
+        var result = await AuthApiClient.RegisterAsync(new RegisterRequestDto
+        {
+            DisplayName = Input.DisplayName.Trim(),
+            Email = Input.Email.Trim(),
+            Password = Input.Password
+        });
+
+        if (!result.IsSuccess || result.Data is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Kayıt sırasında bir hata oluştu. Lütfen bilgilerinizi kontrol edin.";
+            return;
+        }
+
+        var auth = result.Data;
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, auth.UserId),
+            new(ClaimTypes.Email, auth.Email),
+            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(auth.DisplayName) ? auth.Email : auth.DisplayName),
+            new("access_token", auth.Token)
+        };
+
+        foreach (string role in auth.Roles)
+        {
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+        }
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var principal = new ClaimsPrincipal(identity);
+        var properties = new AuthenticationProperties
+        {
+            IsPersistent = false,
+            ExpiresUtc = auth.ExpiresAtUtc
+        };
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            properties);
+
+        Navigation.NavigateTo("/play", forceLoad: true);
+    }
+
+    private sealed class RegisterInputModel
+    {
+        [Required(ErrorMessage = "Kod adı zorunludur.")]
+        [StringLength(40, MinimumLength = 2, ErrorMessage = "Kod adı 2 ile 40 karakter arasında olmalıdır.")]
+        public string DisplayName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "E-posta adresi zorunludur.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi girin.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Parola zorunludur.")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Parola en az 6 karakter olmalıdır.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Parola tekrarı zorunludur.")]
+        [Compare(nameof(Password), ErrorMessage = "Parolalar birbiriyle eşleşmiyor.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}

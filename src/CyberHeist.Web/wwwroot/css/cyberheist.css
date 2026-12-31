@@ -1,0 +1,419 @@
+:root {
+    --ch-bg-dark: #070b14;
+    --ch-bg-panel: #0e1628;
+    --ch-bg-panel-alt: #131f38;
+    --ch-border: #1f3358;
+    --ch-neon-cyan: #00f0ff;
+    --ch-neon-green: #00ff88;
+    --ch-neon-amber: #ffbe0b;
+    --ch-neon-red: #ff3864;
+    --ch-neon-purple: #b565ff;
+    --ch-text-main: #e2ecff;
+    --ch-text-muted: #8aa0c6;
+}
+
+html, body {
+    background-color: var(--ch-bg-dark);
+    color: var(--ch-text-main);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.container,
+.container-fluid {
+    max-width: 100%;
+}
+
+.ch-navbar {
+    background: linear-gradient(90deg, #091020 0%, #0f1b33 100%);
+    border-bottom: 1px solid var(--ch-border);
+    box-shadow: 0 4px 20px rgba(0, 240, 255, 0.08);
+}
+
+.ch-brand {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ch-neon-cyan) !important;
+    text-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+}
+
+.ch-card {
+    background-color: var(--ch-bg-panel);
+    border: 1px solid var(--ch-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.ch-card-header {
+    background-color: var(--ch-bg-panel-alt);
+    border-bottom: 1px solid var(--ch-border);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.ch-hero {
+    background: radial-gradient(circle at top right, rgba(0, 240, 255, 0.12), transparent 55%),
+                radial-gradient(circle at bottom left, rgba(0, 255, 136, 0.08), transparent 50%),
+                var(--ch-bg-panel);
+    border: 1px solid var(--ch-border);
+    border-radius: 1rem;
+}
+
+.ch-neon-title {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    color: var(--ch-neon-cyan);
+    text-shadow: 0 0 14px rgba(0, 240, 255, 0.4);
+}
+
+/* ASCII / Text Grid Board */
+.ch-board-wrapper {
+    background-color: #050811;
+    border: 2px solid var(--ch-border);
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    overflow-x: auto;
+    max-width: 100%;
+    box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.06), 0 0 24px rgba(0, 0, 0, 0.55);
+}
+
+.ch-grid {
+    display: inline-grid;
+    gap: 2px;
+    max-width: 100%;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+    user-select: none;
+}
+
+.ch-cell {
+    width: clamp(20px, 2.5vw, 32px);
+    height: clamp(20px, 2.5vw, 32px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.8rem, 1.35vw, 1.15rem);
+    font-weight: 700;
+    border-radius: 4px;
+    line-height: 1;
+    transition: background-color 0.08s ease, color 0.08s ease;
+}
+
+.ch-tile-wall {
+    background-color: #16233f;
+    color: #3d5a91;
+    border: 1px solid #1f335c;
+}
+
+.ch-tile-corridor {
+    background-color: #090f1d;
+    color: #263959;
+}
+
+.ch-tile-server {
+    background-color: rgba(255, 190, 11, 0.14);
+    color: var(--ch-neon-amber);
+    text-shadow: 0 0 8px rgba(255, 190, 11, 0.7);
+    border: 1px solid rgba(255, 190, 11, 0.35);
+}
+
+.ch-tile-hacked {
+    background-color: rgba(0, 255, 136, 0.10);
+    color: var(--ch-neon-green);
+    text-shadow: 0 0 6px rgba(0, 255, 136, 0.55);
+}
+
+.ch-tile-exit-locked {
+    background-color: rgba(255, 56, 100, 0.16);
+    color: var(--ch-neon-red);
+    border: 1px solid rgba(255, 56, 100, 0.45);
+}
+
+.ch-tile-exit-open {
+    background-color: rgba(0, 255, 136, 0.25);
+    color: var(--ch-neon-green);
+    border: 1px solid var(--ch-neon-green);
+    text-shadow: 0 0 10px rgba(0, 255, 136, 0.9);
+    animation: ch-pulse 1.2s infinite ease-in-out;
+}
+
+.ch-tile-vpn {
+    background-color: rgba(181, 101, 255, 0.18);
+    color: var(--ch-neon-purple);
+    border: 1px solid rgba(181, 101, 255, 0.45);
+    text-shadow: 0 0 8px rgba(181, 101, 255, 0.75);
+}
+
+.ch-entity-p1 {
+    background-color: rgba(0, 240, 255, 0.24);
+    color: var(--ch-neon-cyan);
+    border: 1px solid var(--ch-neon-cyan);
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.9);
+}
+
+.ch-entity-p1-vpn {
+    background-color: rgba(181, 101, 255, 0.30);
+    color: #ffffff;
+    border: 1px dashed var(--ch-neon-purple);
+    text-shadow: 0 0 10px var(--ch-neon-purple);
+}
+
+.ch-entity-p2 {
+    background-color: rgba(0, 255, 136, 0.24);
+    color: var(--ch-neon-green);
+    border: 1px solid var(--ch-neon-green);
+    text-shadow: 0 0 10px rgba(0, 255, 136, 0.9);
+}
+
+.ch-entity-bot-patrol {
+    background-color: rgba(0, 255, 136, 0.16);
+    color: #5ef2a6;
+    border: 1px solid #2cd17e;
+}
+
+.ch-entity-bot-suspicious {
+    background-color: rgba(255, 190, 11, 0.24);
+    color: var(--ch-neon-amber);
+    border: 1px solid var(--ch-neon-amber);
+    text-shadow: 0 0 8px rgba(255, 190, 11, 0.85);
+}
+
+.ch-entity-bot-chase {
+    background-color: rgba(255, 56, 100, 0.30);
+    color: #ff6b8b;
+    border: 1px solid var(--ch-neon-red);
+    text-shadow: 0 0 10px rgba(255, 56, 100, 0.95);
+    animation: ch-pulse 0.7s infinite ease-in-out;
+}
+
+.ch-footprint {
+    background-color: rgba(0, 240, 255, 0.08);
+    color: rgba(0, 240, 255, 0.65);
+}
+
+.ch-ai-path-chase {
+    background-color: rgba(255, 56, 100, 0.18);
+    color: var(--ch-neon-red);
+}
+
+.ch-ai-path-suspicious {
+    background-color: rgba(255, 190, 11, 0.16);
+    color: var(--ch-neon-amber);
+}
+
+.ch-ai-path-patrol {
+    background-color: rgba(0, 255, 136, 0.10);
+    color: #5ef2a6;
+}
+
+.ch-legend-badge {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: 0.85rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: #0b1325;
+    border: 1px solid var(--ch-border);
+}
+
+.form-control, .form-select {
+    background-color: #0a1122;
+    border-color: var(--ch-border);
+    color: var(--ch-text-main);
+}
+
+.form-control:focus, .form-select:focus {
+    background-color: #0d162c;
+    border-color: var(--ch-neon-cyan);
+    color: var(--ch-text-main);
+    box-shadow: 0 0 0 0.2rem rgba(0, 240, 255, 0.2);
+}
+
+@keyframes ch-pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.06);
+        opacity: 0.85;
+    }
+}
+
+/* Mobil & Tablet Dokunmatik D-Pad */
+.cyber-dpad-panel {
+    background: linear-gradient(180deg, rgba(19, 31, 56, 0.92) 0%, rgba(11, 19, 37, 0.96) 100%);
+    border: 1px solid var(--ch-border);
+    border-radius: 0.75rem;
+    padding: 0.85rem;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4), inset 0 0 18px rgba(0, 240, 255, 0.05);
+}
+
+.cyber-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(52px, 60px));
+    grid-template-rows: repeat(3, minmax(52px, 60px));
+    gap: 0.45rem;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cyber-dpad-btn {
+    min-width: 52px;
+    min-height: 52px;
+    width: 100%;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ch-bg-panel-alt);
+    color: var(--ch-neon-cyan);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    border-radius: 0.65rem;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.14);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.07s ease, background-color 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease;
+}
+
+.cyber-dpad-btn:hover:not(:disabled) {
+    background-color: rgba(0, 240, 255, 0.16);
+    border-color: var(--ch-neon-cyan);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+}
+
+.cyber-dpad-btn:focus-visible {
+    outline: 2px solid var(--ch-neon-cyan);
+    outline-offset: 2px;
+}
+
+.cyber-dpad-btn:active:not(:disabled) {
+    transform: scale(0.93);
+    background-color: rgba(0, 240, 255, 0.3);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.65);
+}
+
+.cyber-dpad-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.cyber-dpad-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: rgba(0, 240, 255, 0.35);
+    font-size: 1.1rem;
+    user-select: none;
+}
+
+.cyber-dpad-actions {
+    max-width: 100%;
+}
+
+.cyber-action-btn {
+    min-height: 48px;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 0.6rem;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.07s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.cyber-action-btn:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.cyber-action-btn-amber {
+    background-color: rgba(255, 190, 11, 0.12);
+    color: var(--ch-neon-amber);
+    border: 1px solid rgba(255, 190, 11, 0.45);
+}
+
+.cyber-action-btn-amber:hover:not(:disabled) {
+    background-color: rgba(255, 190, 11, 0.22);
+    color: #ffd54f;
+    border-color: var(--ch-neon-amber);
+}
+
+.cyber-action-btn-active-green {
+    background-color: rgba(0, 255, 136, 0.2);
+    color: var(--ch-neon-green);
+    border: 1px solid var(--ch-neon-green);
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
+}
+
+.cyber-action-btn-cyan {
+    background-color: rgba(0, 240, 255, 0.1);
+    color: var(--ch-neon-cyan);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+}
+
+.cyber-action-btn-cyan:hover:not(:disabled) {
+    background-color: rgba(0, 240, 255, 0.2);
+    color: #7af7ff;
+    border-color: var(--ch-neon-cyan);
+}
+
+.cyber-action-btn-active-cyan {
+    background-color: rgba(0, 240, 255, 0.24);
+    color: #ffffff;
+    border: 1px solid var(--ch-neon-cyan);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.38);
+}
+
+/* Tablet ve Dar Mobil Harita Ölçeklemesi (21 Sütun Taşmasız) */
+@media (min-width: 577px) and (max-width: 991.98px) {
+    .ch-cell {
+        width: clamp(18px, 3.1vw, 28px);
+        height: clamp(18px, 3.1vw, 28px);
+        font-size: clamp(0.75rem, 1.8vw, 1.05rem);
+    }
+
+    .cyber-dpad-actions {
+        max-width: 220px;
+    }
+}
+
+@media (max-width: 576px) {
+    .ch-board-wrapper {
+        padding: 0.35rem;
+        border-radius: 0.5rem;
+    }
+
+    .ch-grid {
+        gap: 1px;
+    }
+
+    .ch-cell {
+        width: clamp(13px, 3.95vw, 19px);
+        height: clamp(13px, 3.95vw, 19px);
+        font-size: clamp(0.68rem, 2.65vw, 0.92rem);
+        border-radius: 2px;
+    }
+
+    .ch-legend-badge {
+        font-size: 0.74rem;
+        padding: 0.2rem 0.4rem;
+    }
+
+    .cyber-dpad-panel {
+        padding: 0.75rem;
+    }
+}

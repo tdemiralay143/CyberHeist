@@ -1,0 +1,166 @@
+@using CyberHeist.Web.Helpers
+
+@if (State is not null)
+{
+    var p1 = State.Players.FirstOrDefault(p => p.PlayerId == 1);
+    var p2 = State.Players.FirstOrDefault(p => p.PlayerId == 2);
+    var securityConfig = DifficultyPresets.GetSecurityConfig(State.Difficulty);
+
+    <div class="d-flex flex-column gap-3">
+        <div class="ch-card overflow-hidden">
+            <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
+                <span>@State.MapName</span>
+                <span class="badge text-bg-secondary">Bölüm @State.LevelNumber</span>
+            </div>
+            <div class="p-3">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">Toplanan Sunucu</span>
+                    <span class="fw-bold @(State.IsExitOpen ? "text-success" : "text-warning")">
+                        @State.ServersHackedTotal / @State.TotalServers
+                        @(State.IsExitOpen ? " (ÇIKIŞ AÇIK)" : "")
+                    </span>
+                </div>
+                <div class="progress mb-3" style="height: 8px;">
+                    @{
+                        int serverPct = State.TotalServers > 0
+                            ? (int)Math.Round(100.0 * State.ServersHackedTotal / State.TotalServers)
+                            : 0;
+                    }
+                    <div class="progress-bar @(State.IsExitOpen ? "bg-success" : "bg-warning")"
+                         style="width: @serverPct%"></div>
+                </div>
+
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-secondary">Geçen Süre</span>
+                    <span class="font-monospace">@State.ElapsedSeconds.ToString("0.0") sn</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-secondary">Güvenlik Zorluğu</span>
+                    <span>@GameDisplayHelper.TranslateDifficulty(State.Difficulty)</span>
+                </div>
+
+                @if (p1 is not null)
+                {
+                    <hr class="border-secondary-subtle my-2" />
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold text-info">Oyuncu 1 (@@)</span>
+                        <span class="badge text-bg-dark border border-info">@p1.Score puan</span>
+                    </div>
+                    <div class="small text-secondary mb-2">
+                        Sunucu: <strong class="text-light">@p1.ServersHacked</strong>
+                        @if (p1.IsCaught)
+                        {
+                            <span class="badge text-bg-danger ms-2">Yakalandı</span>
+                        }
+                        else if (p1.HasExited)
+                        {
+                            <span class="badge text-bg-success ms-2">Kaçtı</span>
+                        }
+                    </div>
+
+                    <div class="small d-flex justify-content-between mb-1">
+                        <span style="color: var(--ch-neon-purple);">VPN Görünmezlik</span>
+                        <span class="font-monospace">@(p1.IsVpnActive ? $"{p1.VpnRemainingSeconds:0.0} sn" : "Kapalı")</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 7px;">
+                        @{
+                            int vpnPct = p1.IsVpnActive
+                                ? (int)Math.Clamp(Math.Round(100.0 * p1.VpnRemainingSeconds / securityConfig.VpnDurationSeconds), 0, 100)
+                                : 0;
+                        }
+                        <div class="progress-bar" style="width: @vpnPct%; background-color: var(--ch-neon-purple);"></div>
+                    </div>
+                }
+
+                @if (p2 is not null)
+                {
+                    <hr class="border-secondary-subtle my-2" />
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold text-success">@(p2.IsAiControlled ? "Rakip YZ (&)" : "Oyuncu 2 (&)")</span>
+                        <span class="badge text-bg-dark border border-success">@p2.Score puan</span>
+                    </div>
+                    <div class="small text-secondary">
+                        Sunucu: <strong class="text-light">@p2.ServersHacked</strong>
+                        @if (p2.IsCaught)
+                        {
+                            <span class="badge text-bg-danger ms-2">Yakalandı</span>
+                        }
+                        else if (p2.HasExited)
+                        {
+                            <span class="badge text-bg-success ms-2">Kaçtı</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="ch-card overflow-hidden">
+            <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
+                <span>Güvenlik Botları (FSM)</span>
+                <span class="badge text-bg-dark">@State.Bots.Count Aktif</span>
+            </div>
+            <div class="p-3 d-flex flex-column gap-2">
+                @foreach (var bot in State.Bots)
+                {
+                    <div class="d-flex justify-content-between align-items-center small p-2 rounded" style="background-color: #091021;">
+                        <span class="font-monospace">@bot.Name</span>
+                        <span class="badge @GetBotStateBadgeClass(bot.State)">@GetBotStateLabel(bot.State)</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="ch-card p-3 d-grid gap-2">
+            <button type="button"
+                    class="btn @(State.ShowAiPaths ? "btn-warning text-dark fw-semibold" : "btn-outline-warning")"
+                    @onclick="OnToggleAiPaths">
+                @(State.ShowAiPaths ? "YZ Yolunu Gizle" : "YZ Yolunu Göster (A*)")
+            </button>
+
+            @if (State.Status is GameStatus.Running or GameStatus.Paused)
+            {
+                <button type="button" class="btn btn-outline-info" @onclick="OnTogglePause">
+                    @(State.Status == GameStatus.Paused ? "Devam Et" : "Duraklat (P)")
+                </button>
+                <button type="button" class="btn btn-outline-success" @onclick="OnOpenSaveModal">
+                    Oyunu Kaydet
+                </button>
+            }
+
+            <button type="button" class="btn btn-outline-secondary" @onclick="OnNewGameSetup">
+                Yeni Oyun Ayarları
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public GameStateDto? State { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleAiPaths { get; set; }
+
+    [Parameter]
+    public EventCallback OnTogglePause { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpenSaveModal { get; set; }
+
+    [Parameter]
+    public EventCallback OnNewGameSetup { get; set; }
+
+    private static string GetBotStateBadgeClass(BotState state) => state switch
+    {
+        BotState.Chase => "text-bg-danger",
+        BotState.Suspicious => "text-bg-warning text-dark",
+        _ => "text-bg-success"
+    };
+
+    private static string GetBotStateLabel(BotState state) => state switch
+    {
+        BotState.Chase => "🔴 Takip",
+        BotState.Suspicious => "🟡 Şüpheli",
+        _ => "🟢 Devriye"
+    };
+}

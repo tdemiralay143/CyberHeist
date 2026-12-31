@@ -1,0 +1,126 @@
+@using CyberHeist.Application.Engine.Models
+
+<div class="ch-card overflow-hidden">
+    <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
+        <span class="ch-neon-title">Görev Yapılandırması</span>
+        <span class="badge text-bg-info text-dark">Yeni Operasyon</span>
+    </div>
+    <div class="p-4">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" for="setup-mode">Oyun Modu</label>
+                <select id="setup-mode" class="form-select" @bind="_selectedMode">
+                    <option value="@GameMode.SinglePlayer">Tek Kişilik (Single Player)</option>
+                    <option value="@GameMode.LocalTwoPlayer">2 Kişilik Lokal (WASD vs Ok Tuşları)</option>
+                    <option value="@GameMode.VsAi">Bilgisayara Karşı (Oyuncu vs Rakip YZ)</option>
+                </select>
+                <div class="form-text text-secondary">
+                    @GetModeDescription(_selectedMode)
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" for="setup-difficulty">Veri Merkezi / Güvenlik Zorluğu</label>
+                <select id="setup-difficulty" class="form-select" @bind="_selectedDifficulty">
+                    <option value="@DifficultyLevel.Easy">Kolay (2 Bot • 5 sn VPN • %30 Öğrenme)</option>
+                    <option value="@DifficultyLevel.Medium">Orta (3 Bot • 4 sn VPN • %50 Öğrenme)</option>
+                    <option value="@DifficultyLevel.Hard">Zor (4 Bot • 3 sn VPN • %70 Öğrenme)</option>
+                </select>
+            </div>
+
+            @if (_selectedMode == GameMode.VsAi)
+            {
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="setup-rival">Rakip YZ Hacker Zorluğu</label>
+                    <select id="setup-rival" class="form-select" @bind="_selectedRivalDifficulty">
+                        <option value="@DifficultyLevel.Easy">Kolay (Yavaş • Kaçınma Yok)</option>
+                        <option value="@DifficultyLevel.Medium">Orta (Dengeli • Bot Kaçınmalı A*)</option>
+                        <option value="@DifficultyLevel.Hard">Zor (Hızlı • Yüksek Güvenli A* + VPN Önceliği)</option>
+                    </select>
+                </div>
+            }
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" for="setup-map">Veri Merkezi Haritası</label>
+                <select id="setup-map" class="form-select" @bind="_selectedMapKey">
+                    @foreach (var map in AvailableMaps)
+                    {
+                        <option value="@map.MapKey">@map.MapName</option>
+                    }
+                </select>
+                @{
+                    var activeMap = AvailableMaps.FirstOrDefault(m => m.MapKey == _selectedMapKey);
+                }
+                @if (activeMap is not null)
+                {
+                    <div class="form-text text-secondary">@activeMap.Description</div>
+                }
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" for="setup-level">Bölüm Numarası</label>
+                <input id="setup-level" type="number" class="form-control" min="1" max="99" @bind="_levelNumber" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-info text-dark fw-bold px-4 py-2" @onclick="StartAsync">
+                Sızmayı Başlat
+            </button>
+            @if (ShowCancelButton)
+            {
+                <button type="button" class="btn btn-outline-secondary px-3" @onclick="OnCancel">
+                    Vazgeç
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MapTemplateInfo> AvailableMaps { get; set; } = [];
+
+    [Parameter]
+    public bool ShowCancelButton { get; set; }
+
+    [Parameter]
+    public EventCallback<NewGameRequestDto> OnStartGame { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private GameMode _selectedMode = GameMode.SinglePlayer;
+    private DifficultyLevel _selectedDifficulty = DifficultyLevel.Medium;
+    private DifficultyLevel _selectedRivalDifficulty = DifficultyLevel.Medium;
+    private string _selectedMapKey = "dc-alpha";
+    private int _levelNumber = 1;
+
+    protected override void OnParametersSet()
+    {
+        if (AvailableMaps.Count > 0 && AvailableMaps.All(m => m.MapKey != _selectedMapKey))
+        {
+            _selectedMapKey = AvailableMaps[0].MapKey;
+        }
+    }
+
+    private Task StartAsync()
+    {
+        var request = new NewGameRequestDto(
+            Mode: _selectedMode,
+            Difficulty: _selectedDifficulty,
+            RivalDifficulty: _selectedMode == GameMode.VsAi ? _selectedRivalDifficulty : null,
+            LevelNumber: Math.Clamp(_levelNumber, 1, 99),
+            MapKey: _selectedMapKey);
+
+        return OnStartGame.InvokeAsync(request);
+    }
+
+    private static string GetModeDescription(GameMode mode) => mode switch
+    {
+        GameMode.SinglePlayer => "WASD veya Ok Tuşları ile 5 veri sunucusunu hackleyip çıkışa ulaş.",
+        GameMode.LocalTwoPlayer => "Oyuncu 1 (WASD) ve Oyuncu 2 (Ok Tuşları) aynı klavyede veri yarışı yapar.",
+        GameMode.VsAi => "Güvenlik botlarına yakalanmadan Rakip YZ'den daha fazla veri toplayıp kaç.",
+        _ => string.Empty
+    };
+}

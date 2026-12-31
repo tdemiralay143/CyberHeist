@@ -1,0 +1,59 @@
+<nav class="navbar navbar-expand-lg navbar-dark ch-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand ch-brand" href="/">[&gt;_ CYBERHEIST]</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#chMainNav"
+                aria-controls="chMainNav" aria-expanded="false" aria-label="Menüyü aç/kapat">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="chMainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Ana Sayfa</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="play">Oyna</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="saved-games">Kayıtlı Oyunlar</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="leaderboard">Liderlik Tablosu</NavLink>
+                </li>
+                <AuthorizeView Roles="@AppRoles.Admin">
+                    <Authorized>
+                        <li class="nav-item">
+                            <NavLink class="nav-link text-warning fw-semibold" href="admin">Admin Paneli</NavLink>
+                        </li>
+                    </Authorized>
+                </AuthorizeView>
+            </ul>
+
+            <AuthorizeView>
+                <Authorized>
+                    @{
+                        bool isAdmin = context.User.IsInRole(AppRoles.Admin);
+                    }
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="badge text-bg-dark border border-info-subtle px-3 py-2 d-inline-flex align-items-center gap-2">
+                            <span>@context.User.Identity?.Name</span>
+                            <span class="badge @(isAdmin ? "text-bg-warning text-dark" : "text-bg-info text-dark")">
+                                @(isAdmin ? AppRoles.Admin : AppRoles.User)
+                            </span>
+                        </span>
+                        <form method="post" action="/Account/Logout" class="m-0">
+                            <AntiforgeryToken />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Çıkış Yap</button>
+                        </form>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <div class="d-flex gap-2">
+                        <a href="/Account/Login" class="btn btn-sm btn-outline-info">Giriş Yap</a>
+                        <a href="/Account/Register" class="btn btn-sm btn-info text-dark fw-semibold">Kayıt Ol</a>
+                    </div>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+</nav>

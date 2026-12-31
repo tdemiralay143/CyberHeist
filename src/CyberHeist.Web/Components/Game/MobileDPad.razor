@@ -1,0 +1,91 @@
+<div class="cyber-dpad-panel d-lg-none mt-3" role="region" aria-label="Dokunmatik oyun kontrolleri">
+    <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-3">
+        <div class="cyber-dpad" role="group" aria-label="Yön tuşları">
+            <span aria-hidden="true"></span>
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    aria-label="Yukarı hareket et"
+                    disabled="@(Disabled || IsPaused)"
+                    @onclick="() => HandleDirectionClickAsync(Direction.Up)">
+                ↑
+            </button>
+            <span aria-hidden="true"></span>
+
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    aria-label="Sola hareket et"
+                    disabled="@(Disabled || IsPaused)"
+                    @onclick="() => HandleDirectionClickAsync(Direction.Left)">
+                ←
+            </button>
+            <span class="cyber-dpad-center" aria-hidden="true">◎</span>
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    aria-label="Sağa hareket et"
+                    disabled="@(Disabled || IsPaused)"
+                    @onclick="() => HandleDirectionClickAsync(Direction.Right)">
+                →
+            </button>
+
+            <span aria-hidden="true"></span>
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    aria-label="Aşağı hareket et"
+                    disabled="@(Disabled || IsPaused)"
+                    @onclick="() => HandleDirectionClickAsync(Direction.Down)">
+                ↓
+            </button>
+            <span aria-hidden="true"></span>
+        </div>
+
+        <div class="cyber-dpad-actions d-flex flex-row flex-sm-column gap-2 w-100" role="group" aria-label="Hızlı oyun aksiyonları">
+            <button type="button"
+                    class="btn cyber-action-btn @(IsPaused ? "cyber-action-btn-active-green" : "cyber-action-btn-amber") flex-fill"
+                    aria-label="@(IsPaused ? "Oyuna devam et" : "Oyunu duraklat")"
+                    aria-pressed="@IsPaused"
+                    disabled="@Disabled"
+                    @onclick="OnTogglePause">
+                @(IsPaused ? "▶ Devam" : "⏸ Duraklat")
+            </button>
+
+            <button type="button"
+                    class="btn cyber-action-btn @(ShowAiPaths ? "cyber-action-btn-active-cyan" : "cyber-action-btn-cyan") flex-fill"
+                    aria-label="@(ShowAiPaths ? "Yapay zeka yollarını gizle" : "Yapay zeka yollarını göster")"
+                    aria-pressed="@ShowAiPaths"
+                    disabled="@Disabled"
+                    @onclick="OnToggleAiPaths">
+                @(ShowAiPaths ? "◈ YZ Yolu: Açık" : "◇ YZ Yolu: Kapalı")
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<Direction> OnMove { get; set; }
+
+    [Parameter]
+    public EventCallback OnTogglePause { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleAiPaths { get; set; }
+
+    [Parameter]
+    public bool IsPaused { get; set; }
+
+    [Parameter]
+    public bool ShowAiPaths { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private Task HandleDirectionClickAsync(Direction direction)
+    {
+        if (Disabled || IsPaused)
+        {
+            return Task.CompletedTask;
+        }
+
+        return OnMove.InvokeAsync(direction);
+    }
+}

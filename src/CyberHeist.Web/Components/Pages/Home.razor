@@ -1,0 +1,87 @@
+@page "/"
+
+<PageTitle>CyberHeist — Veri Merkezi Sızma Oyunu</PageTitle>
+
+<section class="ch-hero p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge text-bg-info text-dark mb-3">NET 10 • BLAZOR SERVER • YAPAY ZEKA</span>
+            <h1 class="display-5 fw-bold ch-neon-title mb-3">CYBERHEIST: Veri Merkezi Sızması</h1>
+            <p class="lead text-secondary mb-4">
+                Etik hacker rolünde dev bir veri merkezine sız, 5 kritik veri sunucusunu (<strong>S</strong>) hackle,
+                dijital ayak izlerini (<strong>~</strong>) takip eden güvenlik botlarından kaç ve çıkış kapısına (<strong>E</strong>) ulaş!
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/play" class="btn btn-info text-dark fw-bold px-4 py-2">Operasyonu Başlat</a>
+                <AuthorizeView>
+                    <NotAuthorized>
+                        <a href="/Account/Register" class="btn btn-outline-light px-4 py-2">Ücretsiz Hesap Oluştur</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+                <a href="/leaderboard" class="btn btn-outline-warning px-4 py-2">Liderlik Tablosu</a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="p-3 rounded border border-info-subtle font-monospace small" style="background-color: #050811;">
+                <div class="text-info mb-1">&gt; STATUS: READY_TO_BREACH</div>
+                <div class="text-secondary"># . . . S . . . B . . #</div>
+                <div class="text-secondary"># @@ ~ ~ . . V . · · . #</div>
+                <div class="text-secondary"># . . # # # . . · X . #</div>
+                <div class="text-success mt-2">&gt; TARGETS: 5 DATA SERVERS</div>
+                <div class="text-warning">&gt; AI: FSM + A* + HEATMAP</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="ch-card h-100 p-4">
+            <h5 class="ch-neon-title mb-2">3 Katmanlı Yapay Zeka</h5>
+            <p class="text-secondary small mb-0">
+                Güvenlik botları <strong>Durum Makinesi (FSM)</strong> ile 🟢 Devriye ➔ 🟡 Şüpheli ➔ 🔴 Takip geçişleri yapar,
+                <strong>A* (A-Star)</strong> ile en kısa rotayı hesaplar ve <strong>Öğrenen Devriye (Heatmap)</strong> ile sık kullandığın koridorları öğrenir.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ch-card h-100 p-4">
+            <h5 class="ch-neon-title mb-2">3 Farklı Oyun Modu</h5>
+            <p class="text-secondary small mb-0">
+                <strong>Tek Kişilik</strong>, aynı klavyede <strong>2 Kişilik Lokal</strong> (WASD vs Ok Tuşları) ve
+                bağımsız zorluk seçenekli <strong>Bilgisayara Karşı (Vs AI)</strong> modlarında veri yarışı yap.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ch-card h-100 p-4">
+            <h5 class="ch-neon-title mb-2">Gizlilik &amp; VPN Maskesi</h5>
+            <p class="text-secondary small mb-0">
+                Koridorlarda <strong>VPN Maskesi (V)</strong> toplayarak kısa süreliğine botların görüşünden gizlen ve ayak izi bırakmayı durdur.
+                Ancak dikkat: fiziksel temas hâlâ yakalanmana yol açar!
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="ch-card p-4">
+    <h5 class="ch-neon-title mb-3">Kontroller ve Semboller</h5>
+    <div class="row g-3 small text-secondary">
+        <div class="col-md-6">
+            <ul class="mb-0">
+                <li><strong>Tek Kişilik / Vs AI:</strong> <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> ile hareket</li>
+                <li><strong>2 Kişilik Lokal:</strong> Oyuncu 1 (<kbd>W A S D</kbd>), Oyuncu 2 (<kbd>Ok Tuşları</kbd>)</li>
+                <li><strong>Duraklat:</strong> <kbd>P</kbd> tuşu veya HUD üzerindeki Duraklat butonu</li>
+                <li><strong>YZ Yolunu Göster:</strong> Botların canlı A* rotasını haritada aç/kapat</li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <ul class="mb-0">
+                <li><strong class="text-info">@@</strong> Etik Hacker &nbsp;|&nbsp; <strong class="text-success">&amp;</strong> 2. Oyuncu / Rakip YZ</li>
+                <li><strong class="text-danger">B</strong> Güvenlik Botu &nbsp;|&nbsp; <strong class="text-warning">S</strong> Veri Sunucusu &nbsp;|&nbsp; <strong class="text-success">✓</strong> Hacklendi</li>
+                <li><strong class="text-danger">X</strong> Kilitli Çıkış &nbsp;|&nbsp; <strong class="text-success">E</strong> Açık Çıkış</li>
+                <li><strong style="color: var(--ch-neon-purple);">V</strong> VPN Maskesi &nbsp;|&nbsp; <strong class="text-info">~</strong> Dijital Ayak İzi</li>
+            </ul>
+        </div>
+    </div>
+</div>

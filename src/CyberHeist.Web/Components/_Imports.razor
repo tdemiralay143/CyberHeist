@@ -1,0 +1,25 @@
+@using System.Net.Http
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Microsoft.JSInterop
+@using CyberHeist.Domain.Constants
+@using CyberHeist.Domain.Enums
+@using CyberHeist.Domain.ValueObjects
+@using CyberHeist.Application.Abstractions.Engine
+@using CyberHeist.Application.DTOs.Admin
+@using CyberHeist.Application.DTOs.Auth
+@using CyberHeist.Application.DTOs.Common
+@using CyberHeist.Application.DTOs.Engine
+@using CyberHeist.Application.DTOs.Heatmap
+@using CyberHeist.Application.DTOs.Leaderboard
+@using CyberHeist.Application.DTOs.Saves
+@using CyberHeist.Web
+@using CyberHeist.Web.Components
+@using CyberHeist.Web.Components.Game
+@using CyberHeist.Web.Components.Layout
+@using CyberHeist.Web.Services.ApiClients

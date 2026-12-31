@@ -1,0 +1,203 @@
+@page "/leaderboard"
+@rendermode InteractiveServer
+@using CyberHeist.Web.Helpers
+@inject ILeaderboardApiClient LeaderboardApiClient
+@inject ILogger<Leaderboard> Logger
+
+<PageTitle>Liderlik Tablosu — CyberHeist</PageTitle>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="ch-neon-title mb-1">Liderlik Tablosu</h2>
+        <p class="text-secondary small mb-0">En yüksek skorlu veri merkezi sızma operasyonları.</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <select class="form-select form-select-sm w-auto"
+                value="@_modeFilter"
+                disabled="@_isLoading"
+                @onchange="OnModeFilterChangedAsync"
+                aria-label="Mod filtresi">
+            <option value="">Tüm Modlar</option>
+            <option value="@GameMode.SinglePlayer">Tek Kişilik</option>
+            <option value="@GameMode.LocalTwoPlayer">2 Kişilik Lokal</option>
+            <option value="@GameMode.VsAi">Bilgisayara Karşı</option>
+        </select>
+
+        <select class="form-select form-select-sm w-auto"
+                value="@_difficultyFilter"
+                disabled="@_isLoading"
+                @onchange="OnDifficultyFilterChangedAsync"
+                aria-label="Zorluk filtresi">
+            <option value="">Tüm Zorluklar</option>
+            <option value="@DifficultyLevel.Easy">Kolay</option>
+            <option value="@DifficultyLevel.Medium">Orta</option>
+            <option value="@DifficultyLevel.Hard">Zor</option>
+        </select>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger py-2 small" role="alert">@_errorMessage</div>
+}
+
+@if (_isLoading)
+{
+    <div class="ch-card p-5 text-center text-secondary">Skorlar yükleniyor...</div>
+}
+else if (_entries.Count == 0)
+{
+    <div class="ch-card p-5 text-center">
+        <h5 class="mb-2">Bu filtrede henüz skor kaydı yok</h5>
+        <p class="text-secondary small mb-3">İlk skoru kaydetmek için hemen bir operasyona başla!</p>
+        <a href="/play" class="btn btn-info text-dark fw-semibold">Oyna</a>
+    </div>
+}
+else
+{
+    <div class="ch-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Hacker</th>
+                        <th>Mod</th>
+                        <th>Zorluk</th>
+                        <th>Bölüm</th>
+                        <th>Sunucu</th>
+                        <th>Süre</th>
+                        <th>Sonuç</th>
+                        <th class="text-end">Skor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < _entries.Count; i++)
+                    {
+                        var entry = _entries[i];
+                        int rank = ((_pageNumber - 1) * PageSize) + i + 1;
+                        <tr>
+                            <td class="font-monospace text-secondary">@rank</td>
+                            <td class="fw-semibold text-info">@entry.PlayerDisplayName</td>
+                            <td>@GameDisplayHelper.TranslateMode(entry.GameMode)</td>
+                            <td>@GameDisplayHelper.TranslateDifficulty(entry.Difficulty)</td>
+                            <td>@entry.LevelNumber</td>
+                            <td>@entry.ServersHacked / 5</td>
+                            <td class="font-monospace small">@entry.ElapsedSeconds.ToString("0.0") sn</td>
+                            <td>
+                                @if (entry.IsVictory)
+                                {
+                                    <span class="badge text-bg-success">Zafer</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger">Yakalandı</span>
+                                }
+                            </td>
+                            <td class="text-end fw-bold font-monospace text-warning">@entry.Score</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-3 small text-secondary">
+        <span>Toplam @_totalCount kayıt • Sayfa @_pageNumber / @TotalPages</span>
+        <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-info" disabled="@(_isLoading || _pageNumber <= 1)" @onclick="PreviousPageAsync">
+                Önceki
+            </button>
+            <button type="button" class="btn btn-outline-info" disabled="@(_isLoading || _pageNumber >= TotalPages)" @onclick="NextPageAsync">
+                Sonraki
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private const int PageSize = 15;
+
+    private IReadOnlyList<LeaderboardEntryDto> _entries = [];
+    private int _totalCount;
+    private int _pageNumber = 1;
+    private string _modeFilter = string.Empty;
+    private string _difficultyFilter = string.Empty;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling((double)_totalCount / PageSize));
+
+    protected override Task OnInitializedAsync() => LoadPageAsync();
+
+    private async Task LoadPageAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            GameMode? mode = Enum.TryParse<GameMode>(_modeFilter, out var parsedMode) ? parsedMode : null;
+            DifficultyLevel? diff = Enum.TryParse<DifficultyLevel>(_difficultyFilter, out var parsedDiff) ? parsedDiff : null;
+
+            var result = await LeaderboardApiClient.GetLeaderboardAsync(mode, diff, _pageNumber, PageSize);
+            if (result.IsSuccess && result.Data is not null)
+            {
+                _entries = result.Data.Items;
+                _totalCount = result.Data.TotalCount;
+            }
+            else
+            {
+                _entries = [];
+                _totalCount = 0;
+                _errorMessage = result.ErrorMessage ?? "Liderlik tablosu yüklenemedi.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Liderlik tablosu yüklenirken hata oluştu.");
+            _errorMessage = "Liderlik tablosu yüklenirken bir hata oluştu. Lütfen tekrar deneyin.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task OnModeFilterChangedAsync(ChangeEventArgs e)
+    {
+        _modeFilter = e.Value?.ToString() ?? string.Empty;
+        _pageNumber = 1;
+        return LoadPageAsync();
+    }
+
+    private Task OnDifficultyFilterChangedAsync(ChangeEventArgs e)
+    {
+        _difficultyFilter = e.Value?.ToString() ?? string.Empty;
+        _pageNumber = 1;
+        return LoadPageAsync();
+    }
+
+    private Task PreviousPageAsync()
+    {
+        if (!_isLoading && _pageNumber > 1)
+        {
+            _pageNumber--;
+            return LoadPageAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task NextPageAsync()
+    {
+        if (!_isLoading && _pageNumber < TotalPages)
+        {
+            _pageNumber++;
+            return LoadPageAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,149 @@
+@page "/Account/Login"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@inject IAuthApiClient AuthApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Giriş Yap — CyberHeist</PageTitle>
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="ch-card overflow-hidden">
+            <div class="ch-card-header p-3">
+                <h4 class="mb-0 ch-neon-title">Sisteme Giriş</h4>
+            </div>
+            <div class="p-4">
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+                }
+
+                @if (Input is not null)
+                {
+                    <EditForm Model="Input" method="post" OnValidSubmit="HandleLoginAsync" FormName="login">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger small mb-3" />
+
+                        <div class="mb-3">
+                            <label for="login-email" class="form-label">E-posta Adresi</label>
+                            <InputText id="login-email" @bind-Value="Input.Email" class="form-control" autocomplete="username" placeholder="hacker@cyberheist.local" />
+                            <ValidationMessage For="() => Input.Email" class="text-danger small" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="login-password" class="form-label">Parola</label>
+                            <InputText id="login-password" type="password" @bind-Value="Input.Password" class="form-control" autocomplete="current-password" />
+                            <ValidationMessage For="() => Input.Password" class="text-danger small" />
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <InputCheckbox id="login-remember" @bind-Value="Input.RememberMe" class="form-check-input" />
+                            <label class="form-check-label text-secondary" for="login-remember">Beni hatırla</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-info text-dark fw-semibold w-100 py-2">Giriş Yap</button>
+                    </EditForm>
+                }
+
+                <hr class="border-secondary-subtle my-4" />
+                <p class="text-center text-secondary small mb-0">
+                    Hesabın yok mu?
+                    <a href="/Account/Register" class="link-info text-decoration-none fw-semibold">Hemen Kayıt Ol</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm]
+    private LoginInputModel? Input { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new LoginInputModel();
+    }
+
+    private async Task HandleLoginAsync()
+    {
+        Input ??= new LoginInputModel();
+
+        if (HttpContext is null)
+        {
+            _errorMessage = "Oturum bağlamı başlatılamadı. Lütfen sayfayı yenileyip tekrar deneyin.";
+            return;
+        }
+
+        var result = await AuthApiClient.LoginAsync(new LoginRequestDto
+        {
+            Email = Input.Email.Trim(),
+            Password = Input.Password
+        });
+
+        if (!result.IsSuccess || result.Data is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "E-posta veya parola hatalı.";
+            return;
+        }
+
+        var auth = result.Data;
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, auth.UserId),
+            new(ClaimTypes.Email, auth.Email),
+            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(auth.DisplayName) ? auth.Email : auth.DisplayName),
+            new("access_token", auth.Token)
+        };
+
+        foreach (string role in auth.Roles)
+        {
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+        }
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var principal = new ClaimsPrincipal(identity);
+        var properties = new AuthenticationProperties
+        {
+            IsPersistent = Input.RememberMe,
+            ExpiresUtc = auth.ExpiresAtUtc
+        };
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            properties);
+
+        string target = IsSafeLocalUrl(ReturnUrl) ? ReturnUrl! : "/play";
+        Navigation.NavigateTo(target, forceLoad: true);
+    }
+
+    private static bool IsSafeLocalUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) &&
+        url.StartsWith('/') &&
+        !url.StartsWith("//") &&
+        !url.StartsWith("/\\");
+
+    private sealed class LoginInputModel
+    {
+        [Required(ErrorMessage = "E-posta adresi zorunludur.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi girin.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Parola zorunludur.")]
+        public string Password { get; set; } = string.Empty;
+
+        public bool RememberMe { get; set; }
+    }
+}
