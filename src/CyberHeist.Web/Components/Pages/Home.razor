@@ -4,15 +4,20 @@
 
 <div id="ch-intro-splash" class="ch-intro-splash" aria-hidden="true" hidden>
     <div class="ch-intro-stage">
-        <div class="ch-intro-code font-monospace" aria-label="CyberHeist: Veri Merkezi Sızması">
-            <span class="ch-intro-tok ch-intro-tok-delim">//</span>
-            <span class="ch-intro-tok ch-intro-tok-brand">CYBERHEIST</span>
-            <span class="ch-intro-tok ch-intro-tok-colon">:</span>
-            <span class="ch-intro-tok ch-intro-tok-sub">Veri Merkezi Sızması</span>
+        <div class="ch-intro-regex-line font-monospace" aria-label="CyberHeist: Veri Merkezi Sızması">
+            <span class="ch-rx-part ch-rx-delim ch-rx-collapse">/</span>
+            <span class="ch-rx-part ch-rx-anchor ch-rx-collapse">^</span>
+            <span id="ch-rx-cyber" class="ch-rx-word ch-rx-word-cyber">CYBER</span>
+            <span class="ch-rx-part ch-rx-class ch-rx-collapse">[\-_ ]?</span>
+            <span id="ch-rx-heist" class="ch-rx-word ch-rx-word-heist">HEIST</span>
+            <span class="ch-rx-part ch-rx-anchor ch-rx-collapse">$</span>
+            <span class="ch-rx-part ch-rx-delim ch-rx-collapse">/</span>
+            <span class="ch-rx-part ch-rx-flag ch-rx-collapse">g</span>
         </div>
-        <div class="ch-intro-meta font-monospace">BREACH_PROTOCOL // INITIALIZING</div>
-        <div class="ch-intro-laser-track" aria-hidden="true">
-            <span class="ch-intro-laser-fill"></span>
+        <div class="ch-intro-sub-line font-monospace">
+            <span class="ch-rx-prompt">&gt;</span>
+            <span id="ch-rx-sub" class="ch-rx-sub-text"></span>
+            <span class="ch-rx-cursor" aria-hidden="true"></span>
         </div>
     </div>
 </div>
