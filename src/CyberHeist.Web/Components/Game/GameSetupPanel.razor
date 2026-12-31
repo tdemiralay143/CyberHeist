@@ -46,67 +46,137 @@
             }
         </div>
 
+        @{
+            int maxUnlocked = CurrentMaxUnlockedLevel;
+            var activeChapter = Chapters[_activeChapterIndex];
+            int chapterCompleted = Math.Clamp(maxUnlocked - activeChapter.Start, 0, 10);
+            int chapterProgressPercent = chapterCompleted * 10;
+            bool isChapterLocked = activeChapter.Start > maxUnlocked;
+            var selectedMapInfo = FindMapInfo(_selectedLevel);
+            var selectedTags = GetLevelFeatures(_selectedLevel);
+        }
+
         <div class="mt-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <span class="form-label fw-semibold mb-0">100 Seviyeli Sızma Kampanyası — Sektör Seçici</span>
+                <span class="form-label fw-semibold mb-0">100 Seviyeli Sızma Kampanyası</span>
                 <span class="small font-monospace text-info">🌀 Portal &nbsp;•&nbsp; 🔴 Lazer &nbsp;•&nbsp; ⚡ Overclock</span>
             </div>
 
-            <div class="ch-sector-tabs mb-2" role="tablist" aria-label="Bölüm aralığı sekmeleri">
-                @for (int tab = 0; tab < SectorTabs.Length; tab++)
-                {
-                    int tabIndex = tab;
-                    var range = SectorTabs[tabIndex];
-                    bool isActiveTab = _activeSectorTab == tabIndex;
-                    <button type="button"
-                            role="tab"
-                            aria-selected="@isActiveTab"
-                            class="ch-sector-tab font-monospace @(isActiveTab ? "ch-sector-tab-active" : string.Empty)"
-                            @onclick="() => SelectSectorTab(tabIndex)">
-                        @range.Label
-                    </button>
-                }
-            </div>
+            <div class="ch-campaign-map-panel">
+                <div class="ch-chapter-nav" role="region" aria-label="Kampanya bölge gezintisi">
+                    <div class="ch-chapter-nav-row">
+                        <button type="button"
+                                class="ch-chapter-arrow-btn"
+                                disabled="@(_activeChapterIndex == 0)"
+                                aria-label="Önceki bölge"
+                                @onclick="PreviousChapter">
+                            ◀
+                        </button>
 
-            @{
-                int maxUnlocked = CurrentMaxUnlockedLevel;
-                var activeRange = SectorTabs[_activeSectorTab];
-                var selectedMapInfo = FindMapInfo(_selectedLevel);
-                var selectedTags = GetLevelFeatures(_selectedLevel);
-            }
+                        <div class="ch-chapter-info">
+                            <div class="ch-chapter-kicker font-monospace">
+                                BÖLGE @(_activeChapterIndex + 1) / @Chapters.Length
+                                <span class="ch-chapter-range">(@activeChapter.Start–@activeChapter.End)</span>
+                                @if (isChapterLocked)
+                                {
+                                    <span class="ch-chapter-lock-tag">🔒 KİLİTLİ</span>
+                                }
+                            </div>
+                            <div class="ch-chapter-title">@activeChapter.Title</div>
+                            <div class="ch-chapter-progress-row">
+                                <div class="ch-chapter-progress" role="progressbar" aria-valuenow="@chapterCompleted" aria-valuemin="0" aria-valuemax="10" aria-label="Bölge tamamlanma ilerlemesi">
+                                    <div class="ch-chapter-progress-fill" style="width: @(chapterProgressPercent)%;"></div>
+                                </div>
+                                <span class="ch-chapter-counter font-monospace">@chapterCompleted / 10 Tamamlandı</span>
+                            </div>
+                        </div>
 
-            <div class="ch-level-grid" role="radiogroup" aria-label="Sektör @activeRange.Label bölümleri">
-                @for (int lvl = activeRange.Start; lvl <= activeRange.End; lvl++)
-                {
-                    int currentLevel = lvl;
-                    bool isLocked = currentLevel > maxUnlocked;
-                    bool isCompleted = currentLevel < maxUnlocked;
-                    bool isSelected = !isLocked && _selectedLevel == currentLevel;
-                    bool hasPortal = HasPortals(currentLevel);
-                    bool hasLaser = HasLasers(currentLevel);
-                    string levelTitle = isLocked
-                        ? $"Önce Bölüm {currentLevel - 1} tamamlanmalı"
-                        : DataCenterMapGenerator.GetLevelMapName(currentLevel);
+                        <button type="button"
+                                class="ch-chapter-arrow-btn"
+                                disabled="@(_activeChapterIndex == Chapters.Length - 1)"
+                                aria-label="Sonraki bölge"
+                                @onclick="NextChapter">
+                            ▶
+                        </button>
+                    </div>
 
-                    <button type="button"
-                            role="radio"
-                            aria-checked="@isSelected"
-                            disabled="@isLocked"
-                            title="@levelTitle"
-                            class="ch-level-btn font-monospace @(isSelected ? "ch-level-btn-selected" : string.Empty) @(isLocked ? "ch-level-btn-locked" : string.Empty) @(isCompleted ? "ch-level-btn-completed" : string.Empty)"
-                            @onclick="() => SelectLevel(currentLevel)">
-                        @if (isCompleted)
+                    <div class="ch-chapter-dots" role="tablist" aria-label="Bölge hızlı seçimi">
+                        @for (int i = 0; i < Chapters.Length; i++)
                         {
-                            <span class="ch-level-check-badge" aria-label="Tamamlandı">✓</span>
+                            int chapterIndex = i;
+                            var chapter = Chapters[chapterIndex];
+                            bool isDotActive = chapterIndex == _activeChapterIndex;
+                            bool isDotCompleted = chapter.End < maxUnlocked;
+                            bool isDotLocked = chapter.Start > maxUnlocked;
+                            string dotCss = isDotActive
+                                ? "ch-chapter-dot-active"
+                                : isDotCompleted
+                                    ? "ch-chapter-dot-completed"
+                                    : isDotLocked
+                                        ? "ch-chapter-dot-locked"
+                                        : "ch-chapter-dot-open";
+
+                            <button type="button"
+                                    role="tab"
+                                    aria-selected="@isDotActive"
+                                    aria-label="@($"Bölge {chapterIndex + 1}: {chapter.Title}")"
+                                    title="@($"Bölge {chapterIndex + 1} — {chapter.Title} ({chapter.Start}–{chapter.End})")"
+                                    class="ch-chapter-dot @dotCss"
+                                    @onclick="() => SelectChapter(chapterIndex)">
+                            </button>
                         }
-                        <span class="ch-level-btn-num">@currentLevel.ToString("00")</span>
-                        <span class="ch-level-btn-icons" aria-hidden="true">
-                            @if (isLocked)
-                            {
-                                <span>🔒</span>
-                            }
-                            else
-                            {
+                    </div>
+                </div>
+
+                <div class="ch-node-grid" role="radiogroup" aria-label="@($"Bölge {_activeChapterIndex + 1} seviyeleri")">
+                    @for (int offset = 0; offset < 10; offset++)
+                    {
+                        int currentLevel = activeChapter.Start + offset;
+                        bool isLocked = currentLevel > maxUnlocked;
+                        bool isCompleted = currentLevel < maxUnlocked;
+                        bool isNextTarget = currentLevel == maxUnlocked;
+                        bool isSelected = !isLocked && _selectedLevel == currentLevel;
+                        bool isRowEnd = (offset == 4) || (offset == 9);
+                        bool hasPortal = HasPortals(currentLevel);
+                        bool hasLaser = HasLasers(currentLevel);
+                        string linkStateClass = isRowEnd
+                            ? "ch-node-cell-end"
+                            : isCompleted
+                                ? "ch-node-link-done"
+                                : "ch-node-link-locked";
+                        string levelTitle = isLocked
+                            ? $"Önce Bölüm {currentLevel - 1} tamamlanmalı"
+                            : DataCenterMapGenerator.GetLevelMapName(currentLevel);
+
+                        <div class="ch-node-cell @linkStateClass">
+                            <button type="button"
+                                    role="radio"
+                                    aria-checked="@isSelected"
+                                    disabled="@isLocked"
+                                    title="@levelTitle"
+                                    class="ch-level-node font-monospace @(isCompleted ? "ch-level-node-completed" : string.Empty) @(isNextTarget ? "ch-level-node-next" : string.Empty) @(isSelected ? "ch-level-node-selected" : string.Empty) @(isLocked ? "ch-level-node-locked" : string.Empty)"
+                                    @onclick="() => SelectLevel(currentLevel)">
+                                @if (isCompleted)
+                                {
+                                    <span class="ch-node-check" aria-label="Tamamlandı">✓</span>
+                                }
+                                else if (isNextTarget)
+                                {
+                                    <span class="ch-node-next-pill">SIRADAKİ</span>
+                                }
+
+                                @if (isLocked)
+                                {
+                                    <span class="ch-node-lock-icon" aria-hidden="true">🔒</span>
+                                    <span class="ch-node-num-locked">@currentLevel.ToString("00")</span>
+                                }
+                                else
+                                {
+                                    <span class="ch-node-num">@currentLevel.ToString("00")</span>
+                                }
+                            </button>
+
+                            <div class="ch-node-icons" aria-hidden="true">
                                 @if (hasPortal)
                                 {
                                     <span>🌀</span>
@@ -119,10 +189,10 @@
                                 {
                                     <span class="opacity-50">⚡</span>
                                 }
-                            }
-                        </span>
-                    </button>
-                }
+                            </div>
+                        </div>
+                    }
+                </div>
             </div>
 
             <div class="ch-level-summary mt-3" aria-live="polite">
@@ -181,26 +251,26 @@
     private DifficultyLevel _selectedDifficulty = DifficultyLevel.Medium;
     private DifficultyLevel _selectedRivalDifficulty = DifficultyLevel.Medium;
     private int _selectedLevel = 1;
-    private int _activeSectorTab;
+    private int _activeChapterIndex;
 
     private int CurrentMaxUnlockedLevel =>
         Math.Clamp(GetMaxUnlockedLevel?.Invoke(_selectedMode, _selectedDifficulty) ?? 1, 1, DataCenterMapGenerator.MaxLevel);
 
     private readonly record struct MapFeatureTag(string Label, string CssClass);
-    private readonly record struct SectorTab(string Label, int Start, int End);
+    private readonly record struct CampaignChapter(string Title, int Start, int End);
 
-    private static readonly SectorTab[] SectorTabs =
+    private static readonly CampaignChapter[] Chapters =
     [
-        new("1–10", 1, 10),
-        new("11–20", 11, 20),
-        new("21–30", 21, 30),
-        new("31–40", 31, 40),
-        new("41–50", 41, 50),
-        new("51–60", 51, 60),
-        new("61–70", 61, 70),
-        new("71–80", 71, 80),
-        new("81–90", 81, 90),
-        new("91–100", 91, 100)
+        new("Sızma Çekirdeği", 1, 10),
+        new("Fiber Ağı", 11, 20),
+        new("Kuantum Kasa", 21, 30),
+        new("Lazer Koridoru", 31, 40),
+        new("Gölge Sunucular", 41, 50),
+        new("Hayalet Protokolü", 51, 60),
+        new("Kripto Kalesi", 61, 70),
+        new("Nöral Labirent", 71, 80),
+        new("Singularity Üssü", 81, 90),
+        new("Omega Nihai Çekirdek", 91, 100)
     ];
 
     protected override void OnParametersSet()
@@ -209,7 +279,7 @@
         if (_selectedLevel > maxUnlocked)
         {
             _selectedLevel = maxUnlocked;
-            _activeSectorTab = (_selectedLevel - 1) / 10;
+            _activeChapterIndex = (_selectedLevel - 1) / 10;
         }
     }
 
@@ -219,13 +289,29 @@
         if (_selectedLevel > maxUnlocked)
         {
             _selectedLevel = maxUnlocked;
-            _activeSectorTab = (_selectedLevel - 1) / 10;
+            _activeChapterIndex = (_selectedLevel - 1) / 10;
         }
     }
 
-    private void SelectSectorTab(int tabIndex)
+    private void PreviousChapter()
     {
-        _activeSectorTab = Math.Clamp(tabIndex, 0, SectorTabs.Length - 1);
+        if (_activeChapterIndex > 0)
+        {
+            _activeChapterIndex--;
+        }
+    }
+
+    private void NextChapter()
+    {
+        if (_activeChapterIndex < Chapters.Length - 1)
+        {
+            _activeChapterIndex++;
+        }
+    }
+
+    private void SelectChapter(int chapterIndex)
+    {
+        _activeChapterIndex = Math.Clamp(chapterIndex, 0, Chapters.Length - 1);
     }
 
     private void SelectLevel(int level)
@@ -237,7 +323,7 @@
         }
 
         _selectedLevel = Math.Clamp(level, 1, maxUnlocked);
-        _activeSectorTab = (_selectedLevel - 1) / 10;
+        _activeChapterIndex = (_selectedLevel - 1) / 10;
     }
 
     private MapTemplateInfo? FindMapInfo(int level)

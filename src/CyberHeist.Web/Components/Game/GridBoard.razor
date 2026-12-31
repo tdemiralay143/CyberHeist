@@ -104,7 +104,7 @@
             {
                 var p2Icon = State.Mode == GameMode.LocalAsymmetric ? "images/sprites/bot-operator.svg" : "images/sprites/rival.svg";
                 var p2Label = State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Operatör" : "Oyuncu 2";
-                <div class="ch-legend-chip @(State.Mode == GameMode.LocalAsymmetric ? "ch-legend-red" : "ch-legend-green")">
+                <div class="ch-legend-chip @(State.Mode == GameMode.LocalAsymmetric ? "ch-legend-red" : "ch-legend-magenta")">
                     <span class="ch-legend-slot"><img src="@p2Icon" alt="@p2Label" class="ch-legend-icon" /></span>
                     <span class="ch-legend-text">@p2Label</span>
                 </div>
@@ -151,7 +151,8 @@
             <div class="ch-legend-chip ch-legend-cyan"><span class="ch-legend-slot text-info">@GridSymbols.PlayerOne</span><span class="ch-legend-text">Oyuncu 1</span></div>
             @if (State.Mode != GameMode.SinglePlayer)
             {
-                <div class="ch-legend-chip ch-legend-green"><span class="ch-legend-slot text-success">@GridSymbols.PlayerTwoOrRival</span><span class="ch-legend-text">@(State.Mode == GameMode.VsAi ? "Rakip YZ" : State.Mode == GameMode.LocalAsymmetric ? "Operatör" : "Oyuncu 2")</span></div>
+                bool isOperatorMode = State.Mode == GameMode.LocalAsymmetric;
+                <div class="ch-legend-chip @(isOperatorMode ? "ch-legend-red" : "ch-legend-magenta")"><span class="ch-legend-slot @(isOperatorMode ? "text-danger" : string.Empty)">@GridSymbols.PlayerTwoOrRival</span><span class="ch-legend-text">@(State.Mode == GameMode.VsAi ? "Rakip YZ" : isOperatorMode ? "Operatör" : "Oyuncu 2")</span></div>
             }
             <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.SecurityBot</span><span class="ch-legend-text">Bot</span></div>
             <div class="ch-legend-chip ch-legend-amber"><span class="ch-legend-slot text-warning">@GridSymbols.DataServer</span><span class="ch-legend-text">Sunucu</span></div>

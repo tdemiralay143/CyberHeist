@@ -1,27 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <radialGradient id="rv-bg" cx="50%" cy="45%" r="55%">
-      <stop offset="0%" stop-color="#0b4a2e"/>
-      <stop offset="100%" stop-color="#041810"/>
+    <radialGradient id="rv-bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#4e0c38"/>
+      <stop offset="100%" stop-color="#190414"/>
     </radialGradient>
-    <linearGradient id="rv-helm" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#136b42"/>
-      <stop offset="100%" stop-color="#062618"/>
+    <linearGradient id="rv-hood" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#741353"/>
+      <stop offset="50%" stop-color="#3a082b"/>
+      <stop offset="100%" stop-color="#1f0518"/>
     </linearGradient>
     <linearGradient id="rv-visor" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#00ff88"/>
-      <stop offset="50%" stop-color="#b8ffdc"/>
-      <stop offset="100%" stop-color="#00e077"/>
+      <stop offset="0%" stop-color="#ff2ea6"/>
+      <stop offset="50%" stop-color="#ff99eb"/>
+      <stop offset="100%" stop-color="#ff2ea6"/>
     </linearGradient>
     <filter id="rv-glow" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="1.3" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <circle cx="16" cy="16" r="14.5" fill="url(#rv-bg)" stroke="#00ff88" stroke-width="1.2" stroke-opacity="0.78"/>
-  <polygon points="16,3.5 25.5,10 25,23.5 16,28.5 7,23.5 6.5,10" fill="url(#rv-helm)" stroke="#00ff88" stroke-width="1.4"/>
-  <polygon points="16,7.2 22.4,11.6 21.8,21 16,24.2 10.2,21 9.6,11.6" fill="#03120b"/>
-  <polygon points="10.2,13.6 15.3,15.2 15.3,17.8 11.2,17.2" fill="url(#rv-visor)" filter="url(#rv-glow)"/>
-  <polygon points="21.8,13.6 16.7,15.2 16.7,17.8 20.8,17.2" fill="url(#rv-visor)" filter="url(#rv-glow)"/>
-  <path d="M12 22.8 L16 25.4 L20 22.8" fill="none" stroke="#00ff88" stroke-width="1.2" stroke-linecap="round"/>
+  <circle cx="16" cy="16" r="14.5" fill="url(#rv-bg)" stroke="#ff2ea6" stroke-width="1.2" stroke-opacity="0.82"/>
+  <path d="M16 3.5 L24 9.5 L26.2 17.5 L23.5 25.5 L16 28.5 L8.5 25.5 L5.8 17.5 L8 9.5 Z" fill="url(#rv-hood)" stroke="#ff2ea6" stroke-width="1.4"/>
+  <path d="M16 6.8 C11.6 6.8 9.2 10.6 9.2 15.6 C9.2 20 12 22.8 16 22.8 C20 22.8 22.8 20 22.8 15.6 C22.8 10.6 20.4 6.8 16 6.8 Z" fill="#130310"/>
+  <polygon points="9.8,14.2 22.2,14.2 20.5,18.4 11.5,18.4" fill="url(#rv-visor)" filter="url(#rv-glow)"/>
+  <line x1="11.5" y1="16" x2="20.5" y2="16" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.95"/>
+  <path d="M10.5 25.2 L16 22.4 L21.5 25.2" fill="none" stroke="#ff7ae5" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="16" cy="25.8" r="1.2" fill="#ff7ae5" filter="url(#rv-glow)"/>
 </svg>
