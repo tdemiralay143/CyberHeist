@@ -77,8 +77,22 @@ else
                     {
                         var entry = _entries[i];
                         int rank = ((_pageNumber - 1) * PageSize) + i + 1;
-                        <tr>
-                            <td class="font-monospace text-secondary">@rank</td>
+                        string rankRowClass = rank switch
+                        {
+                            1 => "ch-rank-row-1",
+                            2 => "ch-rank-row-2",
+                            3 => "ch-rank-row-3",
+                            _ => string.Empty
+                        };
+                        string rankPillClass = rank switch
+                        {
+                            1 => "ch-rank-pill ch-rank-gold",
+                            2 => "ch-rank-pill ch-rank-silver",
+                            3 => "ch-rank-pill ch-rank-bronze",
+                            _ => "font-monospace text-secondary"
+                        };
+                        <tr class="@rankRowClass">
+                            <td><span class="@rankPillClass">@rank</span></td>
                             <td class="fw-semibold text-info">@entry.PlayerDisplayName</td>
                             <td>@GameDisplayHelper.TranslateMode(entry.GameMode)</td>
                             <td>@GameDisplayHelper.TranslateDifficulty(entry.Difficulty)</td>
