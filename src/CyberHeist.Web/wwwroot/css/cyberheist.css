@@ -3280,22 +3280,22 @@ html, body {
 }
 
 .ch-sig-line-right {
-    background: linear-gradient(90deg, rgba(255, 209, 102, 0.85) 0%, transparent 100%);
-    box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.85) 0%, transparent 100%);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
 }
 
 .ch-sig-wordmark {
-    height: clamp(32px, 5vw, 44px);
+    height: clamp(28px, 4.2vw, 38px);
     width: auto;
     display: block;
-    filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.55));
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.55));
 }
 
 .ch-sig-emoji {
-    height: clamp(32px, 5vw, 42px);
+    height: clamp(28px, 4.2vw, 38px);
     width: auto;
     display: block;
-    filter: drop-shadow(0 0 12px rgba(255, 46, 166, 0.6));
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.55));
 }
 
 .ch-sig-meta {
