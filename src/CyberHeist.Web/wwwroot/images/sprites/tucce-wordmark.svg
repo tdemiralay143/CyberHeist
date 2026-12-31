@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 242 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 68" fill="none">
   <defs>
     <filter id="chCyanGlow" x="-12%" y="-20%" width="124%" height="140%">
-      <feGaussianBlur stdDeviation="1.6" result="blur"/>
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
@@ -9,24 +9,24 @@
     </filter>
   </defs>
 
-  <g stroke="#7ef9ff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#chCyanGlow)">
-    <!-- T: dik gövde + keskin üst çizgi + alt sağ küçük kanca -->
-    <path d="M12 15 L40 15"/>
-    <path d="M26 15 L26 47 L38 44"/>
+  <g stroke="#7ef9ff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#chCyanGlow)">
+    <!-- T: dik gövde, çapraz kesen üst çizgi ve sağa yukarı çapraz alt ayak -->
+    <path d="M18 14 L18 50 L36 39"/>
+    <path d="M10 30 L34 15"/>
 
-    <!-- U: temiz geometrik açılı U -->
-    <path d="M56 15 L56 44 L84 44 L84 15"/>
+    <!-- U: sol dik çizgi, çapraz yukarı yükselen alt çizgi ve sağ dik çizgi -->
+    <path d="M56 16 L56 49 L86 38 L86 15"/>
 
     <!-- Ç (1): keskin < chevron + altta tek kısa çizgi -->
-    <path d="M126 14 L100 30 L126 46"/>
-    <path d="M113 52 L113 58"/>
+    <path d="M128 14 L102 31 L128 48"/>
+    <path d="M115 54 L115 61"/>
 
     <!-- Ç (2): keskin < chevron + altta tek kısa çizgi -->
-    <path d="M168 14 L142 30 L168 46"/>
-    <path d="M155 52 L155 58"/>
+    <path d="M170 14 L144 31 L170 48"/>
+    <path d="M157 54 L157 61"/>
 
-    <!-- e: temiz elmas formunda e + orta çizgi -->
-    <path d="M206 13 L228 30 L206 47 L184 30 Z"/>
-    <path d="M186 30 L226 30"/>
+    <!-- e: asimetrik açılı elmas (altı çapraz) + çapraz iç çizgi -->
+    <path d="M186 33 L210 13 L238 28 L216 49 Z"/>
+    <path d="M190 33 L234 28"/>
   </g>
 </svg>

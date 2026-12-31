@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" fill="none">
   <defs>
     <filter id="chEmojiGlow" x="-18%" y="-18%" width="136%" height="136%">
-      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feGaussianBlur stdDeviation="1.4" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
@@ -10,18 +10,18 @@
   </defs>
 
   <g filter="url(#chEmojiGlow)">
-    <!-- Sol ve sağ açılı kaşlar -->
-    <path d="M14 16 L25 22" stroke="#7ef9ff" stroke-width="4" stroke-linecap="round"/>
-    <path d="M50 16 L39 22" stroke="#7ef9ff" stroke-width="4" stroke-linecap="round"/>
+    <!-- Sol kaş (\ aşağı-sağa eğik) ve sağ kaş (/ yukarı-sağa kalkık) -->
+    <path d="M13 18 L27 29" stroke="#7ef9ff" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M40 23 L54 11" stroke="#7ef9ff" stroke-width="4.2" stroke-linecap="round"/>
 
-    <!-- İki nokta göz -->
-    <circle cx="21" cy="28" r="3.1" fill="#e8feff"/>
-    <circle cx="43" cy="28" r="3.1" fill="#e8feff"/>
+    <!-- Asimetrik hafif eğik nokta gözler -->
+    <circle cx="22" cy="36" r="3.2" fill="#e8feff"/>
+    <circle cx="46" cy="29" r="3.2" fill="#e8feff"/>
 
-    <!-- Kıvrımlı gülümseme çizgisi -->
-    <path d="M13 40 Q31 46 51 37" stroke="#7ef9ff" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <!-- Sol alttan sağ yukarıya doğru geniş kıvrılan hınzır gülümseme -->
+    <path d="M12 52 Q36 47 58 29" stroke="#7ef9ff" stroke-width="4.2" stroke-linecap="round" fill="none"/>
 
-    <!-- Sağ köşeden çıkan küçük üçgen dil -->
-    <path d="M39 41 L46 52 L50 38 Z" fill="rgba(0, 240, 255, 0.16)" stroke="#00f0ff" stroke-width="3.4" stroke-linejoin="round"/>
+    <!-- Gülümsemenin sağ alt kenarından çıkan üçgen dil -->
+    <path d="M43 40 L54 54 L56 32 Z" fill="rgba(0, 240, 255, 0.14)" stroke="#00f0ff" stroke-width="3.6" stroke-linejoin="round"/>
   </g>
 </svg>
