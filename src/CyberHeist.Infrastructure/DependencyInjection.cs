@@ -27,8 +27,20 @@ public static class DependencyInjection
                 "Veritabanı bağlantı dizesi ('ConnectionStrings:DefaultConnection') yapılandırılmamış.");
         }
 
-        services.AddDbContext<CyberHeistDbContext>(options =>
-            options.UseSqlite(connectionString));
+        string? configuredProvider = configuration["Database:Provider"];
+        bool usePostgreSql = DatabaseConnectionHelper.IsPostgreSql(configuredProvider, connectionString);
+
+        if (usePostgreSql)
+        {
+            string npgsqlConnectionString = DatabaseConnectionHelper.NormalizePostgreSqlConnectionString(connectionString);
+            services.AddDbContext<CyberHeistDbContext>(options =>
+                options.UseNpgsql(npgsqlConnectionString));
+        }
+        else
+        {
+            services.AddDbContext<CyberHeistDbContext>(options =>
+                options.UseSqlite(connectionString));
+        }
 
         services
             .AddIdentityCore<ApplicationUser>(options =>

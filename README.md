@@ -71,6 +71,7 @@ flowchart LR
 
 - **Veritabanı ER Diyagramı:** Detaylı Mermaid diyagramı ve indeks açıklamaları için [docs/er-diagram.md](docs/er-diagram.md) dosyasına bakın.
 - **Postman Koleksiyonu:** Tüm uç noktalar için hazır koleksiyon [docs/api-collection.json](docs/api-collection.json) dosyasındadır.
+- **Canlı Yayın / Deploy Rehberi:** Neon/Supabase PostgreSQL + Render/Railway ve Docker Compose kurulumu için [docs/deploy-guide.md](docs/deploy-guide.md) dosyasına bakın.
 
 ### Başlıca RESTful API Uç Noktaları
 | Metot | Uç Nokta | Yetki | Açıklama |

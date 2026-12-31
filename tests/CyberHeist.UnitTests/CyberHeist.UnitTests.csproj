@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CyberHeist.Application\CyberHeist.Application.csproj" />
     <ProjectReference Include="..\..\src\CyberHeist.Domain\CyberHeist.Domain.csproj" />
+    <ProjectReference Include="..\..\src\CyberHeist.Infrastructure\CyberHeist.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

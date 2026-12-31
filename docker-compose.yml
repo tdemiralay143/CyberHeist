@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cyberheist-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cyberheist}
+      POSTGRES_USER: ${POSTGRES_USER:-cyberheist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-LocalDevPgPass123!}
+    ports:
+      - "5432:5432"
+    volumes:
+      - cyberheist_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cyberheist} -d ${POSTGRES_DB:-cyberheist}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cyberheist-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: cyberheist-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      PORT: 8080
+      Database__Provider: PostgreSQL
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-cyberheist};Username=${POSTGRES_USER:-cyberheist};Password=${POSTGRES_PASSWORD:-LocalDevPgPass123!}"
+      Jwt__Key: ${JWT_KEY:-LocalDevOnly_ChangeThisSecretKey_AtLeast32Chars!}
+      Jwt__Issuer: ${JWT_ISSUER:-CyberHeist.Api}
+      Jwt__Audience: ${JWT_AUDIENCE:-CyberHeist.Client}
+      Jwt__ExpireMinutes: ${JWT_EXPIRE_MINUTES:-120}
+      Swagger__Enabled: ${SWAGGER_ENABLED:-true}
+      Cors__AllowedOrigins__0: ${CORS_ORIGIN_0:-http://localhost:8081}
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-admin@cyberheist.local}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-LocalDevAdmin123!}
+      Seed__UserEmail: ${SEED_USER_EMAIL:-hacker@cyberheist.local}
+      Seed__UserPassword: ${SEED_USER_PASSWORD:-LocalDevUser123!}
+    ports:
+      - "8080:8080"
+
+  cyberheist-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: cyberheist-web
+    depends_on:
+      - cyberheist-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      PORT: 8080
+      ApiSettings__BaseUrl: "http://cyberheist-api:8080"
+    ports:
+      - "8081:8080"
+
+volumes:
+  cyberheist_pgdata:

@@ -1,0 +1,51 @@
+# Render Blueprint — CyberHeist (API + Blazor Web)
+# Harici ücretsiz PostgreSQL (Neon / Supabase / Render Postgres) ile tek tıkla dağıtım şablonu.
+
+services:
+  - type: web
+    name: cyberheist-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: PostgreSQL
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: CyberHeist.Api
+      - key: Jwt__Audience
+        value: CyberHeist.Client
+      - key: Jwt__ExpireMinutes
+        value: "120"
+      - key: Swagger__Enabled
+        value: "true"
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: Seed__AdminEmail
+        value: admin@cyberheist.local
+      - key: Seed__AdminPassword
+        sync: false
+      - key: Seed__UserEmail
+        value: hacker@cyberheist.local
+      - key: Seed__UserPassword
+        sync: false
+
+  - type: web
+    name: cyberheist-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile.web
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ApiSettings__BaseUrl
+        sync: false
