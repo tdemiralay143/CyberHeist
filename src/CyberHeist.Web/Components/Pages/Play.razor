@@ -186,6 +186,11 @@ else
                    BoardEffectClass="@_boardEffectClass"
                    CountdownText="@_countdownText"
                    IsCountdownGo="_isCountdownGo"
+                   ToastTitle="@_skillToastTitle"
+                   ToastSubtitle="@_skillToastSubtitle"
+                   ToastTone="@_skillToastTone"
+                   ToastIconPath="@_skillToastIconPath"
+                   ToastVersion="_skillToastVersion"
                    ShowOverlay="isGameOver">
             <OverlayContent>
                 @if (isGameOver)
@@ -358,6 +363,13 @@ else
     private bool _musicEnabled = true;
     private string _boardEffectClass = string.Empty;
     private int _boardEffectTicksRemaining;
+    private string? _skillToastTitle;
+    private string? _skillToastSubtitle;
+    private string _skillToastTone = "cyan";
+    private string? _skillToastIconPath;
+    private int _skillToastVersion;
+    private int _toastRemainingTicks;
+    private int _previousEmpCharges;
     private string? _countdownText;
     private bool _isCountingDown;
     private bool _isCountdownGo;
@@ -564,6 +576,8 @@ else
             _state = GameEngine.InitializeNewGame(request, heatmap);
             _boardEffectClass = string.Empty;
             _boardEffectTicksRemaining = 0;
+            ClearSkillToast();
+            _previousEmpCharges = _state.Players.FirstOrDefault(p => p.PlayerId == 1)?.EmpCharges ?? 0;
             _showSetupPanel = false;
 
             await StopMusicSafeAsync();
@@ -696,6 +710,8 @@ else
             await StopGameLoopAsync();
 
             _state = GameEngine.RestoreFromSnapshot(snapshot, heatmap);
+            ClearSkillToast();
+            _previousEmpCharges = _state.Players.FirstOrDefault(p => p.PlayerId == 1)?.EmpCharges ?? 0;
             _lastRequest = new NewGameRequestDto(
                 snapshot.Mode,
                 snapshot.Difficulty,
@@ -786,18 +802,47 @@ else
                             }
                         }
 
-                        if (_state.TickSoundCues.Count > 0)
+                        if (_toastRemainingTicks > 0)
                         {
-                            ApplyVisualEffectFromCues(_state.TickSoundCues);
+                            _toastRemainingTicks--;
+                            if (_toastRemainingTicks == 0)
+                            {
+                                ClearSkillToast();
+                            }
+                        }
+
+                        int currentEmpCharges = _state.Players.FirstOrDefault(p => p.PlayerId == 1)?.EmpCharges ?? 0;
+                        bool empPickedUp = currentEmpCharges > _previousEmpCharges;
+                        _previousEmpCharges = currentEmpCharges;
+
+                        if (_state.TickSoundCues.Count > 0 || empPickedUp)
+                        {
+                            if (_state.TickSoundCues.Count > 0)
+                            {
+                                ApplyVisualEffectFromCues(_state.TickSoundCues);
+                            }
+
+                            TriggerSkillToastFromTick(_state.TickSoundCues, empPickedUp);
 
                             if (_soundEnabled)
                             {
-                                await PlaySoundCuesAsync(_state.TickSoundCues);
+                                if (empPickedUp)
+                                {
+                                    var cuesWithPickup = new List<string>(_state.TickSoundCues.Count + 1);
+                                    cuesWithPickup.AddRange(_state.TickSoundCues);
+                                    cuesWithPickup.Add("skill_pickup");
+                                    await PlaySoundCuesAsync(cuesWithPickup);
+                                }
+                                else
+                                {
+                                    await PlaySoundCuesAsync(_state.TickSoundCues);
+                                }
                             }
                         }
 
                         if (_state.Status is GameStatus.Won or GameStatus.Lost)
                         {
+                            ClearSkillToast();
                             shouldExitLoop = true;
 
                             if (_state.Status == GameStatus.Won)
@@ -1022,6 +1067,73 @@ else
         }
     }
 
+    private void ShowSkillToast(string iconPath, string title, string subtitle, string tone)
+    {
+        _skillToastIconPath = iconPath;
+        _skillToastTitle = title;
+        _skillToastSubtitle = subtitle;
+        _skillToastTone = tone;
+        _skillToastVersion++;
+        _toastRemainingTicks = 19;
+    }
+
+    private void ClearSkillToast()
+    {
+        _skillToastTitle = null;
+        _skillToastSubtitle = null;
+        _skillToastIconPath = null;
+        _skillToastTone = "cyan";
+        _toastRemainingTicks = 0;
+    }
+
+    private void TriggerSkillToastFromTick(IReadOnlyList<string> cues, bool empPickedUp)
+    {
+        bool hasExitOpen = false;
+        bool hasOverclock = false;
+        bool hasVpn = false;
+        bool hasPortal = false;
+
+        for (int i = 0; i < cues.Count; i++)
+        {
+            switch (cues[i])
+            {
+                case "exit_open":
+                    hasExitOpen = true;
+                    break;
+                case "overclock":
+                    hasOverclock = true;
+                    break;
+                case "vpn":
+                    hasVpn = true;
+                    break;
+                case "portal":
+                    hasPortal = true;
+                    break;
+            }
+        }
+
+        if (hasExitOpen)
+        {
+            ShowSkillToast("images/sprites/exit-open.svg", "ÇIKIŞ KAPISI AÇILDI", "5/5 Sunucu hacklendi — Kaç!", "green");
+        }
+        else if (hasOverclock)
+        {
+            ShowSkillToast("images/sprites/overclock.svg", "TURBO OVERCLOCK", "+200 Puan · Kombo +0.5x", "gold");
+        }
+        else if (hasVpn)
+        {
+            ShowSkillToast("images/sprites/vpn-mask.svg", "VPN MASKESİ AKTİF", "Botlar seni göremiyor", "purple");
+        }
+        else if (hasPortal)
+        {
+            ShowSkillToast("images/sprites/portal.svg", "SİBER PORTAL", "Kuantum ışınlanma tamamlandı", "cyan");
+        }
+        else if (empPickedUp)
+        {
+            ShowSkillToast("images/sprites/emp-charge.svg", "+1 EMP ŞARJI", "Space ile botları sersemlet", "cyan");
+        }
+    }
+
     private void HandleToggleHeatmap()
     {
         if (_state is null)
@@ -1042,6 +1154,7 @@ else
 
         GameEngine.TriggerEmp(0);
         _state = GameEngine.CurrentState;
+        _previousEmpCharges = _state.Players.FirstOrDefault(p => p.PlayerId == 1)?.EmpCharges ?? 0;
 
         if (_state.TickSoundCues.Count > 0)
         {

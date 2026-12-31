@@ -1079,6 +1079,37 @@ window.cyberHeistSound = (function () {
                     break;
                 }
 
+                case 'skill_pickup': {
+                    // Tok + parlak yankılı siber güçlenme onay tınısı (karanlık gerilim estetiği)
+                    playGlassMicroClick(ctx, 0.055, 1850, 0);
+                    playCleanTone(ctx, {
+                        type: 'sine',
+                        startFreq: 146.83,
+                        endFreq: 220.00,
+                        offset: 0.0,
+                        duration: 0.34,
+                        volume: 0.15,
+                        filterStart: 520,
+                        filterEnd: 240,
+                        attack: 0.012,
+                        reverb: 0.55
+                    });
+                    playGlassBellNote(ctx, 440.00, { offset: 0.02, duration: 0.58, volume: 0.12, reverb: 0.84 });
+                    playGlassBellNote(ctx, 587.33, { offset: 0.085, duration: 0.68, volume: 0.13, reverb: 0.88 });
+                    playCleanTone(ctx, {
+                        type: 'triangle',
+                        startFreq: 659.25,
+                        offset: 0.13,
+                        duration: 0.42,
+                        volume: 0.06,
+                        filterStart: 2400,
+                        filterEnd: 900,
+                        attack: 0.01,
+                        reverb: 0.82
+                    });
+                    break;
+                }
+
                 case 'exit_open': {
                     // Kasa kilidi açılma — derin saf sine temel + çözülen kristal akor
                     playCleanTone(ctx, {

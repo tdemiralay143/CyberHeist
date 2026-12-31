@@ -48,6 +48,33 @@
                 }
             </div>
 
+            @if (!string.IsNullOrEmpty(ToastTitle))
+            {
+                string safeTone = ToastTone switch
+                {
+                    "purple" => "ch-skill-toast-purple",
+                    "gold" => "ch-skill-toast-gold",
+                    "green" => "ch-skill-toast-green",
+                    _ => "ch-skill-toast-cyan"
+                };
+                <div @key="ToastVersion" class="ch-skill-toast @safeTone" role="status" aria-live="polite">
+                    @if (!string.IsNullOrEmpty(ToastIconPath))
+                    {
+                        <span class="ch-skill-toast-icon-wrap" aria-hidden="true">
+                            <img src="@ToastIconPath" alt="" class="ch-skill-toast-icon" draggable="false" />
+                        </span>
+                    }
+                    <div class="ch-skill-toast-body">
+                        <div class="ch-skill-toast-title font-monospace">@ToastTitle</div>
+                        @if (!string.IsNullOrEmpty(ToastSubtitle))
+                        {
+                            <div class="ch-skill-toast-sub">@ToastSubtitle</div>
+                        }
+                    </div>
+                    <span class="ch-skill-toast-bar" aria-hidden="true"></span>
+                </div>
+            }
+
             @if (!string.IsNullOrEmpty(CountdownText))
             {
                 <div class="ch-countdown-overlay" role="status" aria-live="assertive" aria-label="Operasyon geri sayımı">
@@ -173,6 +200,21 @@
 
     [Parameter]
     public bool IsCountdownGo { get; set; }
+
+    [Parameter]
+    public string? ToastTitle { get; set; }
+
+    [Parameter]
+    public string? ToastSubtitle { get; set; }
+
+    [Parameter]
+    public string ToastTone { get; set; } = "cyan";
+
+    [Parameter]
+    public string? ToastIconPath { get; set; }
+
+    [Parameter]
+    public int ToastVersion { get; set; }
 
     [Parameter]
     public bool ShowOverlay { get; set; }
