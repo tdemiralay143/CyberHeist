@@ -107,6 +107,10 @@ namespace CyberHeist.Infrastructure.Persistence.Migrations
                     b.Property<int>("Score")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("SecondPlayerName")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ServersHacked")
                         .HasColumnType("INTEGER");
 

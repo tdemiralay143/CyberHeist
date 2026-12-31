@@ -63,7 +63,8 @@ public sealed class GameScoreRepository : IGameScoreRepository
                     score.ElapsedSeconds,
                     score.ServersHacked,
                     score.IsVictory,
-                    score.PlayedAtUtc
+                    score.PlayedAtUtc,
+                    score.SecondPlayerName
                 })
             .OrderByDescending(x => x.Score)
             .ThenBy(x => x.ElapsedSeconds)
@@ -81,7 +82,8 @@ public sealed class GameScoreRepository : IGameScoreRepository
                 x.ElapsedSeconds,
                 x.ServersHacked,
                 x.IsVictory,
-                x.PlayedAtUtc))
+                x.PlayedAtUtc,
+                x.SecondPlayerName))
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);

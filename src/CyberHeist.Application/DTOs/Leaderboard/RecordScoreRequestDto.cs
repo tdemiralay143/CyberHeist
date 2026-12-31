@@ -20,4 +20,6 @@ public sealed record RecordScoreRequestDto(
     [Required(ErrorMessage = "Harita anahtarı zorunludur.")]
     [StringLength(40, MinimumLength = 1, ErrorMessage = "Harita anahtarı en fazla 40 karakter olabilir.")]
     string MapKey,
-    IReadOnlyList<HeatmapCellDto>? SessionHeatmapVisits = null);
+    IReadOnlyList<HeatmapCellDto>? SessionHeatmapVisits = null,
+    [StringLength(50, ErrorMessage = "2. oyuncu adı en fazla 50 karakter olabilir.")]
+    string? SecondPlayerName = null);

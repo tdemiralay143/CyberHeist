@@ -14,4 +14,5 @@ public sealed record LeaderboardEntryDto(
     double ElapsedSeconds,
     int ServersHacked,
     bool IsVictory,
-    DateTime PlayedAtUtc);
+    DateTime PlayedAtUtc,
+    string? SecondPlayerName = null);

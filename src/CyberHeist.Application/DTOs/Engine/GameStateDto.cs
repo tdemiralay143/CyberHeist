@@ -33,4 +33,5 @@ public sealed record GameStateDto(
     string MissionRank,
     IReadOnlyList<TerminalEventDto> TerminalEvents,
     IReadOnlyList<string> TickSoundCues,
-    bool IsLaserActive = false);
+    bool IsLaserActive = false,
+    string? SecondPlayerName = null);

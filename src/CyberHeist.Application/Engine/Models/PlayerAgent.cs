@@ -6,6 +6,7 @@ namespace CyberHeist.Application.Engine.Models;
 public sealed class PlayerAgent
 {
     public int PlayerId { get; init; }
+    public string DisplayName { get; set; } = string.Empty;
     public PlayerRole Role { get; init; }
     public GridPosition Position { get; set; }
     public bool IsAiControlled { get; init; }

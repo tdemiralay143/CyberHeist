@@ -15,7 +15,8 @@ public sealed record PlayerRenderDto(
     bool IsCaught,
     bool HasExited,
     int EmpCharges = 0,
-    double OverclockRemainingSeconds = 0.0)
+    double OverclockRemainingSeconds = 0.0,
+    string? DisplayName = null)
 {
     public bool IsOverclockActive => OverclockRemainingSeconds > 0.001;
 }

@@ -16,6 +16,9 @@ public sealed class GameScoreConfiguration : IEntityTypeConfiguration<GameScore>
             .IsRequired()
             .HasMaxLength(450);
 
+        builder.Property(e => e.SecondPlayerName)
+            .HasMaxLength(50);
+
         builder.HasIndex(e => new { e.GameMode, e.Difficulty, e.Score })
             .HasDatabaseName("IX_GameScores_Mode_Difficulty_Score");
 

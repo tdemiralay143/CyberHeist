@@ -29,6 +29,7 @@ public sealed class GameStateSnapshotDto
     public long TickCount { get; set; }
     public string? WinnerMessage { get; set; }
     public string? StatusMessage { get; set; }
+    public string? SecondPlayerName { get; set; }
     public List<PlayerSnapshotDto> Players { get; set; } = [];
     public List<BotSnapshotDto> Bots { get; set; } = [];
     public List<FootprintSnapshotDto> Footprints { get; set; } = [];

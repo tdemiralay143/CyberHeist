@@ -3410,6 +3410,15 @@ html, body {
     box-shadow: 0 0 8px rgba(224, 145, 90, 0.3);
 }
 
+.ch-p2-badge {
+    background: rgba(255, 46, 166, 0.16);
+    color: var(--ch-neon-magenta-soft, #ff7ae5);
+    border: 1px solid rgba(255, 46, 166, 0.45);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 10px rgba(255, 46, 166, 0.18);
+}
+
 @media (max-width: 576px) {
     .ch-red-alert-strip {
         top: 5px;

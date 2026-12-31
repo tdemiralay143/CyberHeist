@@ -38,10 +38,13 @@ public sealed class LeaderboardService : ILeaderboardService
 
         ArgumentNullException.ThrowIfNull(request);
 
+        string? secondPlayerName = NormalizeSecondPlayerName(request.GameMode, request.SecondPlayerName);
+
         var scoreEntity = new GameScore
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            SecondPlayerName = secondPlayerName,
             GameMode = request.GameMode,
             Difficulty = request.Difficulty,
             RivalDifficulty = request.RivalDifficulty,
@@ -100,5 +103,21 @@ public sealed class LeaderboardService : ILeaderboardService
         }
 
         return _scoreRepository.GetUserLevelProgressAsync(userId, cancellationToken);
+    }
+
+    private static string? NormalizeSecondPlayerName(GameMode gameMode, string? rawName)
+    {
+        if (gameMode is not (GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric))
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            return null;
+        }
+
+        string trimmed = rawName.Trim();
+        return trimmed.Length > 50 ? trimmed[..50] : trimmed;
     }
 }

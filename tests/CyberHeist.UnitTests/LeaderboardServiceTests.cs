@@ -137,6 +137,120 @@ public sealed class LeaderboardServiceTests
             service.GetUserLevelProgressAsync(" "));
     }
 
+    [Theory]
+    [InlineData(GameMode.LocalTwoPlayer, "  Shadow_2  ", "Shadow_2")]
+    [InlineData(GameMode.LocalAsymmetric, "  CyberGuard  ", "CyberGuard")]
+    [InlineData(GameMode.LocalTwoPlayer, "   ", null)]
+    [InlineData(GameMode.SinglePlayer, "Shadow_2", null)]
+    [InlineData(GameMode.VsAi, "Shadow_2", null)]
+    public async Task RecordMatchResultAsync_SecondPlayerName_SavedOnlyForLocalTwoPlayerModesAndTrimmed(
+        GameMode mode,
+        string? inputName,
+        string? expectedSavedName)
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var service = new LeaderboardService(scoreRepo, new FakeHeatmapRepository(), new FakeUnitOfWork());
+
+        var request = new RecordScoreRequestDto(
+            GameMode: mode,
+            Difficulty: DifficultyLevel.Medium,
+            RivalDifficulty: mode == GameMode.VsAi ? DifficultyLevel.Medium : null,
+            LevelNumber: 1,
+            Score: 1500,
+            ElapsedSeconds: 42.5,
+            ServersHacked: 5,
+            IsVictory: true,
+            MapKey: "level-1-medium",
+            SessionHeatmapVisits: null,
+            SecondPlayerName: inputName);
+
+        await service.RecordMatchResultAsync("user-42", request);
+
+        Assert.Single(scoreRepo.Scores);
+        Assert.Equal(expectedSavedName, scoreRepo.Scores[0].SecondPlayerName);
+    }
+
+    [Fact]
+    public async Task RecordMatchResultAsync_SecondPlayerNameExceeds50Chars_TruncatesTo50Chars()
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var service = new LeaderboardService(scoreRepo, new FakeHeatmapRepository(), new FakeUnitOfWork());
+        string longName = new string('A', 65);
+
+        var request = new RecordScoreRequestDto(
+            GameMode: GameMode.LocalTwoPlayer,
+            Difficulty: DifficultyLevel.Easy,
+            RivalDifficulty: null,
+            LevelNumber: 1,
+            Score: 1200,
+            ElapsedSeconds: 35.0,
+            ServersHacked: 5,
+            IsVictory: true,
+            MapKey: "level-1-easy",
+            SessionHeatmapVisits: null,
+            SecondPlayerName: $"  {longName}  ");
+
+        await service.RecordMatchResultAsync("user-42", request);
+
+        Assert.Single(scoreRepo.Scores);
+        Assert.NotNull(scoreRepo.Scores[0].SecondPlayerName);
+        Assert.Equal(50, scoreRepo.Scores[0].SecondPlayerName!.Length);
+    }
+
+    [Theory]
+    [InlineData(GameMode.LocalTwoPlayer)]
+    [InlineData(GameMode.LocalAsymmetric)]
+    public async Task RecordMatchResultAsync_TwoPlayerMode_TrimsAndPersistsSecondPlayerName(GameMode mode)
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var service = new LeaderboardService(scoreRepo, new FakeHeatmapRepository(), new FakeUnitOfWork());
+
+        var request = new RecordScoreRequestDto(
+            mode,
+            DifficultyLevel.Medium,
+            null,
+            LevelNumber: 3,
+            Score: 2100,
+            ElapsedSeconds: 55.2,
+            ServersHacked: 5,
+            IsVictory: true,
+            MapKey: "dc-gamma",
+            SessionHeatmapVisits: null,
+            SecondPlayerName: "  CyberGhost  ");
+
+        await service.RecordMatchResultAsync("user-42", request);
+
+        Assert.Single(scoreRepo.Scores);
+        Assert.Equal("CyberGhost", scoreRepo.Scores[0].SecondPlayerName);
+    }
+
+    [Theory]
+    [InlineData(GameMode.SinglePlayer)]
+    [InlineData(GameMode.VsAi)]
+    public async Task RecordMatchResultAsync_NonLocalTwoPlayerMode_IgnoresSecondPlayerName(GameMode mode)
+    {
+        var scoreRepo = new FakeGameScoreRepository();
+        var service = new LeaderboardService(scoreRepo, new FakeHeatmapRepository(), new FakeUnitOfWork());
+
+        var request = new RecordScoreRequestDto(
+            mode,
+            DifficultyLevel.Medium,
+            mode == GameMode.VsAi ? DifficultyLevel.Medium : null,
+            LevelNumber: 1,
+            Score: 1500,
+            ElapsedSeconds: 48.0,
+            ServersHacked: 5,
+            IsVictory: true,
+            MapKey: "dc-alpha",
+            SessionHeatmapVisits: null,
+            SecondPlayerName: "CyberGhost");
+
+        await service.RecordMatchResultAsync("user-42", request);
+
+        Assert.Single(scoreRepo.Scores);
+        Assert.Null(scoreRepo.Scores[0].SecondPlayerName);
+    }
+
     private sealed class FakeGameScoreRepository : IGameScoreRepository
     {
         public List<GameScore> Scores { get; } = [];

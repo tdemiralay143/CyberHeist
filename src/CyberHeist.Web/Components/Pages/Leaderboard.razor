@@ -21,6 +21,7 @@
             <option value="">Tüm Modlar</option>
             <option value="@GameMode.SinglePlayer">Tek Kişilik</option>
             <option value="@GameMode.LocalTwoPlayer">2 Kişilik Lokal</option>
+            <option value="@GameMode.LocalAsymmetric">2 Kişilik Asimetrik</option>
             <option value="@GameMode.VsAi">Bilgisayara Karşı</option>
         </select>
 
@@ -93,7 +94,13 @@ else
                         };
                         <tr class="@rankRowClass">
                             <td><span class="@rankPillClass">@rank</span></td>
-                            <td class="fw-semibold text-info">@entry.PlayerDisplayName</td>
+                            <td class="fw-semibold text-info">
+                                <span>@entry.PlayerDisplayName</span>
+                                @if (!string.IsNullOrWhiteSpace(entry.SecondPlayerName))
+                                {
+                                    <span class="badge ms-2 ch-p2-badge">vs @entry.SecondPlayerName</span>
+                                }
+                            </td>
                             <td>@GameDisplayHelper.TranslateMode(entry.GameMode)</td>
                             <td>@GameDisplayHelper.TranslateDifficulty(entry.Difficulty)</td>
                             <td>@entry.LevelNumber</td>

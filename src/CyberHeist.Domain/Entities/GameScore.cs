@@ -6,6 +6,7 @@ public sealed class GameScore
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string UserId { get; set; } = string.Empty;
+    public string? SecondPlayerName { get; set; }
     public GameMode GameMode { get; set; }
     public DifficultyLevel Difficulty { get; set; }
     public DifficultyLevel? RivalDifficulty { get; set; }

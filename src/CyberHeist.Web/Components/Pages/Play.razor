@@ -51,6 +51,10 @@ else
                     <span class="ch-tac-dot @(_state.IsRedAlert ? "ch-tac-dot-alert" : isPaused ? "ch-tac-dot-paused" : "ch-tac-dot-live")" aria-hidden="true"></span>
                     @_state.MapName
                 </span>
+                @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric && !string.IsNullOrWhiteSpace(_lastRequest.SecondPlayerName))
+                {
+                    <span class="badge ch-p2-badge font-monospace" title="2. Oyuncu">vs @_lastRequest.SecondPlayerName</span>
+                }
             </div>
 
             <div class="ch-tactical-group ch-tac-servers" title="Hacklenen sunucu ilerlemesi (@_state.ServersHackedTotal / @_state.TotalServers)">
@@ -218,6 +222,12 @@ else
                                         @(isVictory ? "GÖREV TAMAMLANDI" : "BAĞLANTI KESİLDİ")
                                     </h4>
                                     <div class="small text-light opacity-75">@_state.WinnerMessage</div>
+                                    @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric && !string.IsNullOrWhiteSpace(_lastRequest.SecondPlayerName))
+                                    {
+                                        <div class="mt-1">
+                                            <span class="badge ch-p2-badge font-monospace">vs @_lastRequest.SecondPlayerName</span>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -895,6 +905,9 @@ else
         {
             var p1 = finalState.Players.FirstOrDefault(p => p.PlayerId == 1);
             var visits = GameEngine.DrainSessionHeatmapVisits();
+            string? secondPlayerName = finalState.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric
+                ? _lastRequest.SecondPlayerName
+                : null;
 
             var request = new RecordScoreRequestDto(
                 GameMode: finalState.Mode,
@@ -906,7 +919,8 @@ else
                 ServersHacked: p1?.ServersHacked ?? 0,
                 IsVictory: finalState.Status == GameStatus.Won,
                 MapKey: finalState.MapKey,
-                SessionHeatmapVisits: visits);
+                SessionHeatmapVisits: visits,
+                SecondPlayerName: secondPlayerName);
 
             var result = await LeaderboardApiClient.RecordMatchResultAsync(request, _accessToken);
             if (!result.IsSuccess)

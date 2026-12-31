@@ -7,4 +7,5 @@ public sealed record NewGameRequestDto(
     DifficultyLevel Difficulty = DifficultyLevel.Medium,
     DifficultyLevel? RivalDifficulty = DifficultyLevel.Medium,
     int LevelNumber = 1,
-    string MapKey = "dc-alpha");
+    string MapKey = "dc-alpha",
+    string? SecondPlayerName = null);

@@ -44,6 +44,22 @@
                     </select>
                 </div>
             }
+
+            @if (_selectedMode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
+            {
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="setup-second-player">2. Oyuncu Kullanıcı Adı</label>
+                    <input id="setup-second-player"
+                           type="text"
+                           class="form-control"
+                           maxlength="50"
+                           placeholder="Örn: Shadow_2 (Liderlik tablosunda görünür)"
+                           @bind="_secondPlayerName" />
+                    <div class="form-text text-secondary">
+                        Boş bırakılırsa @(_selectedMode == GameMode.LocalAsymmetric ? "\"Güvenlik Operatörü\"" : "\"Oyuncu 2\"") kullanılır.
+                    </div>
+                </div>
+            }
         </div>
 
         @{
@@ -250,6 +266,7 @@
     private GameMode _selectedMode = GameMode.SinglePlayer;
     private DifficultyLevel _selectedDifficulty = DifficultyLevel.Easy;
     private DifficultyLevel _selectedRivalDifficulty = DifficultyLevel.Easy;
+    private string _secondPlayerName = string.Empty;
     private int _selectedLevel = 1;
     private int _activeChapterIndex;
 
@@ -345,12 +362,18 @@
         int clampedLevel = Math.Clamp(_selectedLevel, 1, CurrentMaxUnlockedLevel);
         string selectedMapKey = DataCenterMapGenerator.GetLevelMapKey(clampedLevel);
 
+        string? secondPlayerName = _selectedMode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric
+            && !string.IsNullOrWhiteSpace(_secondPlayerName)
+            ? _secondPlayerName.Trim()
+            : null;
+
         var request = new NewGameRequestDto(
             Mode: _selectedMode,
             Difficulty: _selectedDifficulty,
             RivalDifficulty: _selectedMode == GameMode.VsAi ? _selectedRivalDifficulty : null,
             LevelNumber: clampedLevel,
-            MapKey: selectedMapKey);
+            MapKey: selectedMapKey,
+            SecondPlayerName: secondPlayerName);
 
         return OnStartGame.InvokeAsync(request);
     }

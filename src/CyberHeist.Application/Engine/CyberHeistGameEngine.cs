@@ -128,10 +128,14 @@ public sealed class CyberHeistGameEngine : IGameEngine
         LoadHistoricalHeatmap(historicalHeatmap);
 
         int initialEmpCharges = _difficulty == DifficultyLevel.Hard ? 0 : 1;
+        string? secondPlayerName = string.IsNullOrWhiteSpace(request.SecondPlayerName)
+            ? null
+            : request.SecondPlayerName.Trim();
 
         _players.Add(new PlayerAgent
         {
             PlayerId = 1,
+            DisplayName = "Oyuncu 1",
             Role = PlayerRole.EthicalHacker,
             Position = generatedMap.PlayerOneSpawn,
             IsAiControlled = false,
@@ -143,6 +147,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             _players.Add(new PlayerAgent
             {
                 PlayerId = 2,
+                DisplayName = secondPlayerName ?? "Oyuncu 2",
                 Role = PlayerRole.EthicalHacker,
                 Position = generatedMap.PlayerTwoSpawn,
                 IsAiControlled = false,
@@ -154,6 +159,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             _players.Add(new PlayerAgent
             {
                 PlayerId = 2,
+                DisplayName = "Rakip YZ",
                 Role = PlayerRole.RivalHacker,
                 Position = generatedMap.PlayerTwoSpawn,
                 IsAiControlled = true,
@@ -165,6 +171,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             _players.Add(new PlayerAgent
             {
                 PlayerId = 2,
+                DisplayName = secondPlayerName ?? "Güvenlik Operatörü",
                 Role = PlayerRole.SecurityOperator,
                 Position = generatedMap.PlayerTwoSpawn,
                 IsAiControlled = false,
@@ -276,9 +283,16 @@ public sealed class CyberHeistGameEngine : IGameEngine
         _players.Clear();
         foreach (var p in snapshot.Players)
         {
+            string defaultDisplayName = p.Role == PlayerRole.SecurityOperator
+                ? "Güvenlik Operatörü"
+                : p.IsAiControlled
+                    ? "Rakip YZ"
+                    : $"Oyuncu {p.PlayerId}";
+
             _players.Add(new PlayerAgent
             {
                 PlayerId = p.PlayerId,
+                DisplayName = defaultDisplayName,
                 Role = p.Role,
                 Position = new GridPosition(p.X, p.Y),
                 IsAiControlled = p.IsAiControlled,
@@ -815,12 +829,15 @@ public sealed class CyberHeistGameEngine : IGameEngine
         {
             var hacker = _players[0];
             var securityOperator = _players[1];
+            string operatorLabel = string.IsNullOrWhiteSpace(securityOperator.DisplayName)
+                ? "Güvenlik Operatörü"
+                : securityOperator.DisplayName;
 
             if (hacker.IsActive && securityOperator.IsActive && hacker.Position == securityOperator.Position)
             {
                 hacker.IsCaught = true;
-                _statusMessage = "Güvenlik Operatörü, Etik Hacker'ı fiziksel temasla yakaladı!";
-                AddTerminalEvent("danger", "🚨 Güvenlik Operatörü Etik Hacker'ı yakaladı!");
+                _statusMessage = $"{operatorLabel}, Etik Hacker'ı fiziksel temasla yakaladı!";
+                AddTerminalEvent("danger", $"🚨 {operatorLabel} Etik Hacker'ı yakaladı!");
                 AddSoundCue("lose");
             }
         }
@@ -851,6 +868,10 @@ public sealed class CyberHeistGameEngine : IGameEngine
         if (_mode == GameMode.LocalAsymmetric)
         {
             var hacker = _players[0];
+            string operatorLabel = _players.Count >= 2 && !string.IsNullOrWhiteSpace(_players[1].DisplayName)
+                ? _players[1].DisplayName
+                : "Güvenlik Operatörü";
+
             if (hacker.HasExited)
             {
                 _status = GameStatus.Won;
@@ -861,7 +882,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             else if (hacker.IsCaught)
             {
                 _status = GameStatus.Lost;
-                _winnerMessage = "Güvenlik Operatörü kazandı! Etik Hacker yakalandı.";
+                _winnerMessage = $"{operatorLabel} kazandı! Etik Hacker yakalandı.";
                 AddSoundCue("lose");
             }
 
@@ -897,7 +918,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
 
     private void ResolveCompetitiveWinner(PlayerAgent p1, PlayerAgent p2)
     {
-        string p2Label = _mode == GameMode.VsAi ? "Rakip YZ" : "Oyuncu 2";
+        string p2Label = !string.IsNullOrWhiteSpace(p2.DisplayName)
+            ? p2.DisplayName
+            : (_mode == GameMode.VsAi ? "Rakip YZ" : "Oyuncu 2");
 
         if (p1.HasExited && !p2.HasExited)
         {
@@ -1041,7 +1064,8 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 p.IsCaught,
                 p.HasExited,
                 p.EmpCharges,
-                p.OverclockRemainingSeconds)).ToList(),
+                p.OverclockRemainingSeconds,
+                p.DisplayName)).ToList(),
             Bots: _bots.Select(b => new BotRenderDto(
                 b.BotId,
                 b.Name,
