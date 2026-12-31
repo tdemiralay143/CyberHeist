@@ -30,13 +30,9 @@ window.cyberHeistSound = (function () {
         if (lvl <= 0) {
             return 0;
         }
-        if (lvl <= 2) {
-            return 1;
-        }
-        if (lvl <= 4) {
-            return 2;
-        }
-        return 3;
+        // Her 10 bölümde bir (Bölge 1: 1-10, Bölge 2: 11-20, ..., Bölge 10: 91-100) müzik teması değişir
+        const chapterIndex = Math.floor((lvl - 1) / 10);
+        return (chapterIndex % 3) + 1;
     }
 
     const LEVEL_THEMES = {
@@ -46,17 +42,17 @@ window.cyberHeistSound = (function () {
             volume: 0.24
         },
         1: {
-            name: 'Gizli Sızma (Bölüm 1-2)',
+            name: 'Gizli Sızma Teması',
             stepMs: 520,
             volume: 0.23
         },
         2: {
-            name: 'Yüksek Dikkat (Bölüm 3-4)',
+            name: 'Yüksek Dikkat Teması',
             stepMs: 360,
             volume: 0.24
         },
         3: {
-            name: 'Final Protokolü (Bölüm 5-6)',
+            name: 'Final Protokolü Teması',
             stepMs: 260,
             volume: 0.25
         }
