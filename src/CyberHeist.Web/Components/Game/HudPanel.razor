@@ -1,240 +1,107 @@
 @using System.Globalization
-@using CyberHeist.Web.Helpers
 
 @if (State is not null)
 {
     var p1 = State.Players.FirstOrDefault(p => p.PlayerId == 1);
     var p2 = State.Players.FirstOrDefault(p => p.PlayerId == 2);
-    var securityConfig = DifficultyPresets.GetSecurityConfig(State.Difficulty);
     int empCharges = p1?.EmpCharges ?? 0;
     bool canTriggerEmp = State.Status == GameStatus.Running && empCharges > 0;
 
-    <div class="d-flex flex-column gap-3">
-        <div class="ch-card ch-chamfer-card overflow-hidden">
-            <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
-                <span class="ch-hud-heading">@State.MapName</span>
-                <span class="badge ch-tac-level-badge font-monospace">Bölüm @State.LevelNumber</span>
+    <aside class="ch-hud-sidebar d-flex flex-column gap-2" aria-label="Taktiksel kontrol paneli">
+        @if (p2 is not null)
+        {
+            <div class="ch-card ch-hud-compact-card px-2 py-2 d-flex justify-content-between align-items-center small">
+                <span class="fw-semibold @(p2.Role == PlayerRole.SecurityOperator ? "text-danger" : "text-success") text-truncate me-2">
+                    @(p2.Role == PlayerRole.SecurityOperator
+                        ? "Operatör (&)"
+                        : p2.IsAiControlled ? "Rakip YZ (&)" : "Oyuncu 2 (&)")
+                </span>
+                <span class="d-inline-flex align-items-center gap-1 flex-shrink-0 font-monospace">
+                    <span class="badge text-bg-dark border @(p2.Role == PlayerRole.SecurityOperator ? "border-danger" : "border-success")">@p2.Score p</span>
+                    <span class="badge text-bg-dark border border-secondary">S:@p2.ServersHacked</span>
+                </span>
             </div>
-            <div class="p-3">
-                <div class="d-flex justify-content-between mb-2">
-                    <span class="text-secondary">Toplanan Sunucu</span>
-                    <span class="fw-bold @(State.IsExitOpen ? "text-success" : "text-warning")">
-                        @State.ServersHackedTotal / @State.TotalServers
-                        @(State.IsExitOpen ? " (ÇIKIŞ AÇIK)" : "")
-                    </span>
-                </div>
-                <div class="progress mb-3" style="height: 8px;">
-                    @{
-                        int serverPct = State.TotalServers > 0
-                            ? (int)Math.Round(100.0 * State.ServersHackedTotal / State.TotalServers)
-                            : 0;
-                    }
-                    <div class="progress-bar @(State.IsExitOpen ? "bg-success" : "bg-warning")"
-                         style="width: @serverPct%"></div>
-                </div>
+        }
 
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <span class="badge @(State.ComboMultiplier > 1.0 ? "ch-badge-combo-active" : "text-bg-dark border border-secondary") font-monospace">
-                        ⚡ Kombo x@(State.ComboMultiplier.ToString("0.0", CultureInfo.InvariantCulture))
-                    </span>
-                    <span class="badge @(State.AlertCount > 0 ? "text-bg-danger" : "text-bg-dark border border-secondary") font-monospace">
-                        🚨 Alarm: @State.AlertCount
-                    </span>
-                    @if (State.IsRedAlert)
-                    {
-                        <span class="badge text-bg-danger ch-badge-red-alert">KIRMIZI ALARM</span>
-                    }
-                </div>
+        <div class="ch-card ch-chamfer-card ch-hud-compact-card p-2">
+            <div class="ch-hud-mini-grid">
+                <button type="button"
+                        class="btn btn-sm ch-hud-ctrl-btn ch-hud-ctrl-span2 @(canTriggerEmp ? "btn-info text-dark fw-bold ch-btn-emp-ready" : "btn-outline-secondary")"
+                        disabled="@(!canTriggerEmp)"
+                        title="EMP şok dalgası gönder (Space)"
+                        @onclick="OnTriggerEmp">
+                    ⚡ EMP Şoku
+                    <span class="badge @(canTriggerEmp ? "text-bg-dark" : "text-bg-secondary") ms-1">@empCharges</span>
+                </button>
 
-                <div class="d-flex justify-content-between mb-1 small">
-                    <span class="text-secondary">Geçen Süre</span>
-                    <span class="font-monospace">@State.ElapsedSeconds.ToString("0.0") sn</span>
-                </div>
-                <div class="d-flex justify-content-between mb-2 small">
-                    <span class="text-secondary">Güvenlik Zorluğu</span>
-                    <span>@GameDisplayHelper.TranslateDifficulty(State.Difficulty)</span>
-                </div>
-
-                @if (p1 is not null)
+                @if (State.Status is GameStatus.Running or GameStatus.Paused)
                 {
-                    <hr class="border-secondary-subtle my-2" />
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="fw-semibold text-info">Oyuncu 1 (@@)</span>
-                        <span class="badge text-bg-dark border border-info">@p1.Score puan</span>
-                    </div>
-                    <div class="small text-secondary mb-2 d-flex flex-wrap align-items-center gap-2">
-                        <span>Sunucu: <strong class="text-light">@p1.ServersHacked</strong></span>
-                        <span class="badge text-bg-dark border border-info font-monospace">⚡ EMP: @p1.EmpCharges</span>
-                        @if (p1.IsCaught)
-                        {
-                            <span class="badge text-bg-danger">Yakalandı</span>
-                        }
-                        else if (p1.HasExited)
-                        {
-                            <span class="badge text-bg-success">Kaçtı</span>
-                        }
-                    </div>
-
-                    <div class="small d-flex justify-content-between mb-1">
-                        <span style="color: var(--ch-neon-purple);">VPN Görünmezlik</span>
-                        <span class="font-monospace">@(p1.IsVpnActive ? $"{p1.VpnRemainingSeconds:0.0} sn" : "Kapalı")</span>
-                    </div>
-                    <div class="progress mb-2" style="height: 7px;">
-                        @{
-                            int vpnPct = p1.IsVpnActive
-                                ? (int)Math.Clamp(Math.Round(100.0 * p1.VpnRemainingSeconds / securityConfig.VpnDurationSeconds), 0, 100)
-                                : 0;
-                        }
-                        <div class="progress-bar" style="width: @vpnPct%; background-color: var(--ch-neon-purple);"></div>
-                    </div>
-
-                    @if (p1.IsOverclockActive)
-                    {
-                        <div class="small d-flex justify-content-between mb-1">
-                            <span class="text-warning fw-semibold">⚡ Overclock Turbo</span>
-                            <span class="font-monospace text-warning">@($"{p1.OverclockRemainingSeconds:0.0} sn")</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 7px;">
-                            @{
-                                int ocPct = (int)Math.Clamp(Math.Round(100.0 * p1.OverclockRemainingSeconds / 5.0), 0, 100);
-                            }
-                            <div class="progress-bar ch-overclock-bar" style="width: @ocPct%;"></div>
-                        </div>
-                    }
+                    <button type="button"
+                            class="btn btn-sm ch-hud-ctrl-btn btn-outline-info"
+                            title="Oyunu duraklat / devam ettir (P)"
+                            @onclick="OnTogglePause">
+                        @(State.Status == GameStatus.Paused ? "▶ Devam" : "⏸ Duraklat")
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm ch-hud-ctrl-btn btn-outline-success"
+                            title="Mevcut ilerlemeyi kaydet"
+                            @onclick="OnOpenSaveModal">
+                        💾 Kaydet
+                    </button>
                 }
 
-                @if (p2 is not null)
-                {
-                    <hr class="border-secondary-subtle my-2" />
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="fw-semibold @(p2.Role == PlayerRole.SecurityOperator ? "text-danger" : "text-success")">
-                            @(p2.Role == PlayerRole.SecurityOperator
-                                ? "Güvenlik Operatörü (&)"
-                                : p2.IsAiControlled ? "Rakip YZ (&)" : "Oyuncu 2 (&)")
-                        </span>
-                        <span class="badge text-bg-dark border @(p2.Role == PlayerRole.SecurityOperator ? "border-danger" : "border-success")">@p2.Score puan</span>
-                    </div>
-                    <div class="small text-secondary">
-                        Sunucu: <strong class="text-light">@p2.ServersHacked</strong>
-                        @if (p2.IsCaught)
-                        {
-                            <span class="badge text-bg-danger ms-2">Yakalandı</span>
-                        }
-                        else if (p2.HasExited)
-                        {
-                            <span class="badge text-bg-success ms-2">Kaçtı</span>
-                        }
-                    </div>
-                }
+                <button type="button"
+                        class="btn btn-sm ch-hud-ctrl-btn @(State.ShowAiPaths ? "btn-warning text-dark fw-semibold" : "btn-outline-warning")"
+                        aria-pressed="@State.ShowAiPaths"
+                        title="Botların canlı A* rotasını göster/gizle"
+                        @onclick="OnToggleAiPaths">
+                    @(State.ShowAiPaths ? "YZ Yolu ✓" : "YZ Yolu")
+                </button>
+
+                <button type="button"
+                        class="btn btn-sm ch-hud-ctrl-btn @(State.ShowHeatmap ? "btn-danger fw-semibold" : "btn-outline-danger")"
+                        aria-pressed="@State.ShowHeatmap"
+                        title="Öğrenen devriye ısı haritasını göster/gizle"
+                        @onclick="OnToggleHeatmap">
+                    @(State.ShowHeatmap ? "Isı ✓" : "Isı Haritası")
+                </button>
+
+                <button type="button"
+                        class="btn btn-sm ch-hud-ctrl-btn @(UseVisualSprites ? "btn-outline-info" : "btn-outline-light")"
+                        aria-pressed="@UseVisualSprites"
+                        title="Görsel ikon / klasik ASCII görünümünü değiştir"
+                        @onclick="OnToggleVisualMode">
+                    @(UseVisualSprites ? "🎨 İkon" : "⌨ ASCII")
+                </button>
+
+                <button type="button"
+                        class="btn btn-sm ch-hud-ctrl-btn btn-outline-secondary"
+                        title="Yeni görev ve zorluk ayarları"
+                        @onclick="OnNewGameSetup">
+                    ⚙ Yeni Oyun
+                </button>
             </div>
         </div>
 
-        <div class="ch-card ch-chamfer-card p-3 d-grid gap-2">
-            <button type="button"
-                    class="btn @(canTriggerEmp ? "btn-info text-dark fw-bold ch-btn-emp-ready" : "btn-outline-secondary")"
-                    disabled="@(!canTriggerEmp)"
-                    @onclick="OnTriggerEmp">
-                ⚡ EMP Şoku (Space)
-                <span class="badge @(canTriggerEmp ? "text-bg-dark" : "text-bg-secondary") ms-1">@empCharges</span>
-            </button>
-
-            <div class="row g-2">
-                <div class="col-4 d-grid">
-                    <button type="button"
-                            class="btn btn-sm @(UseVisualSprites ? "btn-outline-info" : "btn-outline-light")"
-                            aria-pressed="@UseVisualSprites"
-                            title="Görsel ikon / klasik ASCII modu"
-                            @onclick="OnToggleVisualMode">
-                        @(UseVisualSprites ? "🎨 İkon" : "⌨ ASCII")
-                    </button>
-                </div>
-                <div class="col-4 d-grid">
-                    <button type="button"
-                            class="btn btn-sm @(SoundEnabled ? "btn-outline-success" : "btn-outline-secondary")"
-                            aria-pressed="@SoundEnabled"
-                            title="Ses efektlerini aç/kapat"
-                            @onclick="OnToggleSound">
-                        @(SoundEnabled ? "🔊 Ses" : "🔇 Ses")
-                    </button>
-                </div>
-                <div class="col-4 d-grid">
-                    <button type="button"
-                            class="btn btn-sm @(MusicEnabled ? "btn-outline-info ch-btn-music-active" : "btn-outline-secondary")"
-                            aria-pressed="@MusicEnabled"
-                            title="Arka plan müziğini aç/kapat"
-                            @onclick="OnToggleMusic">
-                        @(MusicEnabled ? "🎵 Açık" : "🎵 Kapalı")
-                    </button>
-                </div>
+        <div class="ch-card ch-chamfer-card ch-hud-compact-card overflow-hidden">
+            <div class="ch-card-header px-2 py-2 d-flex justify-content-between align-items-center">
+                <span class="ch-hud-heading ch-hud-heading-sm">BOT RADAR</span>
+                <span class="badge text-bg-dark border border-secondary-subtle font-monospace">@State.Bots.Count</span>
             </div>
-
-            <button type="button"
-                    class="btn btn-sm btn-outline-info d-flex justify-content-between align-items-center ch-track-btn"
-                    title="Sonraki cyberpunk müzik parçasına geç"
-                    @onclick="OnCycleMusicTrack">
-                <span>🎵 Parça Değiştir (@(MusicTrackIndex + 1)/3)</span>
-                <span class="badge text-bg-dark border border-info font-monospace">@MusicTrackName</span>
-            </button>
-
-            <div class="row g-2">
-                <div class="col-6 d-grid">
-                    <button type="button"
-                            class="btn btn-sm @(State.ShowAiPaths ? "btn-warning text-dark fw-semibold" : "btn-outline-warning")"
-                            aria-pressed="@State.ShowAiPaths"
-                            @onclick="OnToggleAiPaths">
-                        @(State.ShowAiPaths ? "YZ Yolu: Açık" : "YZ Yolu (A*)")
-                    </button>
-                </div>
-                <div class="col-6 d-grid">
-                    <button type="button"
-                            class="btn btn-sm @(State.ShowHeatmap ? "btn-danger fw-semibold" : "btn-outline-danger")"
-                            aria-pressed="@State.ShowHeatmap"
-                            @onclick="OnToggleHeatmap">
-                        @(State.ShowHeatmap ? "Isı Haritası: Açık" : "Isı Haritası")
-                    </button>
-                </div>
-            </div>
-
-            @if (State.Status is GameStatus.Running or GameStatus.Paused)
-            {
-                <div class="row g-2">
-                    <div class="col-6 d-grid">
-                        <button type="button" class="btn btn-sm btn-outline-info" @onclick="OnTogglePause">
-                            @(State.Status == GameStatus.Paused ? "▶ Devam Et" : "⏸ Duraklat (P)")
-                        </button>
-                    </div>
-                    <div class="col-6 d-grid">
-                        <button type="button" class="btn btn-sm btn-outline-success" @onclick="OnOpenSaveModal">
-                            💾 Kaydet
-                        </button>
-                    </div>
-                </div>
-            }
-
-            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="OnNewGameSetup">
-                Yeni Oyun Ayarları
-            </button>
-        </div>
-
-        <div class="ch-card ch-chamfer-card overflow-hidden">
-            <div class="ch-card-header p-3 d-flex justify-content-between align-items-center">
-                <span class="ch-hud-heading">Güvenlik Botları (FSM)</span>
-                <span class="badge text-bg-dark">@State.Bots.Count Aktif</span>
-            </div>
-            <div class="p-3 d-flex flex-column gap-2">
+            <div class="p-2 d-flex flex-column gap-1">
                 @foreach (var bot in State.Bots)
                 {
-                    <div class="d-flex justify-content-between align-items-center small p-2 rounded" style="background-color: #091021;">
-                        <span class="font-monospace">@bot.Name</span>
+                    <div class="ch-bot-radar-row">
+                        <span class="font-monospace text-truncate me-2">@bot.Name</span>
                         @if (bot.IsStunned)
                         {
-                            <span class="badge text-bg-info text-dark font-monospace">
-                                ⚡ Sersem (@bot.StunRemainingSeconds.ToString("0.0", CultureInfo.InvariantCulture)s)
+                            <span class="badge text-bg-info text-dark font-monospace flex-shrink-0">
+                                ⚡ @bot.StunRemainingSeconds.ToString("0.0", CultureInfo.InvariantCulture)s
                             </span>
                         }
                         else
                         {
-                            <span class="badge @GetBotStateBadgeClass(bot.State)">@GetBotStateLabel(bot.State)</span>
+                            <span class="badge @GetBotStateBadgeClass(bot.State) flex-shrink-0">@GetBotStateLabel(bot.State)</span>
                         }
                     </div>
                 }
@@ -242,17 +109,17 @@
         </div>
 
         <div class="ch-card ch-chamfer-card ch-terminal-card overflow-hidden">
-            <div class="ch-card-header ch-terminal-header p-2 px-3 d-flex justify-content-between align-items-center small">
-                <div class="d-flex align-items-center gap-2">
+            <div class="ch-card-header ch-terminal-header px-2 py-2 d-flex justify-content-between align-items-center small">
+                <div class="d-flex align-items-center gap-1">
                     <span class="terminal-live-indicator" title="Canlı akış aktif">
                         <span class="terminal-live-dot" aria-hidden="true"></span>
                         <span class="terminal-live-text">LIVE</span>
                     </span>
-                    <span class="font-monospace text-info fw-semibold">&gt;_ SİSTEM TERMİNALİ</span>
+                    <span class="font-monospace text-info fw-semibold ch-terminal-title-sm">&gt;_ SİSTEM TERMİNALİ</span>
                 </div>
-                <span class="badge ch-terminal-count-badge font-monospace">@State.TerminalEvents.Count olay</span>
+                <span class="badge ch-terminal-count-badge font-monospace">@Math.Min(State.TerminalEvents.Count, 6)/@State.TerminalEvents.Count</span>
             </div>
-            <div class="cyber-terminal-log" role="log" aria-live="polite" aria-label="Canlı hacker terminal olay günlüğü">
+            <div class="cyber-terminal-log cyber-terminal-compact" role="log" aria-live="polite" aria-label="Canlı hacker terminal olay günlüğü">
                 @if (State.TerminalEvents.Count == 0)
                 {
                     <div class="terminal-entry terminal-entry-info">
@@ -262,10 +129,10 @@
                 }
                 else
                 {
-                    var orderedEvents = State.TerminalEvents.Reverse().ToList();
-                    @for (int i = 0; i < orderedEvents.Count; i++)
+                    var latestEvents = State.TerminalEvents.Reverse().Take(6).ToList();
+                    @for (int i = 0; i < latestEvents.Count; i++)
                     {
-                        var ev = orderedEvents[i];
+                        var ev = latestEvents[i];
                         bool isLatest = i == 0;
                         <div class="terminal-entry @GetTerminalSeverityClass(ev.Severity) @(isLatest ? "terminal-entry-latest" : string.Empty)">
                             <span class="terminal-ts-badge">@ev.Timestamp</span>
@@ -275,7 +142,7 @@
                 }
             </div>
         </div>
-    </div>
+    </aside>
 }
 
 @code {
@@ -286,31 +153,10 @@
     public bool UseVisualSprites { get; set; } = true;
 
     [Parameter]
-    public bool SoundEnabled { get; set; } = true;
-
-    [Parameter]
-    public bool MusicEnabled { get; set; } = true;
-
-    [Parameter]
-    public int MusicTrackIndex { get; set; }
-
-    [Parameter]
-    public string MusicTrackName { get; set; } = "Neon Infiltration";
-
-    [Parameter]
     public EventCallback OnToggleVisualMode { get; set; }
 
     [Parameter]
     public EventCallback OnToggleHeatmap { get; set; }
-
-    [Parameter]
-    public EventCallback OnToggleSound { get; set; }
-
-    [Parameter]
-    public EventCallback OnToggleMusic { get; set; }
-
-    [Parameter]
-    public EventCallback OnCycleMusicTrack { get; set; }
 
     [Parameter]
     public EventCallback OnTriggerEmp { get; set; }

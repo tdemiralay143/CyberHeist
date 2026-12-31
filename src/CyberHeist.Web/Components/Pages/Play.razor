@@ -105,8 +105,8 @@ else
         </div>
     </div>
 
-    <div class="row g-4 align-items-start">
-        <div class="col-lg-8">
+    <div class="row g-3 align-items-start">
+        <div class="col-xl-9 col-lg-8">
             @if (!string.IsNullOrEmpty(_state.StatusMessage))
             {
                 <div class="ch-status-ticker py-2 px-3 mb-3 small d-flex justify-content-between align-items-center">
@@ -167,6 +167,25 @@ else
                         </div>
                     </div>
 
+                    @{
+                        var achievements = GetEarnedAchievements(_state);
+                    }
+                    @if (achievements.Count > 0)
+                    {
+                        <div class="ch-achievements-wrap mb-3" aria-label="Kazanılan görev başarım rozetleri">
+                            <div class="ch-achievements-label font-monospace mb-2">KAZANILAN BAŞARIM ROZETLERİ</div>
+                            <div class="ch-achievements-list">
+                                @foreach (var badge in achievements)
+                                {
+                                    <span class="ch-achievement-medal @badge.CssClass" title="@badge.Description">
+                                        <span class="ch-achievement-icon" aria-hidden="true">@badge.Icon</span>
+                                        <span class="ch-achievement-name">@badge.Title</span>
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+
                     <div class="d-flex flex-wrap gap-2">
                         @if (isVictory)
                         {
@@ -211,18 +230,11 @@ else
             </div>
         </div>
 
-        <div class="col-lg-4">
+        <div class="col-xl-3 col-lg-4">
             <HudPanel State="_state"
                       UseVisualSprites="_useVisualSprites"
-                      SoundEnabled="_soundEnabled"
-                      MusicEnabled="_musicEnabled"
-                      MusicTrackIndex="_musicTrack"
-                      MusicTrackName="@MusicTracks[_musicTrack]"
                       OnToggleVisualMode="HandleToggleVisualMode"
                       OnToggleHeatmap="HandleToggleHeatmap"
-                      OnToggleSound="HandleToggleSoundAsync"
-                      OnToggleMusic="HandleToggleMusicAsync"
-                      OnCycleMusicTrack="HandleCycleMusicTrackAsync"
                       OnTriggerEmp="HandleTriggerEmp"
                       OnToggleAiPaths="ToggleAiPaths"
                       OnTogglePause="TogglePause"
@@ -260,10 +272,13 @@ else
     private bool _keyboardRegistered;
     private static readonly string[] MusicTracks =
     [
-        "Neon Infiltration",
-        "Quantum Pulse",
-        "Citadel Overdrive"
+        "Karanlık Sunucu Odası",
+        "Blackout Protokolü",
+        "Kırmızı Alarm"
     ];
+
+    private sealed record AudioStateSnapshot(bool AmbientEnabled, bool SfxEnabled, int TrackIndex);
+    private sealed record AchievementBadge(string Icon, string Title, string Description, string CssClass);
 
     private bool _useVisualSprites = true;
     private bool _soundEnabled = true;
@@ -299,6 +314,15 @@ else
             {
                 await JsRuntime.InvokeVoidAsync("cyberHeistKeyboard.register", _dotNetRef);
                 _keyboardRegistered = true;
+
+                var audioState = await JsRuntime.InvokeAsync<AudioStateSnapshot>("cyberHeistSound.getAudioState");
+                if (audioState is not null)
+                {
+                    _musicEnabled = audioState.AmbientEnabled;
+                    _soundEnabled = audioState.SfxEnabled;
+                    _musicTrack = Math.Clamp(audioState.TrackIndex, 0, MusicTracks.Length - 1);
+                    StateHasChanged();
+                }
             }
             catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
             {
@@ -693,10 +717,7 @@ else
         try
         {
             await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
-            if (_state is { Status: GameStatus.Running } && !_showSetupPanel)
-            {
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
-            }
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
         {
@@ -714,19 +735,14 @@ else
 
         try
         {
-            if (_musicEnabled && _state is { Status: GameStatus.Running } && !_showSetupPanel)
+            if (_musicEnabled)
             {
                 await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
                 await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
             }
-            else if (!_musicEnabled)
-            {
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", false);
-            }
             else
             {
-                // Oyun duraklatılmışsa tercihi kaydet ama hemen çalma
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.stopMusic");
+                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", false);
             }
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
@@ -835,6 +851,58 @@ else
         {
             Logger.LogDebug(ex, "Ses efektleri oynatılamadı.");
         }
+    }
+
+    private static IReadOnlyList<AchievementBadge> GetEarnedAchievements(GameStateDto state)
+    {
+        var badges = new List<AchievementBadge>(5);
+
+        if (state.Status == GameStatus.Won && state.AlertCount == 0)
+        {
+            badges.Add(new AchievementBadge(
+                "👻",
+                "Hayalet Sızmacı",
+                "Hiç alarm tetiklemeden görevi tamamladın.",
+                "ch-medal-ghost"));
+        }
+
+        if (state.Status == GameStatus.Won && state.ElapsedSeconds <= 45.0)
+        {
+            badges.Add(new AchievementBadge(
+                "⏱️",
+                "Hız Canavarı",
+                "Operasyonu 45 saniyenin altında tamamladın.",
+                "ch-medal-speed"));
+        }
+
+        if (state.ComboMultiplier >= 2.0)
+        {
+            badges.Add(new AchievementBadge(
+                "🔥",
+                "Kombo Kralı",
+                "x2.0 veya üzeri ardışık hack kombosuna ulaştın.",
+                "ch-medal-combo"));
+        }
+
+        if (state.TerminalEvents.Any(e => e.Message.Contains("EMP", StringComparison.OrdinalIgnoreCase)))
+        {
+            badges.Add(new AchievementBadge(
+                "⚡",
+                "EMP Taktisyeni",
+                "Operasyonda EMP şok dalgasını taktiksel olarak kullandın.",
+                "ch-medal-emp"));
+        }
+
+        if (string.Equals(state.MissionRank, "S+", StringComparison.OrdinalIgnoreCase))
+        {
+            badges.Add(new AchievementBadge(
+                "🏆",
+                "S+ Efsanesi",
+                "En yüksek operasyon rütbesi olan S+ derecesine ulaştın.",
+                "ch-medal-legend"));
+        }
+
+        return badges;
     }
 
     private static string GetRankBadgeClass(string rank) => rank.ToUpperInvariant() switch
@@ -951,7 +1019,6 @@ else
     public async ValueTask DisposeAsync()
     {
         await StopGameLoopAsync();
-        await StopMusicSafeAsync();
 
         if (_keyboardRegistered)
         {

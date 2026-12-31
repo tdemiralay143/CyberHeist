@@ -1,5 +1,5 @@
 <nav class="navbar navbar-expand-lg navbar-dark ch-navbar sticky-top">
-    <div class="container">
+    <div class="container ch-container">
         <a class="navbar-brand ch-brand" href="/">[&gt;_ CYBERHEIST]</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#chMainNav"
                 aria-controls="chMainNav" aria-expanded="false" aria-label="Menüyü aç/kapat">
@@ -29,12 +29,35 @@
                 </AuthorizeView>
             </ul>
 
-            <AuthorizeView>
-                <Authorized>
-                    @{
-                        bool isAdmin = context.User.IsInRole(AppRoles.Admin);
-                    }
-                    <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="ch-nav-audio-cluster" role="group" aria-label="Atmosfer ve ses kontrolleri">
+                    <button type="button"
+                            class="ch-nav-audio-btn ch-nav-audio-active"
+                            data-ch-audio-action="toggle-ambient"
+                            aria-pressed="true"
+                            title="Karanlık veri merkezi atmosferini aç/kapat">
+                        <span data-ch-audio-ambient-label>🎧 Atmosfer</span>
+                    </button>
+                    <button type="button"
+                            class="ch-nav-audio-btn font-monospace"
+                            data-ch-audio-action="cycle-track"
+                            title="Karanlık gerilim temasını değiştir">
+                        <span data-ch-audio-track-label>⏭ 1/3</span>
+                    </button>
+                    <button type="button"
+                            class="ch-nav-audio-btn ch-nav-sfx-active"
+                            data-ch-audio-action="toggle-sfx"
+                            aria-pressed="true"
+                            title="Ses efektlerini aç/kapat">
+                        <span data-ch-audio-sfx-label>🔊</span>
+                    </button>
+                </div>
+
+                <AuthorizeView>
+                    <Authorized>
+                        @{
+                            bool isAdmin = context.User.IsInRole(AppRoles.Admin);
+                        }
                         <span class="badge text-bg-dark border border-info-subtle px-3 py-2 d-inline-flex align-items-center gap-2">
                             <span>@context.User.Identity?.Name</span>
                             <span class="badge @(isAdmin ? "text-bg-warning text-dark" : "text-bg-info text-dark")">
@@ -45,15 +68,13 @@
                             <AntiforgeryToken />
                             <button type="submit" class="btn btn-sm btn-outline-danger">Çıkış Yap</button>
                         </form>
-                    </div>
-                </Authorized>
-                <NotAuthorized>
-                    <div class="d-flex gap-2">
+                    </Authorized>
+                    <NotAuthorized>
                         <a href="/Account/Login" class="btn btn-sm btn-outline-info">Giriş Yap</a>
                         <a href="/Account/Register" class="btn btn-sm btn-info text-dark fw-semibold">Kayıt Ol</a>
-                    </div>
-                </NotAuthorized>
-            </AuthorizeView>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
         </div>
     </div>
 </nav>
