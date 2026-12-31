@@ -1075,6 +1075,47 @@ window.cyberHeistSound = (function () {
                     break;
                 }
 
+                case 'intro_breach': {
+                    // Açılış sinematik sızma sesi: derin tarama yükselişi + 0.68s'de ACCESS GRANTED akoru
+                    playGlassMicroClick(ctx, 0.05, 1650, 0.02);
+                    playCleanTone(ctx, {
+                        type: 'sine',
+                        startFreq: 52.0,
+                        endFreq: 110.0,
+                        offset: 0.0,
+                        duration: 0.72,
+                        volume: 0.16,
+                        filterStart: 220,
+                        filterEnd: 680,
+                        attack: 0.08,
+                        reverb: 0.72
+                    });
+                    playCleanTone(ctx, {
+                        type: 'triangle',
+                        startFreq: 146.83,
+                        endFreq: 220.0,
+                        offset: 0.08,
+                        duration: 0.56,
+                        volume: 0.07,
+                        filterStart: 420,
+                        filterEnd: 1100,
+                        attack: 0.06,
+                        reverb: 0.78
+                    });
+                    // 0.68s: ACCESS GRANTED kristal onay akoru (D4 - A4 - D5 - F#5)
+                    playGlassMicroClick(ctx, 0.065, 2200, 0.68);
+                    const grantedChord = [293.66, 440.00, 587.33, 739.99];
+                    for (let i = 0; i < grantedChord.length; i++) {
+                        playGlassBellNote(ctx, grantedChord[i], {
+                            offset: 0.68 + i * 0.045,
+                            duration: 0.92 + i * 0.08,
+                            volume: 0.115 - i * 0.012,
+                            reverb: 0.92
+                        });
+                    }
+                    break;
+                }
+
                 case 'bonus_cache': {
                     // Şifreli Veri Kasası: parlak kristal yankılı altın-elmas onay tınısı
                     playGlassMicroClick(ctx, 0.06, 2100, 0);

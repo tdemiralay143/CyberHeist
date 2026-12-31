@@ -1,8 +1,8 @@
 window.cyberHeistSplash = (function () {
     const STORAGE_KEY = 'cyberheist_intro_seen';
-    const GRANTED_AT_MS = 650;
-    const EXIT_AT_MS = 1480;
-    const EXIT_TRANSITION_MS = 380;
+    const GRANTED_AT_MS = 680;
+    const EXIT_AT_MS = 1780;
+    const EXIT_TRANSITION_MS = 400;
     const REDUCED_MOTION_MS = 280;
 
     let timers = [];
@@ -85,6 +85,13 @@ window.cyberHeistSplash = (function () {
 
         window.requestAnimationFrame(function () {
             el.classList.add('ch-intro-active');
+            try {
+                if (window.cyberHeistSound && typeof window.cyberHeistSound.playSound === 'function') {
+                    window.cyberHeistSound.playSound('intro_breach');
+                }
+            } catch (_) {
+                // Tarayıcı autoplay kısıtı varsa sessizce devam et
+            }
         });
 
         schedule(function () {

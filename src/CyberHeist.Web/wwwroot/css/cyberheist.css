@@ -3249,6 +3249,60 @@ html, body {
     opacity: 0.92;
 }
 
+.ch-breach-signature {
+    margin-top: 1.45rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.42s ease 0.38s, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.38s;
+}
+
+.ch-intro-splash.ch-intro-active .ch-breach-signature {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.ch-sig-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.ch-sig-line {
+    display: inline-block;
+    width: 48px;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent 0%, rgba(0, 240, 255, 0.85) 100%);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
+}
+
+.ch-sig-line-right {
+    background: linear-gradient(90deg, rgba(255, 209, 102, 0.85) 0%, transparent 100%);
+    box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
+}
+
+.ch-sig-brand {
+    font-family: var(--ch-font-display);
+    font-size: clamp(1.15rem, 2.3vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: 0.36em;
+    padding-left: 0.36em;
+    background: linear-gradient(90deg, #00f0ff 0%, #ffffff 48%, #ffd166 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.65)) drop-shadow(0 0 24px rgba(255, 209, 102, 0.35));
+}
+
+.ch-sig-meta {
+    font-size: 0.66rem;
+    letter-spacing: 0.28em;
+    color: rgba(168, 194, 232, 0.72);
+}
+
 @keyframes ch-breach-spin {
     to { transform: rotate(360deg); }
 }
