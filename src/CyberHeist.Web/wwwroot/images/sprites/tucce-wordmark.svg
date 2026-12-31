@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 68" fill="none">
+  <defs>
+    <linearGradient id="tucceGrad" x1="0" y1="0" x2="264" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="52%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffd166"/>
+    </linearGradient>
+    <filter id="tucceGlow" x="-15%" y="-25%" width="130%" height="150%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g stroke="url(#tucceGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#tucceGlow)">
+    <!-- T: keskin eğik üst çizgi ve açılı gövde -->
+    <path d="M12 16 L46 10"/>
+    <path d="M29 13 L18 46 L36 46"/>
+
+    <!-- U: açılı geometrik U -->
+    <path d="M62 14 L62 42 L86 48 L96 14"/>
+
+    <!-- Ç (1): keskin < chevron + altta keskin çengel çizgisi -->
+    <path d="M140 12 L112 29 L140 46"/>
+    <path d="M122 57 L134 57"/>
+
+    <!-- Ç (2): keskin < chevron + altta keskin çengel çizgisi -->
+    <path d="M186 12 L158 29 L186 46"/>
+    <path d="M168 57 L180 57"/>
+
+    <!-- e: geometrik elmas (baklava) formunda e + orta yatay çizgi -->
+    <path d="M228 11 L252 29 L228 47 L204 29 Z"/>
+    <path d="M206 29 L246 29"/>
+  </g>
+</svg>

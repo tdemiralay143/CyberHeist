@@ -3284,17 +3284,18 @@ html, body {
     box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
 }
 
-.ch-sig-brand {
-    font-family: var(--ch-font-display);
-    font-size: clamp(1.15rem, 2.3vw, 1.5rem);
-    font-weight: 800;
-    letter-spacing: 0.36em;
-    padding-left: 0.36em;
-    background: linear-gradient(90deg, #00f0ff 0%, #ffffff 48%, #ffd166 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.65)) drop-shadow(0 0 24px rgba(255, 209, 102, 0.35));
+.ch-sig-wordmark {
+    height: clamp(32px, 5vw, 44px);
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.55));
+}
+
+.ch-sig-emoji {
+    height: clamp(32px, 5vw, 42px);
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 0 12px rgba(255, 46, 166, 0.6));
 }
 
 .ch-sig-meta {
