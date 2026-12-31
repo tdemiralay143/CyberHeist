@@ -47,6 +47,15 @@
                     }
                 }
             </div>
+
+            @if (!string.IsNullOrEmpty(CountdownText))
+            {
+                <div class="ch-countdown-overlay" role="status" aria-live="assertive" aria-label="Operasyon geri sayımı">
+                    <div @key="CountdownText" class="ch-countdown-badge @(IsCountdownGo ? "ch-countdown-go" : "ch-countdown-number")">
+                        @CountdownText
+                    </div>
+                </div>
+            }
         </div>
     </div>
 
@@ -151,6 +160,12 @@
 
     [Parameter]
     public string BoardEffectClass { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? CountdownText { get; set; }
+
+    [Parameter]
+    public bool IsCountdownGo { get; set; }
 
     private readonly record struct CellVisual(
         char Symbol,

@@ -1984,3 +1984,178 @@ html, body {
     color: #fff6d6;
     box-shadow: 0 0 16px rgba(255, 209, 102, 0.5), 0 0 10px rgba(0, 240, 255, 0.3);
 }
+
+
+/* =========================================================
+   CyberHeist v3.1 — Geri Sayım Katmanı & 6 Bölümlük Kampanya Şeridi
+   ========================================================= */
+
+/* Harita Ortası Yarı Saydam Parlayan Neon Geri Sayım Katmanı */
+.ch-countdown-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: radial-gradient(circle at center, rgba(5, 11, 24, 0.72) 0%, rgba(5, 10, 22, 0.48) 70%);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.ch-countdown-badge {
+    font-family: var(--ch-font-display);
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+    padding: 0.75rem 1.75rem;
+    border-radius: 0.75rem;
+    animation: ch-countdown-pop 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    user-select: none;
+}
+
+.ch-countdown-number {
+    font-size: clamp(3.2rem, 8vw, 5.2rem);
+    color: var(--ch-neon-cyan);
+    background: rgba(6, 16, 36, 0.84);
+    border: 2px solid rgba(0, 240, 255, 0.78);
+    text-shadow: 0 0 22px rgba(0, 240, 255, 0.92), 0 0 44px rgba(0, 240, 255, 0.48);
+    box-shadow: 0 0 36px rgba(0, 240, 255, 0.35), inset 0 0 24px rgba(0, 240, 255, 0.2);
+}
+
+.ch-countdown-go {
+    font-size: clamp(1.35rem, 3.8vw, 2.35rem);
+    color: var(--ch-neon-green);
+    background: rgba(5, 24, 20, 0.88);
+    border: 2px solid rgba(0, 255, 136, 0.85);
+    text-shadow: 0 0 18px rgba(0, 255, 136, 0.95), 0 0 36px rgba(0, 255, 136, 0.52);
+    box-shadow: 0 0 42px rgba(0, 255, 136, 0.4), inset 0 0 24px rgba(0, 255, 136, 0.22);
+}
+
+@keyframes ch-countdown-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.55);
+    }
+    35% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* 6 Bölümlük Salt-Okunur Kampanya Yolculuğu Şeridi */
+.ch-campaign-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.45rem;
+}
+
+.ch-campaign-step {
+    flex: 1 1 112px;
+    min-width: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.65rem 0.7rem;
+    background: linear-gradient(155deg, rgba(13, 24, 46, 0.88) 0%, rgba(7, 13, 27, 0.94) 100%);
+    border: 1px solid rgba(31, 51, 88, 0.9);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    color: var(--ch-text-main);
+}
+
+.ch-campaign-step-start {
+    background: linear-gradient(155deg, rgba(8, 38, 60, 0.94) 0%, rgba(11, 20, 44, 0.96) 100%);
+    border-color: var(--ch-neon-cyan);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.24), inset 0 0 12px rgba(0, 240, 255, 0.12);
+}
+
+.ch-campaign-step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem;
+}
+
+.ch-campaign-num {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--ch-neon-cyan);
+    letter-spacing: 0.08em;
+}
+
+.ch-campaign-start-pill {
+    font-size: 0.58rem;
+    font-weight: 700;
+    padding: 0.08rem 0.38rem;
+    border-radius: 999px;
+    background: rgba(0, 255, 136, 0.18);
+    color: var(--ch-neon-green);
+    border: 1px solid rgba(0, 255, 136, 0.65);
+}
+
+.ch-campaign-lock-pill {
+    font-size: 0.58rem;
+    font-weight: 600;
+    padding: 0.08rem 0.36rem;
+    border-radius: 999px;
+    background: rgba(138, 160, 198, 0.1);
+    color: var(--ch-text-muted);
+    border: 1px solid rgba(138, 160, 198, 0.28);
+}
+
+.ch-campaign-title {
+    font-family: var(--ch-font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.ch-campaign-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: auto;
+    padding-top: 0.15rem;
+}
+
+.ch-campaign-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0, 240, 255, 0.65);
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 0 0.05rem;
+    user-select: none;
+}
+
+@media (max-width: 576px) {
+    .ch-campaign-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .ch-campaign-arrow {
+        display: none;
+    }
+
+    .ch-campaign-step {
+        min-width: 0;
+        padding: 0.55rem 0.6rem;
+    }
+
+    .ch-countdown-badge {
+        padding: 0.55rem 1.1rem;
+    }
+}

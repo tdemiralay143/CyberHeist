@@ -83,17 +83,11 @@ else
                 ⚡ @(p1?.EmpCharges ?? 0)
             </span>
             <button type="button"
-                    class="ch-tac-icon-btn ch-tac-track-btn font-monospace @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
-                    title="Müzik parçasını değiştir (@MusicTracks[_musicTrack])"
-                    @onclick="HandleCycleMusicTrackAsync">
-                ⏭ @(_musicTrack + 1)/3
-            </button>
-            <button type="button"
                     class="ch-tac-icon-btn @(_musicEnabled ? "ch-tac-icon-active" : string.Empty)"
                     aria-pressed="@_musicEnabled"
-                    title="@(_musicEnabled ? "Arka plan müziğini kapat" : "Arka plan müziğini aç")"
+                    title="@(_musicEnabled ? "Gerilim müziğini kapat" : "Gerilim müziğini aç")"
                     @onclick="HandleToggleMusicAsync">
-                🎵
+                @(_musicEnabled ? "🎧" : "🔇")
             </button>
             <button type="button"
                     class="ch-tac-icon-btn @(_soundEnabled ? "ch-tac-icon-active-green" : string.Empty)"
@@ -190,7 +184,7 @@ else
                         @if (isVictory)
                         {
                             <button type="button" class="btn btn-sm ch-btn-neon-green fw-semibold" disabled="@_isStarting" @onclick="StartNextLevelAsync">
-                                ▶ Sonraki Bölüm
+                                ▶ Sonraki Bölüm (Bölüm @(_state.LevelNumber + 1))
                             </button>
                         }
                         <button type="button" class="btn btn-sm ch-btn-neon-cyan fw-semibold" disabled="@_isStarting" @onclick="RestartCurrentGameAsync">
@@ -203,7 +197,11 @@ else
                 </div>
             }
 
-            <GridBoard State="_state" UseVisualSprites="_useVisualSprites" BoardEffectClass="@_boardEffectClass" />
+            <GridBoard State="_state"
+                       UseVisualSprites="_useVisualSprites"
+                       BoardEffectClass="@_boardEffectClass"
+                       CountdownText="@_countdownText"
+                       IsCountdownGo="_isCountdownGo" />
 
             <MobileDPad OnMove="HandleTouchMove"
                         OnTogglePause="TogglePause"
@@ -212,7 +210,7 @@ else
                         EmpCharges="@(p1?.EmpCharges ?? 0)"
                         IsPaused="_state.Status == GameStatus.Paused"
                         ShowAiPaths="_state.ShowAiPaths"
-                        Disabled="_state.Status is GameStatus.Won or GameStatus.Lost || _isSaveModalOpen" />
+                        Disabled="_isCountingDown || _state.Status is GameStatus.Won or GameStatus.Lost || _isSaveModalOpen" />
 
             <div class="d-none d-lg-block mt-3 text-center small text-secondary">
                 @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
@@ -270,23 +268,21 @@ else
     private string? _toastMessage;
     private bool _matchResultSaved;
     private bool _keyboardRegistered;
-    private static readonly string[] MusicTracks =
-    [
-        "Karanlık Sunucu Odası",
-        "Blackout Protokolü",
-        "Kırmızı Alarm"
-    ];
 
-    private sealed record AudioStateSnapshot(bool AmbientEnabled, bool SfxEnabled, int TrackIndex);
+    private sealed record AudioStateSnapshot(bool AmbientEnabled, bool SfxEnabled, int Level);
     private sealed record AchievementBadge(string Icon, string Title, string Description, string CssClass);
 
     private bool _useVisualSprites = true;
     private bool _soundEnabled = true;
     private bool _musicEnabled = true;
-    private int _musicTrack;
     private string _boardEffectClass = string.Empty;
     private int _boardEffectTicksRemaining;
+    private string? _countdownText;
+    private bool _isCountingDown;
+    private bool _isCountdownGo;
+    private bool _isDisposed;
 
+    private CancellationTokenSource? _countdownCts;
     private CancellationTokenSource? _loopCts;
     private PeriodicTimer? _timer;
     private Task? _loopTask;
@@ -320,7 +316,6 @@ else
                 {
                     _musicEnabled = audioState.AmbientEnabled;
                     _soundEnabled = audioState.SfxEnabled;
-                    _musicTrack = Math.Clamp(audioState.TrackIndex, 0, MusicTracks.Length - 1);
                     StateHasChanged();
                 }
             }
@@ -334,7 +329,7 @@ else
     [JSInvokable]
     public async Task HandleKeyDown(string key)
     {
-        if (_state is null || _showSetupPanel || _isSaveModalOpen)
+        if (_state is null || _showSetupPanel || _isSaveModalOpen || _isCountingDown)
         {
             return;
         }
@@ -391,7 +386,7 @@ else
 
     private void HandleTouchMove(Direction direction)
     {
-        if (_state is null || _showSetupPanel || _isSaveModalOpen || _state.Status != GameStatus.Running)
+        if (_state is null || _showSetupPanel || _isSaveModalOpen || _isCountingDown || _state.Status != GameStatus.Running)
         {
             return;
         }
@@ -409,6 +404,7 @@ else
         _isStarting = true;
         try
         {
+            await CancelCountdownAsync();
             await StopGameLoopAsync();
 
             _lastRequest = request;
@@ -437,14 +433,18 @@ else
             _boardEffectTicksRemaining = 0;
             _showSetupPanel = false;
 
-            if (_soundEnabled)
+            await StopMusicSafeAsync();
+            StateHasChanged();
+
+            bool completed = await RunCountdownSequenceAsync();
+            if (!completed || _state is null || _showSetupPanel)
             {
-                await PlaySoundCuesAsync(["mission_start"]);
+                return;
             }
 
             if (_musicEnabled)
             {
-                await StartMusicSafeAsync();
+                await SetLevelMusicSafeAsync(_state.LevelNumber);
             }
 
             StartGameLoop();
@@ -452,6 +452,86 @@ else
         finally
         {
             _isStarting = false;
+        }
+    }
+
+    private async Task<bool> RunCountdownSequenceAsync()
+    {
+        var cts = new CancellationTokenSource();
+        _countdownCts = cts;
+        var token = cts.Token;
+
+        _isCountingDown = true;
+        _isCountdownGo = false;
+
+        try
+        {
+            (string Text, string Cue, int DelayMs, bool IsGo)[] steps =
+            [
+                ("3", "countdown_3", 700, false),
+                ("2", "countdown_2", 700, false),
+                ("1", "countdown_1", 700, false),
+                ("SIZMA BAŞLADI!", "countdown_go", 650, true)
+            ];
+
+            foreach (var step in steps)
+            {
+                token.ThrowIfCancellationRequested();
+                _countdownText = step.Text;
+                _isCountdownGo = step.IsGo;
+                StateHasChanged();
+
+                if (_soundEnabled)
+                {
+                    await PlaySoundCuesAsync([step.Cue]);
+                }
+
+                await Task.Delay(step.DelayMs, token);
+            }
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            _countdownText = null;
+            _isCountingDown = false;
+            _isCountdownGo = false;
+
+            if (ReferenceEquals(_countdownCts, cts))
+            {
+                _countdownCts = null;
+            }
+
+            cts.Dispose();
+            if (!_isDisposed)
+            {
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task CancelCountdownAsync()
+    {
+        var cts = _countdownCts;
+        _countdownCts = null;
+        _countdownText = null;
+        _isCountingDown = false;
+        _isCountdownGo = false;
+
+        if (cts is not null)
+        {
+            try
+            {
+                await cts.CancelAsync();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Zaten temizlenmiş
+            }
         }
     }
 
@@ -479,6 +559,7 @@ else
                 heatmap = heatmapResult.Data;
             }
 
+            await CancelCountdownAsync();
             await StopGameLoopAsync();
 
             _state = GameEngine.RestoreFromSnapshot(snapshot, heatmap);
@@ -496,7 +577,7 @@ else
             {
                 if (_musicEnabled)
                 {
-                    await StartMusicSafeAsync();
+                    await SetLevelMusicSafeAsync(_state.LevelNumber);
                 }
 
                 StartGameLoop();
@@ -709,26 +790,6 @@ else
         }
     }
 
-    private async Task HandleCycleMusicTrackAsync()
-    {
-        _musicTrack = (_musicTrack + 1) % MusicTracks.Length;
-        _musicEnabled = true;
-
-        try
-        {
-            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
-            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
-        {
-            // Sessizce geç
-        }
-        catch (Exception ex)
-        {
-            Logger.LogDebug(ex, "Müzik parçası değiştirilemedi.");
-        }
-    }
-
     private async Task HandleToggleMusicAsync()
     {
         _musicEnabled = !_musicEnabled;
@@ -737,7 +798,8 @@ else
         {
             if (_musicEnabled)
             {
-                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
+                int activeLevel = _showSetupPanel ? 0 : (_state?.LevelNumber ?? 0);
+                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setLevelMusic", activeLevel);
                 await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
             }
             else
@@ -755,17 +817,25 @@ else
         }
     }
 
-    private async Task StartMusicSafeAsync()
+    private async Task SetLevelMusicSafeAsync(int levelNumber)
     {
         try
         {
-            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicTrack", _musicTrack);
-            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setLevelMusic", levelNumber);
+            if (_musicEnabled)
+            {
+                await JsRuntime.InvokeVoidAsync("cyberHeistSound.setMusicEnabled", true);
+            }
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
         {
             // Sessizce geç
         }
+    }
+
+    private async Task StartMusicSafeAsync()
+    {
+        await SetLevelMusicSafeAsync(_state?.LevelNumber ?? 0);
     }
 
     private async Task StopMusicSafeAsync()
@@ -813,7 +883,7 @@ else
 
     private async Task HandleTriggerEmp()
     {
-        if (_state is null || _state.Status != GameStatus.Running)
+        if (_state is null || _isCountingDown || _state.Status != GameStatus.Running)
         {
             return;
         }
@@ -916,7 +986,7 @@ else
 
     private async Task TogglePause()
     {
-        if (_state is null)
+        if (_state is null || _isCountingDown)
         {
             return;
         }
@@ -1001,14 +1071,16 @@ else
 
     private async Task OpenSetupPanel()
     {
+        await CancelCountdownAsync();
+
         if (_state is not null && _state.Status == GameStatus.Running)
         {
             GameEngine.SetPaused(true);
             _state = GameEngine.CurrentState;
-            await StopMusicSafeAsync();
         }
 
         _showSetupPanel = true;
+        await SetLevelMusicSafeAsync(0);
     }
 
     private void CancelSetup()
@@ -1018,7 +1090,18 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        _isDisposed = true;
+        await CancelCountdownAsync();
         await StopGameLoopAsync();
+
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistSound.setLevelMusic", 0);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Devre zaten kapanmış
+        }
 
         if (_keyboardRegistered)
         {
