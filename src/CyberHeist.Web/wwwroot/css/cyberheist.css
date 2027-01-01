@@ -71,6 +71,10 @@ html, body {
     }
 }
 
+h1:focus {
+    outline: none;
+}
+
 .ch-navbar {
     position: relative;
     background: linear-gradient(90deg, rgba(6, 12, 26, 0.94) 0%, rgba(13, 25, 50, 0.9) 50%, rgba(6, 12, 26, 0.94) 100%);
