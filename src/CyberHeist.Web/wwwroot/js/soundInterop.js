@@ -37,23 +37,23 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
 
     const LEVEL_THEMES = {
         0: {
-            name: 'Şampiyonlar Siber Marşı (Menü)',
-            stepMs: 215,
-            volume: 0.28
+            name: 'Siber Karargah Gerilim Temposu (Menü)',
+            stepMs: 234,
+            volume: 0.27
         },
         1: {
-            name: 'Hızlı Sızma Temposu',
-            stepMs: 220,
+            name: 'Taktik Sızma Temposu',
+            stepMs: 224,
             volume: 0.26
         },
         2: {
-            name: 'Turbo Operasyon Temposu',
-            stepMs: 205,
+            name: 'Yüksek Gerilim Operasyonu',
+            stepMs: 210,
             volume: 0.27
         },
         3: {
-            name: 'Final Şampiyonluk Protokolü',
-            stepMs: 192,
+            name: 'Final Karşılaşma Protokolü',
+            stepMs: 196,
             volume: 0.28
         }
     };
@@ -520,29 +520,28 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
     }
 
     function playHeroicLead(ctx, freq, duration, volume, dest) {
-        // Parlak, coşkulu anime-synth ana melodisi (çift detune triangle + sine harmonik)
+        // Ciddi, dramatik, karanlık-gerilimli sinematik synth lead (düşük geçiren filtreli, sıfır çocuksu parlaklık)
         playCleanTone(ctx, {
             type: 'triangle',
             startFreq: freq,
-            detune: -5,
+            detune: -4,
             duration: duration,
             volume: volume,
-            filterStart: 4200,
-            filterEnd: 2100,
-            attack: 0.008,
-            reverb: 0.42,
+            filterStart: 2150,
+            filterEnd: 920,
+            attack: 0.012,
+            reverb: 0.56,
             destination: dest || musicGain
         });
         playCleanTone(ctx, {
-            type: 'triangle',
-            startFreq: freq,
-            detune: 6,
-            duration: duration,
-            volume: volume * 0.72,
-            filterStart: 3800,
-            filterEnd: 1800,
-            attack: 0.01,
-            reverb: 0.46,
+            type: 'sine',
+            startFreq: freq * 0.5,
+            duration: duration * 0.9,
+            volume: volume * 0.45,
+            filterStart: 1200,
+            filterEnd: 500,
+            attack: 0.015,
+            reverb: 0.42,
             destination: dest || musicGain
         });
     }
@@ -557,172 +556,171 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
         const barStep = step % 8;
 
         if (tier === 0) {
-            // ANA MENÜ: Captain Tsubasa Rise of New Champions tarzı coşkulu, hareketli kahramanlık marşı (Am - F - C - G, ~139 BPM)
-            // 1) Enerjik stadyum kick + trampet + hi-hat ritmi
+            // ANA MENÜ: Ciddi, hareketli, gerilimli sinematik anime/hacker teması (Dm - Bb - Gm - A7, ~128 BPM)
+            // 1) Sıkı, derin taktik kick + keskin gerilim trampeti + ritmik hi-hat
             if (barStep === 0 || barStep === 3 || barStep === 4) {
-                playPunchyKick(audioCtx, musicGain, barStep === 0 ? 0.44 : 0.34, 0);
+                playPunchyKick(audioCtx, musicGain, barStep === 0 ? 0.44 : 0.30, 0);
             }
             if (barStep === 2 || barStep === 6) {
-                playCrispSnare(audioCtx, musicGain, 0.21, 0);
+                playCrispSnare(audioCtx, musicGain, 0.16, 0);
             }
-            playHiHat(audioCtx, musicGain, barStep % 2 === 1 ? 0.11 : 0.06, barStep === 7);
+            playHiHat(audioCtx, musicGain, barStep % 2 === 1 ? 0.075 : 0.04, barStep === 7);
 
-            // 2) Hareketli oktav synth bas (Am -> F -> C -> G)
-            const bassRoots = [110.00, 87.31, 130.81, 98.00]; // A2, F2, C3, G2
+            // 2) Derin, sürükleyici minör synth bas nabzı (Dm -> Bb -> Gm -> A)
+            const bassRoots = [73.42, 58.27, 98.00, 110.00]; // D2, Bb1, G2, A2
             const root = bassRoots[Math.floor((step % 32) / 8)];
-            const bassFreq = barStep % 2 === 1 ? root * 2 : root;
             playCleanTone(audioCtx, {
                 type: 'triangle',
-                startFreq: bassFreq,
-                duration: 0.19,
-                volume: barStep % 2 === 0 ? 0.28 : 0.18,
-                filterStart: 980,
-                filterEnd: 380,
-                attack: 0.006,
-                reverb: 0.14,
+                startFreq: barStep % 2 === 1 ? root * 2 : root,
+                duration: 0.20,
+                volume: barStep % 2 === 0 ? 0.30 : 0.17,
+                filterStart: 620,
+                filterEnd: 240,
+                attack: 0.007,
+                reverb: 0.22,
                 destination: musicGain
             });
 
-            // 3) Akılda kalıcı yükselen anime-synth ana melodisi (32 adımlık döngü)
-            const heroMelody = [
-                // Bar 1 (Am): E5 - G5 - A5 - B5 - C6
-                659.25, 0, 783.99, 880.00, 0, 987.77, 1046.50, 987.77,
-                // Bar 2 (F): A5 - G5 - E5 - F5 - G5
-                880.00, 0, 783.99, 659.25, 698.46, 0, 783.99, 0,
-                // Bar 3 (C): C6 - B5 - A5 - G5 - E5 - G5
-                1046.50, 0, 987.77, 880.00, 783.99, 659.25, 783.99, 880.00,
-                // Bar 4 (G): B5 - A5 - G5 - E5 - D5 - E5
-                987.77, 0, 880.00, 783.99, 659.25, 587.33, 659.25, 0
+            // 3) Gergin, dramatik ve hareketli D-Minör sinematik tema melodisi
+            const tenseHeroMelody = [
+                // Bar 1 (Dm): D4 - F4 - A4 - Bb4 - A4 - F4
+                293.66, 0, 349.23, 440.00, 0, 466.16, 440.00, 349.23,
+                // Bar 2 (Bb): F4 - D4 - C4 - D4 - F4 - G4
+                349.23, 0, 293.66, 261.63, 293.66, 0, 349.23, 392.00,
+                // Bar 3 (Gm): G4 - Bb4 - A4 - G4 - F4 - E4
+                392.00, 0, 466.16, 440.00, 392.00, 349.23, 329.63, 0,
+                // Bar 4 (A7 gerilim çözülmesi): E4 - A4 - G4 - F4 - E4 - C#4
+                329.63, 0, 440.00, 392.00, 349.23, 329.63, 277.18, 0
             ];
-            const lead = heroMelody[step % heroMelody.length];
+            const lead = tenseHeroMelody[step % tenseHeroMelody.length];
             if (lead > 0) {
-                playHeroicLead(audioCtx, lead, 0.24, 0.16, musicGain);
+                playHeroicLead(audioCtx, lead, 0.28, 0.145, musicGain);
             }
 
-            // 4) Her ölçü başında parlak coşkulu synth akor vuruşu
-            if (barStep === 0 || barStep === 4) {
+            // 4) Ölçü başlarında derin, ciddi minör yaylı/synth gerilim akoru
+            if (barStep === 0) {
                 const chords = [
-                    [220.00, 261.63, 329.63], // Am
-                    [174.61, 220.00, 261.63], // F
-                    [261.63, 329.63, 392.00], // C
-                    [196.00, 246.94, 293.66]  // G
+                    [146.83, 220.00, 349.23], // Dm
+                    [116.54, 174.61, 293.66], // Bb
+                    [196.00, 233.08, 293.66], // Gm
+                    [110.00, 220.00, 277.18]  // A
                 ];
                 const chord = chords[Math.floor((step % 32) / 8)];
                 for (let i = 0; i < chord.length; i++) {
                     playCleanTone(audioCtx, {
-                        type: 'triangle',
+                        type: 'sine',
                         startFreq: chord[i],
-                        duration: barStep === 0 ? 0.42 : 0.24,
-                        volume: 0.085,
-                        filterStart: 2200,
-                        filterEnd: 900,
-                        attack: 0.01,
-                        reverb: 0.38,
+                        duration: 1.55,
+                        volume: 0.09,
+                        filterStart: 950,
+                        filterEnd: 380,
+                        attack: 0.12,
+                        reverb: 0.65,
                         destination: musicGain
                     });
                 }
             }
         } else if (tier === 1) {
-            // BÖLGE 1/4/7/10: Hızlı ve dinamik siber-aksiyon temposu (Em - C - D - Bm)
+            // BÖLGE 1/4/7/10: Sıkı, karanlık-dinamik taktik sızma ritmi (Cm - Ab - Fm - G)
             if (barStep === 0 || barStep === 3 || barStep === 4) {
                 playPunchyKick(audioCtx, musicGain, 0.40, 0);
             }
             if (barStep === 2 || barStep === 6) {
-                playCrispSnare(audioCtx, musicGain, 0.19, 0);
+                playCrispSnare(audioCtx, musicGain, 0.15, 0);
             }
-            playHiHat(audioCtx, musicGain, barStep % 2 === 1 ? 0.10 : 0.055, false);
+            playHiHat(audioCtx, musicGain, barStep % 2 === 1 ? 0.07 : 0.035, false);
 
-            const bassRoots = [82.41, 130.81, 146.83, 123.47]; // E2, C3, D3, B2
+            const bassRoots = [65.41, 103.83, 87.31, 98.00]; // C2, Ab2, F2, G2
+            const root = bassRoots[Math.floor((step % 32) / 8)];
+            playCleanTone(audioCtx, {
+                type: 'triangle',
+                startFreq: barStep % 2 === 1 ? root * 2 : root,
+                duration: 0.19,
+                volume: 0.28,
+                filterStart: 580,
+                filterEnd: 220,
+                attack: 0.006,
+                reverb: 0.20,
+                destination: musicGain
+            });
+
+            const stealthRiff = [
+                261.63, 0, 311.13, 392.00, 0, 415.30, 392.00, 311.13,
+                311.13, 0, 261.63, 246.94, 261.63, 0, 311.13, 0,
+                349.23, 0, 415.30, 392.00, 349.23, 311.13, 293.66, 0,
+                392.00, 0, 349.23, 311.13, 293.66, 246.94, 261.63, 0
+            ];
+            const note = stealthRiff[step % stealthRiff.length];
+            if (note > 0) {
+                playHeroicLead(audioCtx, note, 0.24, 0.135, musicGain);
+            }
+        } else if (tier === 2) {
+            // BÖLGE 2/5/8: Yüksek gerilimli hızlanmış siber takip (Dm - C - Bb - A)
+            if (barStep === 0 || barStep === 2 || barStep === 4 || barStep === 6) {
+                playPunchyKick(audioCtx, musicGain, 0.42, 0);
+            }
+            if (barStep === 2 || barStep === 6) {
+                playCrispSnare(audioCtx, musicGain, 0.18, 0);
+            }
+            playHiHat(audioCtx, musicGain, 0.08, barStep === 3 || barStep === 7);
+
+            const bassRoots = [73.42, 65.41, 58.27, 55.00]; // D2, C2, Bb1, A1
             const root = bassRoots[Math.floor((step % 32) / 8)];
             playCleanTone(audioCtx, {
                 type: 'triangle',
                 startFreq: barStep % 2 === 1 ? root * 2 : root,
                 duration: 0.18,
-                volume: 0.26,
-                filterStart: 1050,
-                filterEnd: 360,
+                volume: 0.30,
+                filterStart: 660,
+                filterEnd: 240,
                 attack: 0.005,
-                reverb: 0.14,
+                reverb: 0.20,
                 destination: musicGain
             });
 
-            const actionMelody = [
-                659.25, 0, 739.99, 783.99, 0, 987.77, 880.00, 783.99,
-                739.99, 0, 659.25, 587.33, 659.25, 0, 783.99, 0,
-                880.00, 0, 987.77, 1174.66, 0, 987.77, 880.00, 783.99,
-                739.99, 783.99, 880.00, 0, 739.99, 659.25, 587.33, 0
+            const tensionRiff = [
+                293.66, 349.23, 440.00, 0, 466.16, 440.00, 349.23, 329.63,
+                293.66, 0, 329.63, 349.23, 392.00, 0, 440.00, 0,
+                466.16, 0, 440.00, 392.00, 349.23, 392.00, 440.00, 349.23,
+                440.00, 0, 392.00, 349.23, 329.63, 277.18, 293.66, 0
             ];
-            const note = actionMelody[step % actionMelody.length];
+            const note = tensionRiff[step % tensionRiff.length];
             if (note > 0) {
                 playHeroicLead(audioCtx, note, 0.22, 0.145, musicGain);
             }
-        } else if (tier === 2) {
-            // BÖLGE 2/5/8: Turbo anime-kapışma enerjisi (Dm - Bb - C - A)
-            if (barStep === 0 || barStep === 2 || barStep === 4 || barStep === 6) {
-                playPunchyKick(audioCtx, musicGain, 0.42, 0);
-            }
-            if (barStep === 2 || barStep === 6) {
-                playCrispSnare(audioCtx, musicGain, 0.22, 0);
-            }
-            playHiHat(audioCtx, musicGain, 0.095, barStep === 3 || barStep === 7);
-
-            const bassRoots = [73.42, 116.54, 130.81, 110.00]; // D2, Bb2, C3, A2
-            const root = bassRoots[Math.floor((step % 32) / 8)];
-            playCleanTone(audioCtx, {
-                type: 'triangle',
-                startFreq: barStep % 2 === 1 ? root * 2 : root,
-                duration: 0.17,
-                volume: 0.29,
-                filterStart: 1200,
-                filterEnd: 400,
-                attack: 0.005,
-                reverb: 0.14,
-                destination: musicGain
-            });
-
-            const turboRiff = [
-                587.33, 698.46, 880.00, 0, 1046.50, 987.77, 880.00, 698.46,
-                587.33, 0, 698.46, 783.99, 880.00, 0, 1046.50, 0,
-                1174.66, 0, 1046.50, 880.00, 783.99, 880.00, 1046.50, 880.00,
-                880.00, 0, 783.99, 698.46, 659.25, 587.33, 659.25, 0
-            ];
-            const note = turboRiff[step % turboRiff.length];
-            if (note > 0) {
-                playHeroicLead(audioCtx, note, 0.20, 0.155, musicGain);
-            }
         } else {
-            // BÖLGE 3/6/9: Final Şampiyonluk Protokolü (yüksek adrenalinli epik synth-rock)
+            // BÖLGE 3/6/9: Final Karşılaşma Protokolü (yoğun, dramatik harmoni-minör gerilim temposu)
             if (barStep === 0 || barStep === 3 || barStep === 4 || barStep === 6) {
                 playPunchyKick(audioCtx, musicGain, 0.45, 0);
             }
             if (barStep === 2 || barStep === 6) {
-                playCrispSnare(audioCtx, musicGain, 0.24, 0);
+                playCrispSnare(audioCtx, musicGain, 0.20, 0);
             }
-            playHiHat(audioCtx, musicGain, 0.11, barStep === 7);
+            playHiHat(audioCtx, musicGain, 0.09, barStep === 7);
 
-            const bassRoots = [110.00, 98.00, 87.31, 82.41]; // A2, G2, F2, E2
+            const bassRoots = [82.41, 77.78, 73.42, 61.74]; // E2, Eb2, D2, B1
             const root = bassRoots[Math.floor((step % 32) / 8)];
             playCleanTone(audioCtx, {
                 type: 'triangle',
                 startFreq: barStep % 2 === 1 ? root * 2 : root,
                 duration: 0.16,
-                volume: 0.31,
-                filterStart: 1350,
-                filterEnd: 440,
+                volume: 0.32,
+                filterStart: 740,
+                filterEnd: 260,
                 attack: 0.004,
-                reverb: 0.14,
+                reverb: 0.20,
                 destination: musicGain
             });
 
-            const finalHook = [
-                880.00, 0, 987.77, 1046.50, 1318.51, 0, 1174.66, 1046.50,
-                987.77, 0, 880.00, 783.99, 880.00, 987.77, 1046.50, 0,
-                1318.51, 0, 1174.66, 1046.50, 987.77, 1046.50, 1174.66, 1318.51,
-                1567.98, 0, 1318.51, 1174.66, 1046.50, 987.77, 880.00, 0
+            const finalBossRiff = [
+                329.63, 0, 392.00, 493.88, 523.25, 0, 493.88, 392.00,
+                440.00, 0, 392.00, 369.99, 392.00, 440.00, 493.88, 0,
+                523.25, 0, 493.88, 440.00, 392.00, 440.00, 493.88, 523.25,
+                622.25, 0, 587.33, 493.88, 440.00, 392.00, 329.63, 0
             ];
-            const note = finalHook[step % finalHook.length];
+            const note = finalBossRiff[step % finalBossRiff.length];
             if (note > 0) {
-                playHeroicLead(audioCtx, note, 0.19, 0.165, musicGain);
+                playHeroicLead(audioCtx, note, 0.20, 0.155, musicGain);
             }
         }
 
@@ -1193,27 +1191,27 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
                         // sonradan ana sayfaya tıklayınca gecikmeli çalmaması için atla
                         break;
                     }
-                    // Enerjik, hareketli kahramanlık fanfarı: hızlı yükselen arpej + stadyum kick + parlak zafer akoru
-                    playPunchyKick(ctx, masterGain, 0.45, 0.0);
-                    playPunchyKick(ctx, masterGain, 0.38, 0.34);
-                    playCrispSnare(ctx, masterGain, 0.24, 0.62);
-                    const fanfareNotes = [440.00, 523.25, 659.25, 783.99, 880.00, 1046.50];
-                    for (let i = 0; i < fanfareNotes.length; i++) {
+                    // Ciddi, gerilimli ve hareketli hacker açılış fanfarı (Dm yükselişi + derin sub vuruşu)
+                    playPunchyKick(ctx, masterGain, 0.44, 0.0);
+                    playPunchyKick(ctx, masterGain, 0.36, 0.36);
+                    playCrispSnare(ctx, masterGain, 0.18, 0.62);
+                    const darkRise = [146.83, 174.61, 220.00, 293.66, 349.23, 440.00]; // Dm yükselişi
+                    for (let i = 0; i < darkRise.length; i++) {
                         playCleanTone(ctx, {
                             type: 'triangle',
-                            startFreq: fanfareNotes[i],
-                            offset: i * 0.095,
-                            duration: 0.26,
-                            volume: 0.14,
-                            filterStart: 4200,
-                            filterEnd: 1800,
-                            attack: 0.008,
-                            reverb: 0.55
+                            startFreq: darkRise[i],
+                            offset: i * 0.10,
+                            duration: 0.28,
+                            volume: 0.125,
+                            filterStart: 1850,
+                            filterEnd: 680,
+                            attack: 0.01,
+                            reverb: 0.65
                         });
                     }
-                    // 0.68s: ACCESS GRANTED parlak kahramanlık akoru (A4 - C5 - E5 - A5)
-                    playPunchyKick(ctx, masterGain, 0.48, 0.68);
-                    const grantedChord = [440.00, 523.25, 659.25, 880.00];
+                    // 0.68s: ACCESS GRANTED derin dramatik minör akor (D4 - F4 - A4 - D5)
+                    playPunchyKick(ctx, masterGain, 0.46, 0.68);
+                    const grantedChord = [293.66, 349.23, 440.00, 587.33];
                     for (let i = 0; i < grantedChord.length; i++) {
                         playGlassBellNote(ctx, grantedChord[i], {
                             offset: 0.68 + i * 0.045,
@@ -1505,9 +1503,23 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
         }
     }
 
+    function isIntroSplashVisible() {
+        if (typeof document === 'undefined') {
+            return false;
+        }
+        const splash = document.getElementById('ch-intro-splash');
+        if (!splash) {
+            return false;
+        }
+        return !splash.hidden && splash.style.display !== 'none';
+    }
+
     function tryAutoStartAmbient() {
+        if (isIntroSplashVisible()) {
+            return;
+        }
         if (musicEnabled && !musicPlaying && !autoAmbientSuppressed) {
-            startMusicInternal(1.4);
+            startMusicInternal(1.2);
         }
     }
 

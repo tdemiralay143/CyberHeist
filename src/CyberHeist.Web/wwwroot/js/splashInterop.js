@@ -44,6 +44,13 @@ window.cyberHeistSplash = (function () {
         el.hidden = true;
         el.style.display = 'none';
         el.setAttribute('aria-hidden', 'true');
+        try {
+            if (window.cyberHeistSound && typeof window.cyberHeistSound.startMusic === 'function') {
+                window.cyberHeistSound.startMusic();
+            }
+        } catch (_) {
+            // Sessizce geç
+        }
     }
 
     function runIfNeeded() {
