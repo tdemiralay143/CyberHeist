@@ -345,8 +345,8 @@ else
 }
 
 @code {
-    private const int TickIntervalMs = 120;
-    private const double TickDeltaSeconds = 0.12;
+    private const int TickIntervalMs = 145;
+    private const double TickDeltaSeconds = 0.145;
 
     [SupplyParameterFromQuery(Name = "saveId")]
     public Guid? SaveId { get; set; }
@@ -418,7 +418,8 @@ else
 
         try
         {
-            var result = await LeaderboardApiClient.GetUserLevelProgressAsync(_accessToken);
+            using var progressCts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var result = await LeaderboardApiClient.GetUserLevelProgressAsync(_accessToken, progressCts.Token);
             if (result.IsSuccess && result.Data is not null)
             {
                 _highestCompletedByKey.Clear();
@@ -571,11 +572,16 @@ else
             {
                 try
                 {
-                    var heatmapResult = await HeatmapApiClient.GetHeatmapAsync(request.MapKey, _accessToken);
+                    using var heatmapCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                    var heatmapResult = await HeatmapApiClient.GetHeatmapAsync(request.MapKey, _accessToken, heatmapCts.Token);
                     if (heatmapResult.IsSuccess && heatmapResult.Data is not null)
                     {
                         heatmap = heatmapResult.Data;
                     }
+                }
+                catch (OperationCanceledException)
+                {
+                    Logger.LogDebug("Isı haritası 2 sn içinde dönmedi; oyun bekletilmeden başlatıldı.");
                 }
                 catch (Exception ex)
                 {

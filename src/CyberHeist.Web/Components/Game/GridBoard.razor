@@ -2,23 +2,20 @@
 
 @if (State is not null && State.Width > 0 && State.Height > 0)
 {
-    var playerLookup = State.Players
-        .Where(p => !p.IsCaught && !p.HasExited)
-        .GroupBy(p => p.Position)
-        .ToDictionary(g => g.Key, g => g.First());
-    var botLookup = State.Bots
-        .GroupBy(b => b.Position)
-        .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.State).First());
-    var footprintLookup = State.Footprints
-        .GroupBy(f => f.Position)
-        .ToDictionary(g => g.Key, g => g.OrderByDescending(f => f.RemainingSeconds).First());
+    var playerLookup = BuildPlayerLookup(State.Players);
+    var botLookup = BuildBotLookup(State.Bots);
+    var footprintLookup = BuildFootprintLookup(State.Footprints);
     var aiPathLookup = BuildAiPathLookup(State);
     var heatmapLookup = BuildHeatmapLookup(State);
-    var activeVpnSeconds = State.Players
-        .Where(p => !p.IsCaught && !p.HasExited && p.VpnRemainingSeconds > 0.05)
-        .Select(p => p.VpnRemainingSeconds)
-        .DefaultIfEmpty(0)
-        .Max();
+    double activeVpnSeconds = 0;
+    for (int i = 0; i < State.Players.Count; i++)
+    {
+        var pl = State.Players[i];
+        if (!pl.IsCaught && !pl.HasExited && pl.VpnRemainingSeconds > activeVpnSeconds)
+        {
+            activeVpnSeconds = pl.VpnRemainingSeconds;
+        }
+    }
     bool isVpnActive = activeVpnSeconds > 0.05;
     double vpnMax = Math.Max(1.0, State.MaxVpnDurationSeconds);
     double vpnPercent = Math.Clamp((activeVpnSeconds / vpnMax) * 100.0, 0, 100);
@@ -318,14 +315,62 @@
         string SpriteExtraClass = "",
         string? InlineStyle = null);
 
-    private static Dictionary<GridPosition, BotState> BuildAiPathLookup(GameStateDto state)
+    private static readonly Dictionary<GridPosition, BotState> EmptyAiPaths = new();
+    private static readonly Dictionary<GridPosition, string> EmptyHeatmap = new();
+
+    private static Dictionary<GridPosition, PlayerRenderDto> BuildPlayerLookup(IReadOnlyList<PlayerRenderDto> players)
     {
-        var map = new Dictionary<GridPosition, BotState>();
-        if (!state.ShowAiPaths)
+        var map = new Dictionary<GridPosition, PlayerRenderDto>(players.Count);
+        for (int i = 0; i < players.Count; i++)
         {
-            return map;
+            var p = players[i];
+            if (!p.IsCaught && !p.HasExited)
+            {
+                map.TryAdd(p.Position, p);
+            }
         }
 
+        return map;
+    }
+
+    private static Dictionary<GridPosition, BotRenderDto> BuildBotLookup(IReadOnlyList<BotRenderDto> bots)
+    {
+        var map = new Dictionary<GridPosition, BotRenderDto>(bots.Count);
+        for (int i = 0; i < bots.Count; i++)
+        {
+            var b = bots[i];
+            if (!map.TryGetValue(b.Position, out var existing) || b.State > existing.State)
+            {
+                map[b.Position] = b;
+            }
+        }
+
+        return map;
+    }
+
+    private static Dictionary<GridPosition, FootprintRenderDto> BuildFootprintLookup(IReadOnlyList<FootprintRenderDto> footprints)
+    {
+        var map = new Dictionary<GridPosition, FootprintRenderDto>(footprints.Count);
+        for (int i = 0; i < footprints.Count; i++)
+        {
+            var f = footprints[i];
+            if (!map.TryGetValue(f.Position, out var existing) || f.RemainingSeconds > existing.RemainingSeconds)
+            {
+                map[f.Position] = f;
+            }
+        }
+
+        return map;
+    }
+
+    private static Dictionary<GridPosition, BotState> BuildAiPathLookup(GameStateDto state)
+    {
+        if (!state.ShowAiPaths)
+        {
+            return EmptyAiPaths;
+        }
+
+        var map = new Dictionary<GridPosition, BotState>();
         foreach (var bot in state.Bots)
         {
             foreach (var step in bot.CurrentPath)
@@ -342,11 +387,12 @@
 
     private static Dictionary<GridPosition, string> BuildHeatmapLookup(GameStateDto state)
     {
-        var map = new Dictionary<GridPosition, string>();
         if (!state.ShowHeatmap || state.ActiveHeatmap.Count == 0)
         {
-            return map;
+            return EmptyHeatmap;
         }
+
+        var map = new Dictionary<GridPosition, string>(state.ActiveHeatmap.Count);
 
         int maxVisits = state.ActiveHeatmap.Max(c => c.VisitCount);
         if (maxVisits <= 0)

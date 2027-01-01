@@ -11,10 +11,13 @@ window.cyberHeistKeyboard = (function () {
     let touchStartY = 0;
     let touchActiveOnBoard = false;
     let lastSwipeTime = 0;
+    let lastRepeatKeyTime = 0;
+    let lastRepeatKey = '';
 
     const SWIPE_THRESHOLD_PX = 24;
-    const SWIPE_COOLDOWN_MS = 95;
-    const DPAD_REPEAT_MS = 125;
+    const SWIPE_COOLDOWN_MS = 110;
+    const DPAD_REPEAT_MS = 145;
+    const KEY_REPEAT_COOLDOWN_MS = 120;
 
     function stopDpadHold() {
         if (dpadIntervalId !== null) {
@@ -91,6 +94,16 @@ window.cyberHeistKeyboard = (function () {
                 if ((key === 'p' || key === 'P') && event.repeat) {
                     return;
                 }
+
+                // Aynı yön tuşuna basılı tutarken 30 kez/sn SignalR selini engelle (yeni yön anında gider)
+                const now = performance.now();
+                const normalizedKey = key.length === 1 ? key.toLowerCase() : key;
+                if (event.repeat && normalizedKey === lastRepeatKey && (now - lastRepeatKeyTime) < KEY_REPEAT_COOLDOWN_MS) {
+                    return;
+                }
+                lastRepeatKey = normalizedKey;
+                lastRepeatKeyTime = now;
+
                 dotNetRef.invokeMethodAsync('HandleKeyDown', key).catch(function () {
                     // Bileşen dispose edildiyse sessizce yoksay
                 });

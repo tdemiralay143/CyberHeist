@@ -72,6 +72,12 @@
 </div>
 
 @code {
+    private int _lastEmpCharges = -1;
+    private bool _lastIsPaused;
+    private bool _lastShowAiPaths;
+    private bool _lastDisabled;
+    private bool _hasRendered;
+
     [Parameter]
     public Action<Direction>? OnMove { get; set; }
 
@@ -97,6 +103,25 @@
     public bool Disabled { get; set; }
 
     private bool CanTriggerEmp => !Disabled && !IsPaused && EmpCharges > 0;
+
+    protected override bool ShouldRender()
+    {
+        if (!_hasRendered
+            || _lastEmpCharges != EmpCharges
+            || _lastIsPaused != IsPaused
+            || _lastShowAiPaths != ShowAiPaths
+            || _lastDisabled != Disabled)
+        {
+            _hasRendered = true;
+            _lastEmpCharges = EmpCharges;
+            _lastIsPaused = IsPaused;
+            _lastShowAiPaths = ShowAiPaths;
+            _lastDisabled = Disabled;
+            return true;
+        }
+
+        return false;
+    }
 
     private Task HandleTriggerEmpClickAsync()
     {
