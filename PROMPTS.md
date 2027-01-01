@@ -9,10 +9,10 @@ Bu belge, **CyberHeist (Veri Merkezi Sızma Oyunu)** projesinin **Antigravity ID
 | # | Slash Komutu | Kullanım Aşaması | Kullanım Amacı ve Etkisi |
 | :-: | :--- | :--- | :--- |
 | 1 | **`/plan`** | Mimari Planlama (Başlangıç) | Kod yazmadan önce Clean Architecture katmanları, veritabanı şeması, FSM + A\* + Öğrenen Devriye algoritmaları, zorluk matrisleri ve doğrulama planını içeren `implementation_plan.md` dokümanının üretilip onaylanması. |
-| 2 | **`/grill-me`** | Faz 4 — Canlı Yayın & Güvenlik Kararları *(Önerilen Son Kontrol)* | Bulut dağıtımı (PostgreSQL / CORS / JWT ortam değişkenleri) ve son teslim kararlarını etkileşimli soru-cevapla doğrulamak için kullanılır. |
-| 3 | **`/boost`** | Faz 4 — Son Performans & Deploy Doğrulaması *(Önerilen Son Kontrol)* | Çok aşamalı Docker/Render dağıtım yapılandırması ve kapsamlı doğrulama akışı için kullanılır. |
+| 2 | **`/grill-me`** | Faz 4 — Canlı Yayın & Güvenlik Kararları | Bulut platformu (Render.com), kalıcı veritabanı (Neon.tech PostgreSQL), canlı Swagger erişimi ve CORS/JWT ortam değişkeni politikalarının etkileşimli soru-cevapla kesinleştirilmesi. |
+| 3 | **`/boost`** | Faz 4 — Son Güvenlik, Hijyen & Deploy Denetimi | Salt okunur `guvenlik-denetcisi` ajanı + Git depo hijyen taraması ile XSS, gizli bilgi, Clean Architecture, Docker ve Render+Neon üretim CORS/config denetiminin yapılması. |
 
-> **Not:** Teslim öncesi `/grill-me` ve `/boost` komutlarını sohbette çalıştırdığınızda ilgili birebir çıktılar da bu tabloya eklenecektir.
+> Tüm 3 slash komutu (`/plan`, `/grill-me`, `/boost`) aktif geliştirme ve son denetim aşamalarında bizzat çalıştırılmış ve çıktıları aşağıda belgelenmiştir.
 
 ---
 
@@ -95,3 +95,32 @@ Bu belge, **CyberHeist (Veri Merkezi Sızma Oyunu)** projesinin **Antigravity ID
 
 **Manuel Müdahale / Düzeltmeler:**
 - Gerçek akıllı telefon ekran görüntüleri üzerinden (dikey ve yatay) 3 tur UX/performans testi yapılarak kesilen görev sonucu modalı tam ekran (`position: fixed`) haline getirildi, kampanya seçicinin son kalınan bölüme otomatik odaklanması sağlandı ve mobilde klavye gerektiren 2 kişilik mod için uyarı/hızlı geçiş eklendi.
+
+---
+
+### Prompt #7 — `/grill-me` ile Canlı Yayın ve Güvenlik Kararlarının Kesinleştirilmesi
+**Kullanılan Slash Komutu:** `/grill-me`  
+**Birebir Prompt:**
+> `/grill-me canlı yayın ve teslim öncesi güvenlik/deploy kararlarını kontrol et`
+
+**Üretilen Çıktının Özeti ve Alınan Kararlar:**
+- **Canlı Platform:** `Render.com` (Docker tabanlı `CyberHeist.Api` + `CyberHeist.Web` servisleri, `render.yaml` ile uyumlu).
+- **Kalıcı Veritabanı:** `Neon.tech` ücretsiz PostgreSQL (`Database__Provider=PostgreSQL`, URI bağlantı dizesi `DatabaseConnectionHelper` ile güvenli ayrıştırma).
+- **API & Güvenlik Politikası:** Hocanın `README.md` üzerinden tek tıkla test edebilmesi için canlıda `Swagger__Enabled=true`, CORS yalnızca canlı Web URL'sine açık (`Cors__AllowedOrigins__0`), JWT gizli anahtarı ve bağlantı dizesi yalnızca Render Environment Variables içinde saklanır.
+
+**Manuel Müdahale / Değerlendirme:**
+- 3 kritik mimari karar etkileşimli soru-cevapla onaylandı ve `render.yaml` / `deploy-guide.md` ile tam uyumluluk teyit edildi.
+
+---
+
+### Prompt #8 — `/boost` ile Son Teslim Güvenlik, Depo Hijyeni ve Deploy Denetimi
+**Kullanılan Slash Komutu:** `/boost`  
+**Birebir Prompt:**
+> `/boost teslim öncesi son güvenlik, hijyen ve deploy hazırlık denetimini yap`
+
+**Üretilen Çıktının Özeti:**
+- Salt okunur `guvenlik-denetcisi` ajanı tüm mobil/JS/Razor dosyaları, `Dockerfile.api`/`Dockerfile.web`, `render.yaml`, `Program.cs` ve katman referanslarını denetledi: **0 Kritik, 0 Yüksek** bulgu.
+- Git depo hijyen taraması `204` izlenen dosyada **0 hijyen sorunu** (sıfır `bin/`, `obj/`, `*.db`, `.env`, `appsettings.Development.json`) ve **6 Ajan / 5 Skill / 5 Rule** yapısını doğruladı.
+
+**Manuel Müdahale / Düzeltmeler:**
+- Denetçinin yakaladığı üretim CORS dizi birleştirme riski (`src/CyberHeist.Api/appsettings.json` içindeki `localhost` kalıntısı) `"AllowedOrigins": []` yapılarak giderildi; böylece Render ortamında yalnızca `Cors__AllowedOrigins__0` canlı URL'sine izin verilmesi garanti altına alındı.
