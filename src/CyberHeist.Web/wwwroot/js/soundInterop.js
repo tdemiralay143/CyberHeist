@@ -1562,8 +1562,10 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
         startMusic: function () {
             autoAmbientSuppressed = false;
             try {
-                if (musicEnabled) {
+                if (musicEnabled && !musicPlaying) {
                     startMusicInternal(0.95);
+                } else {
+                    syncNavAudioUi();
                 }
             } catch (_) {
                 // Sessizce geç
@@ -1592,7 +1594,11 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
             try {
                 if (musicEnabled) {
                     autoAmbientSuppressed = false;
-                    startMusicInternal(0.9);
+                    if (!musicPlaying) {
+                        startMusicInternal(0.9);
+                    } else {
+                        syncNavAudioUi();
+                    }
                 } else {
                     stopMusicImmediate(false);
                 }
