@@ -711,22 +711,13 @@ h1:focus {
     animation: ch-red-alert-glow 0.9s infinite ease-in-out;
 }
 
-.ch-board-top-pills {
+.ch-vpn-alert-strip {
     position: absolute;
     top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 12px;
     z-index: 11;
     pointer-events: none;
-    display: inline-flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    max-width: calc(100% - 16px);
-}
-
-.ch-vpn-alert-strip {
+    margin: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -769,11 +760,18 @@ h1:focus {
 }
 
 .ch-red-alert-strip {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 11;
+    pointer-events: none;
     margin: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
+    max-width: calc(100% - 16px);
     white-space: nowrap;
     font-family: var(--ch-font-mono);
     font-size: 0.72rem;
@@ -3573,16 +3571,16 @@ h1:focus {
 }
 
 @media (max-width: 576px) {
-    .ch-board-top-pills {
-        top: 5px;
-        gap: 0.3rem;
-    }
-
     .ch-red-alert-strip,
     .ch-vpn-alert-strip {
+        top: 5px;
         font-size: 0.62rem;
         padding: 0.18rem 0.56rem;
         letter-spacing: 0.05em;
+    }
+
+    .ch-vpn-alert-strip {
+        left: 6px;
     }
 }
 

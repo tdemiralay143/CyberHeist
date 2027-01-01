@@ -26,23 +26,19 @@
         <div class="ch-board-wrapper board-crt ch-board-hud @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
             <span class="ch-hud-corners-bottom" aria-hidden="true"></span>
 
-            @if (State.IsRedAlert || isVpnActive)
+            @if (isVpnActive)
             {
-                <div class="ch-board-top-pills" aria-live="polite">
-                    @if (isVpnActive)
-                    {
-                        <div class="ch-vpn-alert-strip @(isVpnEnding ? "ch-vpn-alert-ending" : string.Empty)" role="status">
-                            <span class="ch-vpn-dot" aria-hidden="true"></span>
-                            @(isVpnEnding ? "⏳ VPN BİTİYOR" : "🛡 VPN GİZLİLİK") — @activeVpnSeconds.ToString("F1", CultureInfo.InvariantCulture) sn
-                        </div>
-                    }
-                    @if (State.IsRedAlert)
-                    {
-                        <div class="ch-red-alert-strip" role="status">
-                            <span class="ch-alert-dot" aria-hidden="true"></span>
-                            ⚠ GÜVENLİK ALARMI — TAKİP AKTİF
-                        </div>
-                    }
+                <div class="ch-vpn-alert-strip @(isVpnEnding ? "ch-vpn-alert-ending" : string.Empty)" role="status" aria-live="polite">
+                    <span class="ch-vpn-dot" aria-hidden="true"></span>
+                    @(isVpnEnding ? "⏳ VPN BİTİYOR" : "🛡 VPN GİZLİLİK") — @activeVpnSeconds.ToString("F1", CultureInfo.InvariantCulture) sn
+                </div>
+            }
+
+            @if (State.IsRedAlert)
+            {
+                <div class="ch-red-alert-strip" role="status" aria-live="polite">
+                    <span class="ch-alert-dot" aria-hidden="true"></span>
+                    ⚠ GÜVENLİK ALARMI — TAKİP AKTİF
                 </div>
             }
 

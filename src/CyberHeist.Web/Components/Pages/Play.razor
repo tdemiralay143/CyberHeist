@@ -110,13 +110,6 @@ else
                     </div>
                 }
 
-                @if (p1 is { IsVpnActive: true })
-                {
-                    <span class="ch-slim-pill ch-tac-vpn-on font-monospace" title="VPN Gizlilik Aktif">
-                        🛡 @($"{p1.VpnRemainingSeconds:0.0}s")
-                    </span>
-                }
-
                 @if (p1 is { IsOverclockActive: true })
                 {
                     <span class="ch-slim-pill ch-tac-overclock-on font-monospace" title="Overclock Turbo Aktif">
