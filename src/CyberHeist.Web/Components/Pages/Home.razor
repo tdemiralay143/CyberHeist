@@ -26,86 +26,224 @@
     </div>
 </div>
 
-<section class="ch-hero p-4 p-md-5 mb-4">
+<section class="ch-lobby-stage mb-4" aria-label="CyberHeist Ana Oyun Menüsü">
     <div class="row align-items-center g-4">
-        <div class="col-lg-8">
-            <span class="badge text-bg-info text-dark mb-3">NET 10 • BLAZOR SERVER • YAPAY ZEKA</span>
-            <h1 class="ch-hero-title mb-3">CYBERHEIST: Veri Merkezi Sızması</h1>
-            <p class="lead text-secondary mb-4">
-                Etik hacker rolünde dev bir veri merkezine sız, 5 kritik veri sunucusunu (<strong>S</strong>) hackle,
-                dijital ayak izlerini (<strong>~</strong>) takip eden güvenlik botlarından kaç ve çıkış kapısına (<strong>E</strong>) ulaş!
+        @* SOL: OYUN BAŞLIĞI + ANA MENÜ BUTONLARI *@
+        <div class="col-lg-6">
+            <div class="ch-lobby-status font-monospace mb-3">
+                <span class="ch-lobby-live-dot" aria-hidden="true"></span>
+                <span>SUNUCU AKTİF</span>
+                <span class="opacity-50">•</span>
+                <span>100 SEVİYE</span>
+                <span class="opacity-50">•</span>
+                <span>10 BÖLGE</span>
+            </div>
+
+            <h1 class="ch-lobby-title mb-1">CYBERHEIST</h1>
+            <div class="ch-lobby-subtitle font-monospace mb-3">VERİ MERKEZİ SIZMASI // PAC-MAN + GİZLİLİK</div>
+
+            <p class="ch-lobby-tagline mb-4">
+                Güvenlik botlarına yakalanmadan <strong>5 veri sunucusunu</strong> hackle,
+                <strong>VPN</strong> ve <strong>EMP</strong> ile sistemleri atlat, çıkış kapısından kaç!
             </p>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="/play" class="btn btn-info text-dark fw-bold px-4 py-2">Operasyonu Başlat</a>
+
+            @* ANA DEV OYNA BUTONU *@
+            <a href="/play" class="ch-lobby-play-btn mb-3">
+                <span class="ch-lobby-play-icon" aria-hidden="true">▶</span>
+                <span class="ch-lobby-play-copy">
+                    <span class="ch-lobby-play-main">OYUNA BAŞLA</span>
+                    <span class="ch-lobby-play-sub font-monospace">100 Seviye · Tek Kişilik · 2K Lokal · Rakip YZ</span>
+                </span>
+                <span class="ch-lobby-play-arrow font-monospace" aria-hidden="true">→</span>
+            </a>
+
+            @* OYUN LOBİSİ HIZLI MENÜ KARELERİ *@
+            <div class="ch-lobby-menu-grid mb-3">
+                <a href="/saved-games" class="ch-lobby-menu-tile">
+                    <span class="ch-lobby-tile-icon" aria-hidden="true">💾</span>
+                    <span>
+                        <span class="ch-lobby-tile-title">Kayıtlı Oyunlar</span>
+                        <span class="ch-lobby-tile-sub">Kaldığın yerden devam</span>
+                    </span>
+                </a>
+
+                <a href="/leaderboard" class="ch-lobby-menu-tile ch-lobby-tile-gold">
+                    <span class="ch-lobby-tile-icon" aria-hidden="true">🏆</span>
+                    <span>
+                        <span class="ch-lobby-tile-title">Liderlik Tablosu</span>
+                        <span class="ch-lobby-tile-sub">En iyi hacker skorları</span>
+                    </span>
+                </a>
+
                 <AuthorizeView>
+                    <Authorized>
+                        <a href="/play" class="ch-lobby-menu-tile ch-lobby-tile-green ch-lobby-tile-wide">
+                            <span class="ch-lobby-tile-icon" aria-hidden="true">🟢</span>
+                            <span>
+                                <span class="ch-lobby-tile-title">Operatör: @context.User.Identity?.Name</span>
+                                <span class="ch-lobby-tile-sub">Oturum açık — sızma görevine hazırsın</span>
+                            </span>
+                        </a>
+                    </Authorized>
                     <NotAuthorized>
-                        <a href="/Account/Register" class="btn btn-outline-light px-4 py-2">Ücretsiz Hesap Oluştur</a>
+                        <a href="/Account/Login" class="ch-lobby-menu-tile ch-lobby-tile-purple">
+                            <span class="ch-lobby-tile-icon" aria-hidden="true">🔑</span>
+                            <span>
+                                <span class="ch-lobby-tile-title">Giriş Yap</span>
+                                <span class="ch-lobby-tile-sub">İlerlemeni yükle</span>
+                            </span>
+                        </a>
+                        <a href="/Account/Register" class="ch-lobby-menu-tile ch-lobby-tile-green">
+                            <span class="ch-lobby-tile-icon" aria-hidden="true">⚡</span>
+                            <span>
+                                <span class="ch-lobby-tile-title">Kayıt Ol</span>
+                                <span class="ch-lobby-tile-sub">Ücretsiz hacker profili</span>
+                            </span>
+                        </a>
                     </NotAuthorized>
                 </AuthorizeView>
-                <a href="/leaderboard" class="btn btn-outline-warning px-4 py-2">Liderlik Tablosu</a>
+            </div>
+
+            @* KOMPAKT ARCADE İSTATİSTİK ŞERİDİ *@
+            <div class="ch-lobby-metrics font-monospace">
+                <div class="ch-lobby-metric">
+                    <span class="ch-lobby-metric-val">100</span>
+                    <span class="ch-lobby-metric-lbl">BÖLÜM</span>
+                </div>
+                <div class="ch-lobby-metric">
+                    <span class="ch-lobby-metric-val">10</span>
+                    <span class="ch-lobby-metric-lbl">TEMA</span>
+                </div>
+                <div class="ch-lobby-metric">
+                    <span class="ch-lobby-metric-val">4</span>
+                    <span class="ch-lobby-metric-lbl">OYUN MODU</span>
+                </div>
+                <div class="ch-lobby-metric">
+                    <span class="ch-lobby-metric-val">A*+FSM</span>
+                    <span class="ch-lobby-metric-lbl">YAPAY ZEKA</span>
+                </div>
             </div>
         </div>
-        <div class="col-lg-4">
-            <div class="p-3 rounded border border-info-subtle font-monospace small" style="background-color: #050811;">
-                <div class="text-info mb-1">&gt; STATUS: READY_TO_BREACH</div>
-                <div class="text-secondary"># . . . S . . . B . . #</div>
-                <div class="text-secondary"># @@ ~ ~ . . V . · · . #</div>
-                <div class="text-secondary"># . . # # # . . · X . #</div>
-                <div class="text-success mt-2">&gt; TARGETS: 5 DATA SERVERS</div>
-                <div class="text-warning">&gt; AI: FSM + A* + HEATMAP</div>
+
+        @* SAĞ: CANLI ANİMASYONLU MİNİ VERİ MERKEZİ ARENA ÖNİZLEMESİ *@
+        <div class="col-lg-6">
+            <div class="ch-lobby-arena-frame">
+                <div class="ch-lobby-arena-hud font-monospace">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="ch-lobby-live-dot" aria-hidden="true"></span>
+                        <span>SEKTÖR 01 // CANLI ÖNİZLEME</span>
+                    </span>
+                    <span class="text-warning">SUNUCU 3/5</span>
+                </div>
+
+                <div class="ch-lobby-arena-viewport" aria-label="CyberHeist canlı mini oyun haritası önizlemesi">
+                    <span class="ch-lobby-radar-sweep" aria-hidden="true"></span>
+                    <div class="ch-mini-grid">
+                        @* Satır 1: Üst Duvar *@
+                        @for (int c = 0; c < 9; c++) { <span class="ch-mini-cell ch-mini-wall"></span> }
+
+                        @* Satır 2 *@
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-hero-p1"><img src="images/sprites/hacker.svg" alt="Etik Hacker" /></span>
+                        <span class="ch-mini-cell ch-mini-trail">~</span>
+                        <span class="ch-mini-cell">·</span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-server"><img src="images/sprites/server-locked.svg" alt="Veri Sunucusu" /></span>
+                        <span class="ch-mini-cell">·</span>
+                        <span class="ch-mini-cell ch-mini-portal"><img src="images/sprites/portal.svg" alt="Siber Portal" /></span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+
+                        @* Satır 3 *@
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell">·</span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-vpn"><img src="images/sprites/vpn-mask.svg" alt="VPN Maskesi" /></span>
+                        <span class="ch-mini-cell ch-mini-path">·</span>
+                        <span class="ch-mini-cell ch-mini-path">·</span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-bot-patrol"><img src="images/sprites/bot-patrol.svg" alt="Devriye Botu" /></span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+
+                        @* Satır 4 *@
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-hacked"><img src="images/sprites/server-hacked.svg" alt="Hacklendi" /></span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-laser"><img src="images/sprites/laser-on.svg" alt="Lazer Bariyeri" /></span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-path">·</span>
+                        <span class="ch-mini-cell ch-mini-emp"><img src="images/sprites/emp-charge.svg" alt="EMP Şoku" /></span>
+                        <span class="ch-mini-cell">·</span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+
+                        @* Satır 5 *@
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell">·</span>
+                        <span class="ch-mini-cell ch-mini-overclock"><img src="images/sprites/overclock.svg" alt="Overclock" /></span>
+                        <span class="ch-mini-cell">·</span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-bot-chase"><img src="images/sprites/bot-chase.svg" alt="Takip Botu" /></span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+                        <span class="ch-mini-cell ch-mini-exit"><img src="images/sprites/exit-open.svg" alt="Açık Çıkış" /></span>
+                        <span class="ch-mini-cell ch-mini-wall"></span>
+
+                        @* Satır 6: Alt Duvar *@
+                        @for (int c = 0; c < 9; c++) { <span class="ch-mini-cell ch-mini-wall"></span> }
+                    </div>
+                </div>
+
+                <div class="ch-lobby-arena-footer font-monospace">
+                    <span><kbd>WASD</kbd> / <kbd>OK</kbd> Hareket</span>
+                    <span><kbd>SPACE</kbd> EMP</span>
+                    <span><kbd>P</kbd> Duraklat</span>
+                    <span>📱 Mobil D-Pad</span>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="ch-card h-100 p-4">
-            <h5 class="ch-neon-title mb-2">3 Katmanlı Yapay Zeka</h5>
-            <p class="text-secondary small mb-0">
-                Güvenlik botları <strong>Durum Makinesi (FSM)</strong> ile 🟢 Devriye ➔ 🟡 Şüpheli ➔ 🔴 Takip geçişleri yapar,
-                <strong>A* (A-Star)</strong> ile en kısa rotayı hesaplar ve <strong>Öğrenen Devriye (Heatmap)</strong> ile sık kullandığın koridorları öğrenir.
-            </p>
+@* ALT: GÖRSEL OYUN EKİPMAN & MEKANİK VİTRİNİ *@
+<section class="ch-lobby-arsenal" aria-label="Oyun mekanikleri ve ekipmanlar">
+    <div class="ch-arsenal-card ch-arsenal-cyan">
+        <span class="ch-arsenal-icon"><img src="images/sprites/hacker.svg" alt="" /></span>
+        <div>
+            <div class="ch-arsenal-name">Etik Hacker</div>
+            <div class="ch-arsenal-desc">5 sunucuyu hackle, kaç</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="ch-card h-100 p-4">
-            <h5 class="ch-neon-title mb-2">3 Farklı Oyun Modu</h5>
-            <p class="text-secondary small mb-0">
-                <strong>Tek Kişilik</strong>, aynı klavyede <strong>2 Kişilik Lokal</strong> (WASD vs Ok Tuşları) ve
-                bağımsız zorluk seçenekli <strong>Bilgisayara Karşı (Vs AI)</strong> modlarında veri yarışı yap.
-            </p>
+    <div class="ch-arsenal-card ch-arsenal-red">
+        <span class="ch-arsenal-icon"><img src="images/sprites/bot-chase.svg" alt="" /></span>
+        <div>
+            <div class="ch-arsenal-name">A* + FSM Botlar</div>
+            <div class="ch-arsenal-desc">İz sürer ve öğrenir</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="ch-card h-100 p-4">
-            <h5 class="ch-neon-title mb-2">Gizlilik &amp; VPN Maskesi</h5>
-            <p class="text-secondary small mb-0">
-                Koridorlarda <strong>VPN Maskesi (V)</strong> toplayarak kısa süreliğine botların görüşünden gizlen ve ayak izi bırakmayı durdur.
-                Ancak dikkat: fiziksel temas hâlâ yakalanmana yol açar!
-            </p>
+    <div class="ch-arsenal-card ch-arsenal-purple">
+        <span class="ch-arsenal-icon"><img src="images/sprites/vpn-mask.svg" alt="" /></span>
+        <div>
+            <div class="ch-arsenal-name">VPN Maskesi</div>
+            <div class="ch-arsenal-desc">Görünmezlik kalkanı</div>
         </div>
     </div>
-</div>
-
-<div class="ch-card p-4">
-    <h5 class="ch-neon-title mb-3">Kontroller ve Semboller</h5>
-    <div class="row g-3 small text-secondary">
-        <div class="col-md-6">
-            <ul class="mb-0">
-                <li><strong>Tek Kişilik / Vs AI:</strong> <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> ile hareket</li>
-                <li><strong>2 Kişilik Lokal:</strong> Oyuncu 1 (<kbd>W A S D</kbd>), Oyuncu 2 (<kbd>Ok Tuşları</kbd>)</li>
-                <li><strong>Duraklat:</strong> <kbd>P</kbd> tuşu veya HUD üzerindeki Duraklat butonu</li>
-                <li><strong>YZ Yolunu Göster:</strong> Botların canlı A* rotasını haritada aç/kapat</li>
-            </ul>
-        </div>
-        <div class="col-md-6">
-            <ul class="mb-0">
-                <li><strong class="text-info">@@</strong> Etik Hacker &nbsp;|&nbsp; <strong class="text-success">&amp;</strong> 2. Oyuncu / Rakip YZ</li>
-                <li><strong class="text-danger">B</strong> Güvenlik Botu &nbsp;|&nbsp; <strong class="text-warning">S</strong> Veri Sunucusu &nbsp;|&nbsp; <strong class="text-success">✓</strong> Hacklendi</li>
-                <li><strong class="text-danger">X</strong> Kilitli Çıkış &nbsp;|&nbsp; <strong class="text-success">E</strong> Açık Çıkış</li>
-                <li><strong style="color: var(--ch-neon-purple);">V</strong> VPN Maskesi &nbsp;|&nbsp; <strong class="text-info">~</strong> Dijital Ayak İzi</li>
-            </ul>
+    <div class="ch-arsenal-card ch-arsenal-cyan">
+        <span class="ch-arsenal-icon"><img src="images/sprites/emp-charge.svg" alt="" /></span>
+        <div>
+            <div class="ch-arsenal-name">EMP Şoku</div>
+            <div class="ch-arsenal-desc">Botları sersemlet</div>
         </div>
     </div>
-</div>
+    <div class="ch-arsenal-card ch-arsenal-purple">
+        <span class="ch-arsenal-icon"><img src="images/sprites/portal.svg" alt="" /></span>
+        <div>
+            <div class="ch-arsenal-name">Siber Portal</div>
+            <div class="ch-arsenal-desc">Kuantum ışınlanma</div>
+        </div>
+    </div>
+    <div class="ch-arsenal-card ch-arsenal-gold">
+        <span class="ch-arsenal-icon"><img src="images/sprites/laser-on.svg" alt="" /></span>
+        <div>
+            <div class="ch-arsenal-name">10 Bölge Engeli</div>
+            <div class="ch-arsenal-desc">Lazer · Sensör · Şok</div>
+        </div>
+    </div>
+</section>

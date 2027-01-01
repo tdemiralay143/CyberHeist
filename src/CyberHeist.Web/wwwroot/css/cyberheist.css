@@ -4540,3 +4540,477 @@ h1:focus {
         overflow-y: auto !important;
     }
 }
+
+/* =========================================================
+   CyberHeist Ana Oyun Lobisi / Title Screen (Home.razor)
+   ========================================================= */
+.ch-lobby-stage {
+    position: relative;
+    padding: 2rem 2.2rem;
+    border-radius: 1rem;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(0, 240, 255, 0.14), transparent 44%),
+        radial-gradient(circle at 88% 82%, rgba(181, 101, 255, 0.14), transparent 46%),
+        linear-gradient(155deg, rgba(10, 19, 39, 0.96) 0%, rgba(5, 10, 22, 0.98) 100%);
+    border: 1px solid rgba(0, 240, 255, 0.32);
+    box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(0, 240, 255, 0.25);
+    overflow: hidden;
+}
+
+.ch-lobby-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(0, 255, 136, 0.08);
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    color: #9effcc;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.ch-lobby-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00ff88;
+    box-shadow: 0 0 10px #00ff88;
+    animation: ch-lobby-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes ch-lobby-blink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.ch-lobby-title {
+    font-family: var(--ch-font-display);
+    font-size: clamp(2.25rem, 5vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    line-height: 1.05;
+    color: #ffffff;
+    text-shadow:
+        0 0 18px rgba(0, 240, 255, 0.65),
+        0 0 42px rgba(0, 240, 255, 0.25);
+}
+
+.ch-lobby-subtitle {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--ch-neon-cyan);
+}
+
+.ch-lobby-tagline {
+    color: #a6bbd8;
+    font-size: 0.96rem;
+    line-height: 1.5;
+    max-width: 520px;
+}
+
+/* Dev Parlayan OYUNA BAŞLA Arcade Butonu */
+.ch-lobby-play-btn {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.95rem 1.25rem;
+    border-radius: 0.8rem;
+    text-decoration: none;
+    background: linear-gradient(100deg, #00f0ff 0%, #00c4ff 52%, #00ff99 100%);
+    color: #03101d;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+        0 0 28px rgba(0, 240, 255, 0.42),
+        0 10px 26px rgba(0, 0, 0, 0.5);
+    transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.ch-lobby-play-btn:hover {
+    color: #020b15;
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow:
+        0 0 38px rgba(0, 240, 255, 0.65),
+        0 14px 30px rgba(0, 0, 0, 0.55);
+}
+
+.ch-lobby-play-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 16, 29, 0.18);
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.ch-lobby-play-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ch-lobby-play-main {
+    font-family: var(--ch-font-display);
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+}
+
+.ch-lobby-play-sub {
+    font-size: 0.72rem;
+    font-weight: 700;
+    opacity: 0.8;
+}
+
+.ch-lobby-play-arrow {
+    margin-left: auto;
+    font-size: 1.4rem;
+    font-weight: 800;
+}
+
+/* Lobi Hızlı Menü Kareleri */
+.ch-lobby-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.ch-lobby-menu-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.72rem 0.85rem;
+    border-radius: 0.68rem;
+    text-decoration: none;
+    background: rgba(10, 20, 42, 0.88);
+    border: 1px solid rgba(0, 240, 255, 0.24);
+    color: #e6f2ff;
+    transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ch-lobby-menu-tile:hover {
+    color: #ffffff;
+    transform: translateY(-2px);
+    background: rgba(0, 240, 255, 0.12);
+    border-color: var(--ch-neon-cyan);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.22);
+}
+
+.ch-lobby-tile-gold {
+    border-color: rgba(255, 209, 102, 0.3);
+}
+
+.ch-lobby-tile-gold:hover {
+    background: rgba(255, 209, 102, 0.12);
+    border-color: #ffd166;
+    box-shadow: 0 0 16px rgba(255, 209, 102, 0.22);
+}
+
+.ch-lobby-tile-green {
+    border-color: rgba(0, 255, 136, 0.32);
+}
+
+.ch-lobby-tile-green:hover {
+    background: rgba(0, 255, 136, 0.12);
+    border-color: #00ff88;
+    box-shadow: 0 0 16px rgba(0, 255, 136, 0.22);
+}
+
+.ch-lobby-tile-purple {
+    border-color: rgba(181, 101, 255, 0.32);
+}
+
+.ch-lobby-tile-purple:hover {
+    background: rgba(181, 101, 255, 0.12);
+    border-color: #b565ff;
+    box-shadow: 0 0 16px rgba(181, 101, 255, 0.22);
+}
+
+.ch-lobby-tile-wide {
+    grid-column: 1 / -1;
+}
+
+.ch-lobby-tile-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.ch-lobby-tile-title {
+    display: block;
+    font-weight: 700;
+    font-size: 0.88rem;
+    line-height: 1.2;
+}
+
+.ch-lobby-tile-sub {
+    display: block;
+    font-size: 0.72rem;
+    color: #8ba4c7;
+}
+
+/* Kompakt İstatistik Şeridi */
+.ch-lobby-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.ch-lobby-metric {
+    padding: 0.45rem 0.5rem;
+    border-radius: 0.55rem;
+    background: rgba(5, 11, 24, 0.85);
+    border: 1px solid rgba(31, 51, 88, 0.85);
+    text-align: center;
+}
+
+.ch-lobby-metric-val {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--ch-neon-cyan);
+}
+
+.ch-lobby-metric-lbl {
+    display: block;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    color: #7d96ba;
+}
+
+/* Sağ Taraf: Canlı Mini Veri Merkezi Arena Önizlemesi */
+.ch-lobby-arena-frame {
+    border-radius: 0.9rem;
+    background: rgba(4, 9, 20, 0.95);
+    border: 1px solid rgba(0, 240, 255, 0.36);
+    box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.6),
+        inset 0 0 28px rgba(0, 240, 255, 0.08);
+    overflow: hidden;
+}
+
+.ch-lobby-arena-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.85rem;
+    background: rgba(8, 17, 36, 0.95);
+    border-bottom: 1px solid rgba(0, 240, 255, 0.22);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #cdeeff;
+}
+
+.ch-lobby-arena-viewport {
+    position: relative;
+    padding: 0.85rem;
+    overflow: hidden;
+}
+
+.ch-lobby-radar-sweep {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 240, 255, 0.14) 50%, transparent 100%);
+    height: 36%;
+    pointer-events: none;
+    animation: ch-radar-scan 3.4s linear infinite;
+}
+
+@keyframes ch-radar-scan {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(340%); }
+}
+
+.ch-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.ch-mini-cell {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background: #0a1428;
+    border: 1px solid rgba(25, 45, 78, 0.65);
+    color: rgba(110, 155, 210, 0.45);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+}
+
+.ch-mini-cell img {
+    width: 82%;
+    height: 82%;
+    object-fit: contain;
+    display: block;
+}
+
+.ch-mini-wall {
+    background-color: #132544;
+    border-color: #1e4675;
+    background-image: url('../images/sprites/wall-tile.svg');
+    background-size: 88% 88%;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.ch-mini-hero-p1 {
+    background: rgba(0, 240, 255, 0.18);
+    border-color: rgba(0, 240, 255, 0.78);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+}
+
+.ch-mini-trail {
+    color: #00f0ff;
+    font-weight: 700;
+}
+
+.ch-mini-path {
+    color: #ff4d6d;
+    font-weight: 800;
+    background: rgba(255, 56, 100, 0.14);
+}
+
+.ch-mini-server {
+    background: rgba(255, 190, 11, 0.14);
+    border-color: rgba(255, 190, 11, 0.65);
+}
+
+.ch-mini-hacked,
+.ch-mini-exit {
+    background: rgba(0, 255, 136, 0.16);
+    border-color: rgba(0, 255, 136, 0.68);
+}
+
+.ch-mini-vpn,
+.ch-mini-portal {
+    background: rgba(181, 101, 255, 0.16);
+    border-color: rgba(181, 101, 255, 0.65);
+}
+
+.ch-mini-emp {
+    background: rgba(0, 240, 255, 0.15);
+    border-color: rgba(0, 240, 255, 0.6);
+}
+
+.ch-mini-overclock {
+    background: rgba(255, 209, 102, 0.16);
+    border-color: rgba(255, 209, 102, 0.65);
+}
+
+.ch-mini-bot-patrol {
+    background: rgba(0, 255, 136, 0.14);
+    border-color: rgba(0, 255, 136, 0.55);
+}
+
+.ch-mini-bot-chase,
+.ch-mini-laser {
+    background: rgba(255, 56, 100, 0.2);
+    border-color: rgba(255, 56, 100, 0.72);
+}
+
+.ch-lobby-arena-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.5rem 0.85rem;
+    background: rgba(8, 17, 36, 0.92);
+    border-top: 1px solid rgba(31, 51, 88, 0.85);
+    font-size: 0.68rem;
+    color: #9cb4d4;
+}
+
+/* Alt Görsel Ekipman / Mekanik Vitrini */
+.ch-lobby-arsenal {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.ch-arsenal-card {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.68rem 0.75rem;
+    border-radius: 0.7rem;
+    background: rgba(9, 18, 37, 0.9);
+    border: 1px solid rgba(31, 51, 88, 0.88);
+    transition: transform 0.14s ease, border-color 0.15s ease;
+}
+
+.ch-arsenal-card:hover {
+    transform: translateY(-2px);
+}
+
+.ch-arsenal-cyan { border-color: rgba(0, 240, 255, 0.3); }
+.ch-arsenal-red { border-color: rgba(255, 56, 100, 0.34); }
+.ch-arsenal-purple { border-color: rgba(181, 101, 255, 0.34); }
+.ch-arsenal-gold { border-color: rgba(255, 209, 102, 0.34); }
+
+.ch-arsenal-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 0.5rem;
+    background: rgba(4, 10, 22, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ch-arsenal-icon img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.ch-arsenal-name {
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.ch-arsenal-desc {
+    font-size: 0.68rem;
+    color: #8ba4c7;
+    line-height: 1.2;
+}
+
+@media (max-width: 1199.98px) {
+    .ch-lobby-arsenal {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .ch-lobby-stage {
+        padding: 1.15rem 1rem;
+    }
+
+    .ch-lobby-menu-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ch-lobby-arsenal {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ch-lobby-radar-sweep {
+        display: none;
+    }
+}
