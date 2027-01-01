@@ -1413,6 +1413,10 @@ window.cyberHeistSound = (function () {
         globalListenersInstalled = true;
 
         const onFirstGesture = function () {
+            const splash = document.getElementById('ch-intro-splash');
+            if (splash && !splash.hidden) {
+                return;
+            }
             tryAutoStartAmbient();
         };
         document.addEventListener('pointerdown', onFirstGesture, { passive: true });

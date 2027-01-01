@@ -124,6 +124,13 @@ window.cyberHeistSplash = (function () {
                 el.classList.add('ch-intro-exit');
                 schedule(function () {
                     removeSplashElement(el);
+                    try {
+                        if (window.cyberHeistSound && typeof window.cyberHeistSound.startMusic === 'function') {
+                            window.cyberHeistSound.startMusic();
+                        }
+                    } catch (_) {
+                        // Sessizce geç
+                    }
                 }, EXIT_TRANSITION_MS);
             }, EXIT_AT_MS);
         }
