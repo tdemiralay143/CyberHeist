@@ -101,8 +101,12 @@ public sealed class BotAiController : IBotAiController
 
         if (isSpawnProtectionActive)
         {
-            bot.State = BotState.Patrol;
-            if (bot.TargetPosition is null || bot.Position == bot.TargetPosition.Value)
+            if (bot.State == BotState.Chase)
+            {
+                bot.State = BotState.Patrol;
+            }
+
+            if (bot.State == BotState.Patrol && (bot.TargetPosition is null || bot.Position == bot.TargetPosition.Value))
             {
                 bot.TargetPosition = SelectNextPatrolTarget(bot, grid, historicalHeatmap, config, isLaserActive);
             }

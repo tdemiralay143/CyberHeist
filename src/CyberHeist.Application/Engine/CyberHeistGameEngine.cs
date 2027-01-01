@@ -21,6 +21,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private const double EmpStunDurationSeconds = 3.0;
     private const double OverclockDurationSeconds = 5.0;
     private const double BonusCacheMiniVpnSeconds = 1.5;
+    private const int ShockTrapPenaltyScore = 150;
+    private const double ShockTrapFreezeDurationSeconds = 1.0;
+    private const int AlarmSensorSearchTicks = 12;
     private const int MaxTerminalEvents = 8;
     private const double MinComboMultiplier = 1.0;
     private const double MaxComboMultiplier = 3.0;
@@ -63,6 +66,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
     private double ChapterScoreMultiplier => 1.0 + ((CurrentChapter - 1) * 0.10);
     private long CurrentLaserCycleTicks => _levelNumber >= 60 ? 16 : (_levelNumber >= 30 ? 18 : 20);
     private bool IsLaserActive => (_tickCount / CurrentLaserCycleTicks) % 2 == 0;
+    private bool IsShockTrapActive => !IsLaserActive;
 
     private readonly List<PlayerAgent> _players = [];
     private readonly List<BotAgent> _bots = [];
@@ -575,6 +579,11 @@ public sealed class CyberHeistGameEngine : IGameEngine
             {
                 player.OverclockRemainingSeconds = Math.Max(0, player.OverclockRemainingSeconds - deltaSeconds);
             }
+
+            if (player.ShockFreezeRemainingSeconds > 0)
+            {
+                player.ShockFreezeRemainingSeconds = Math.Max(0, player.ShockFreezeRemainingSeconds - deltaSeconds);
+            }
         }
 
         foreach (var bot in _bots)
@@ -606,6 +615,16 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 continue;
             }
 
+            if (player.IsShockFrozen)
+            {
+                if (!player.IsAiControlled && _queuedInputs.ContainsKey(player.PlayerId))
+                {
+                    _queuedInputs[player.PlayerId] = null;
+                }
+
+                continue;
+            }
+
             Direction? moveDirection = null;
 
             if (player.IsAiControlled)
@@ -633,6 +652,19 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 continue;
             }
 
+            if (player.SlowSkipTicks > 0)
+            {
+                if (player.IsOverclockActive)
+                {
+                    player.SlowSkipTicks = 0;
+                }
+                else
+                {
+                    player.SlowSkipTicks--;
+                    continue;
+                }
+            }
+
             var target = player.Position.Move(moveDirection.Value);
             if (!IsWalkable(target))
             {
@@ -640,6 +672,7 @@ public sealed class CyberHeistGameEngine : IGameEngine
             }
 
             var previousPos = player.Position;
+            var previousTile = _tiles[previousPos.X, previousPos.Y];
             player.Position = target;
             anyPlayerMoved = true;
 
@@ -655,13 +688,13 @@ public sealed class CyberHeistGameEngine : IGameEngine
                     : 1;
             }
 
-            HandleTileInteraction(player, target);
+            HandleTileInteraction(player, target, previousTile);
         }
 
         return anyPlayerMoved;
     }
 
-    private void HandleTileInteraction(PlayerAgent player, GridPosition pos)
+    private void HandleTileInteraction(PlayerAgent player, GridPosition pos, TileType previousTile)
     {
         var tile = _tiles[pos.X, pos.Y];
         string playerLabel = GetPlayerLabel(player);
@@ -753,6 +786,54 @@ public sealed class CyberHeistGameEngine : IGameEngine
                 _statusMessage = $"💎 {playerLabel} Şifreli Veri Kasasını kırdı (+{BonusCacheScore} puan, {BonusCacheMiniVpnSeconds:0.0} sn mini-gizlilik)!";
                 AddSoundCue("bonus_cache");
                 AddTerminalEvent("success", "💎 Şifreli Veri Kasası kırıldı (+350 puan)!");
+                break;
+
+            case TileType.AlarmSensor:
+                if (!player.IsVpnActive)
+                {
+                    AddSoundCue("alert");
+                    _alertCount++;
+                    _comboMultiplier = MinComboMultiplier;
+
+                    var nearestBot = _bots
+                        .Where(b => !b.IsStunned)
+                        .OrderBy(b => b.Position.ManhattanDistance(pos))
+                        .FirstOrDefault()
+                        ?? _bots.OrderBy(b => b.Position.ManhattanDistance(pos)).FirstOrDefault();
+
+                    if (nearestBot is not null)
+                    {
+                        nearestBot.State = BotState.Suspicious;
+                        nearestBot.TargetPosition = pos;
+                        nearestBot.SearchTicksRemaining = Math.Max(nearestBot.SearchTicksRemaining, AlarmSensorSearchTicks);
+                    }
+
+                    _statusMessage = "📷 Hareket sensörü tetiklendi! En yakın bot bölgeye yöneldi.";
+                    AddTerminalEvent("danger", "📷 Hareket sensörü tetiklendi! En yakın bot bölgeye yöneldi.");
+                }
+                break;
+
+            case TileType.SlowZone:
+                if (!player.IsOverclockActive)
+                {
+                    player.SlowSkipTicks = 1;
+                    if (previousTile != TileType.SlowZone)
+                    {
+                        _statusMessage = $"🧊 {playerLabel} Firewall yavaşlatma ağına girdi!";
+                        AddTerminalEvent("warning", "🧊 Firewall yavaşlatma ağı! Hareket hızı düştü.");
+                    }
+                }
+                break;
+
+            case TileType.ShockTrap:
+                if (IsShockTrapActive)
+                {
+                    player.Score = Math.Max(0, player.Score - ShockTrapPenaltyScore);
+                    player.ShockFreezeRemainingSeconds = ShockTrapFreezeDurationSeconds;
+                    AddSoundCue("emp");
+                    _statusMessage = "⚡ Elektro-şok tuzağı! (-150 puan, 1 sn şok)";
+                    AddTerminalEvent("danger", "⚡ Elektro-şok tuzağı! (-150 puan, 1 sn şok)");
+                }
                 break;
 
             case TileType.ExitOpen:
@@ -1116,7 +1197,9 @@ public sealed class CyberHeistGameEngine : IGameEngine
             TerminalEvents: _terminalEvents.ToList(),
             TickSoundCues: _tickSoundCues.ToList(),
             IsLaserActive: IsLaserActive,
-            SecondPlayerName: _secondPlayerName);
+            SecondPlayerName: _secondPlayerName,
+            MaxVpnDurationSeconds: _securityConfig.VpnDurationSeconds,
+            IsShockActive: IsShockTrapActive);
     }
 
     private static string GetPlayerLabel(PlayerAgent player) =>

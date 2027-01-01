@@ -404,7 +404,8 @@
 
     private static IReadOnlyList<MapFeatureTag> GetLevelFeatures(int level)
     {
-        var tags = new List<MapFeatureTag>(3);
+        int chapter = ((level - 1) / 10) + 1;
+        var tags = new List<MapFeatureTag>(6);
         if (HasPortals(level))
         {
             tags.Add(new("🌀 Siber Portal", "ch-tag-portal"));
@@ -413,6 +414,21 @@
         if (HasLasers(level))
         {
             tags.Add(new("🔴 Lazer Bariyeri", "ch-tag-laser"));
+        }
+
+        if (chapter >= 2)
+        {
+            tags.Add(new("📷 Sensör", "ch-tag-sensor"));
+        }
+
+        if (chapter >= 3)
+        {
+            tags.Add(new("🧊 Firewall", "ch-tag-firewall"));
+        }
+
+        if (chapter >= 5)
+        {
+            tags.Add(new("⚡ Şok Tuzağı", "ch-tag-shock"));
         }
 
         tags.Add(new("⚡ Overclock", "ch-tag-overclock"));

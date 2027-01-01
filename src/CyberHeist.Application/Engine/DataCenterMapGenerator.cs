@@ -616,6 +616,36 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             PlaceLaserBarriers(tiles, availablePool, levelNumber, rng);
         }
 
+        // 11. Progresif Taktiksel Engeller (Bölge 2+: Hareket Sensörü, Bölge 3+: Yavaşlatma Ağı, Bölge 5+: Şok Tuzağı)
+        var placedObstacles = new List<GridPosition>();
+        PlaceTacticalObstacles(
+            tiles,
+            availablePool,
+            usedPositions,
+            placedObstacles,
+            p1Spawn,
+            TileType.AlarmSensor,
+            GetAlarmSensorCountForLevel(levelNumber),
+            rng);
+        PlaceTacticalObstacles(
+            tiles,
+            availablePool,
+            usedPositions,
+            placedObstacles,
+            p1Spawn,
+            TileType.SlowZone,
+            GetSlowZoneCountForLevel(levelNumber),
+            rng);
+        PlaceTacticalObstacles(
+            tiles,
+            availablePool,
+            usedPositions,
+            placedObstacles,
+            p1Spawn,
+            TileType.ShockTrap,
+            GetShockTrapCountForLevel(levelNumber),
+            rng);
+
         var patrolWaypoints = new List<GridPosition>(RequiredServerCount + botSpawns.Count + empPositions.Count + bonusCachePositions.Count + 4);
         patrolWaypoints.AddRange(serverPositions);
         patrolWaypoints.Add(exitPos);
@@ -671,6 +701,44 @@ public sealed class DataCenterMapGenerator : IMapGenerator
         }
 
         return chapter <= 5 ? 1 : 2;
+    }
+
+    public static int GetAlarmSensorCountForLevel(int levelNumber)
+    {
+        int chapter = GetChapterNumber(levelNumber);
+        if (chapter < 2)
+        {
+            return 0;
+        }
+
+        if (chapter <= 4)
+        {
+            return 2;
+        }
+
+        return chapter <= 7 ? 3 : 4;
+    }
+
+    public static int GetSlowZoneCountForLevel(int levelNumber)
+    {
+        int chapter = GetChapterNumber(levelNumber);
+        if (chapter < 3)
+        {
+            return 0;
+        }
+
+        return chapter <= 5 ? 2 : 4;
+    }
+
+    public static int GetShockTrapCountForLevel(int levelNumber)
+    {
+        int chapter = GetChapterNumber(levelNumber);
+        if (chapter < 5)
+        {
+            return 0;
+        }
+
+        return chapter <= 7 ? 2 : 3;
     }
 
     private static bool TryParseProceduralLevelKey(string mapKey, out int levelNumber)
@@ -1055,6 +1123,46 @@ public sealed class DataCenterMapGenerator : IMapGenerator
             chosenLasers.Add(candidate);
             availablePool.Remove(candidate);
             placed++;
+        }
+    }
+
+    private static void PlaceTacticalObstacles(
+        TileType[,] tiles,
+        List<GridPosition> availablePool,
+        HashSet<GridPosition> usedPositions,
+        List<GridPosition> placedObstacles,
+        GridPosition p1Spawn,
+        TileType obstacleType,
+        int desiredCount,
+        Random rng)
+    {
+        if (desiredCount <= 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < desiredCount; i++)
+        {
+            var safeCandidates = availablePool
+                .Where(p => p1Spawn.ManhattanDistance(p) >= 4)
+                .ToList();
+
+            if (safeCandidates.Count == 0)
+            {
+                break;
+            }
+
+            var spacedCandidates = safeCandidates
+                .Where(p => placedObstacles.All(existing => existing.ManhattanDistance(p) >= 3))
+                .ToList();
+
+            var selectionPool = spacedCandidates.Count > 0 ? spacedCandidates : safeCandidates;
+            var chosen = selectionPool[rng.Next(selectionPool.Count)];
+
+            tiles[chosen.X, chosen.Y] = obstacleType;
+            usedPositions.Add(chosen);
+            availablePool.Remove(chosen);
+            placedObstacles.Add(chosen);
         }
     }
 

@@ -114,6 +114,9 @@ public sealed class CyberHeistGameEngineTests
 
             var servers = new List<GridPosition>();
             var bonusCaches = new List<GridPosition>();
+            var alarmSensors = new List<GridPosition>();
+            var slowZones = new List<GridPosition>();
+            var shockTraps = new List<GridPosition>();
             int exitCount = 0;
             int vpnCount = 0;
             int empCount = 0;
@@ -160,6 +163,15 @@ public sealed class CyberHeistGameEngineTests
                         case TileType.BonusCache:
                             bonusCaches.Add(new GridPosition(x, y));
                             break;
+                        case TileType.AlarmSensor:
+                            alarmSensors.Add(new GridPosition(x, y));
+                            break;
+                        case TileType.SlowZone:
+                            slowZones.Add(new GridPosition(x, y));
+                            break;
+                        case TileType.ShockTrap:
+                            shockTraps.Add(new GridPosition(x, y));
+                            break;
                     }
                 }
             }
@@ -187,6 +199,37 @@ public sealed class CyberHeistGameEngineTests
                 if (level >= 21)
                 {
                     Assert.True(bonusCaches.Count >= 1, $"Bölge 3+ (Seviye {level}) en az 1 BonusCache içermelidir.");
+                }
+
+                int expectedAlarmSensors = DataCenterMapGenerator.GetAlarmSensorCountForLevel(level);
+                int expectedSlowZones = DataCenterMapGenerator.GetSlowZoneCountForLevel(level);
+                int expectedShockTraps = DataCenterMapGenerator.GetShockTrapCountForLevel(level);
+
+                Assert.Equal(expectedAlarmSensors, alarmSensors.Count);
+                Assert.Equal(expectedSlowZones, slowZones.Count);
+                Assert.Equal(expectedShockTraps, shockTraps.Count);
+
+                if (level >= 11)
+                {
+                    Assert.True(alarmSensors.Count >= 2, $"Bölge 2+ (Seviye {level}) en az 2 AlarmSensor içermelidir.");
+                }
+
+                if (level >= 21)
+                {
+                    Assert.True(slowZones.Count >= 2, $"Bölge 3+ (Seviye {level}) en az 2 SlowZone içermelidir.");
+                }
+
+                if (level >= 41)
+                {
+                    Assert.True(shockTraps.Count >= 2, $"Bölge 5+ (Seviye {level}) en az 2 ShockTrap içermelidir.");
+                }
+
+                foreach (var obstacle in alarmSensors.Concat(slowZones).Concat(shockTraps))
+                {
+                    int distance = map.PlayerOneSpawn.ManhattanDistance(obstacle);
+                    Assert.True(
+                        distance >= 4,
+                        $"Seviye {level} içindeki engel karesi {obstacle} başlangıç noktasına çok yakın (mesafe: {distance}).");
                 }
             }
 
@@ -844,6 +887,191 @@ public sealed class CyberHeistGameEngineTests
         Assert.Equal(300, state.Players[0].Score);
     }
 
+    [Fact]
+    public void StepTick_AlarmSensor_TriggersAlertWithoutVpn_AndIsSafeWithVpn()
+    {
+        Assert.Equal('!', GridSymbols.FromTileType(TileType.AlarmSensor));
+
+        // 1. VPN kapalıyken AlarmSensor'e gir -> alarm tetiklenir, kombo sıfırlanır, en yakın bot Suspicious olur
+        var engineWithoutVpn = CreateEngine(new TestAlarmSensorMapGenerator());
+        engineWithoutVpn.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-alarm-sensor"));
+
+        // (1,1) -> (2,1) sunucu hackle (kombo 1.5 olsun), sonra (3,1) AlarmSensor'e gir
+        engineWithoutVpn.QueuePlayerInput(1, Direction.Right);
+        var afterServer = engineWithoutVpn.StepTick(0.12);
+        Assert.Equal(1.5, afterServer.ComboMultiplier, precision: 1);
+
+        engineWithoutVpn.QueuePlayerInput(1, Direction.Right);
+        var afterSensor = engineWithoutVpn.StepTick(0.12);
+
+        Assert.Equal(1, afterSensor.AlertCount);
+        Assert.Equal(1.0, afterSensor.ComboMultiplier, precision: 1);
+        Assert.Contains("alert", afterSensor.TickSoundCues);
+        Assert.Contains(
+            afterSensor.TerminalEvents,
+            e => e.Message == "📷 Hareket sensörü tetiklendi! En yakın bot bölgeye yöneldi.");
+        Assert.Equal(BotState.Suspicious, afterSensor.Bots[0].State);
+        Assert.Equal(new GridPosition(3, 1), afterSensor.Bots[0].TargetPosition);
+
+        // 2. VPN aktifken AlarmSensor'e gir -> güvenle geçilir
+        var engineWithVpn = CreateEngine(new TestAlarmSensorWithVpnMapGenerator());
+        engineWithVpn.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-alarm-sensor-vpn"));
+
+        // (1,1) -> (2,1) VPN al
+        engineWithVpn.QueuePlayerInput(1, Direction.Right);
+        var afterVpn = engineWithVpn.StepTick(0.12);
+        Assert.True(afterVpn.Players[0].IsVpnActive);
+        Assert.Equal(
+            DifficultyPresets.GetForLevel(DifficultyLevel.Easy, 1).VpnDurationSeconds,
+            afterVpn.MaxVpnDurationSeconds,
+            precision: 3);
+
+        // (2,1) -> (3,1) AlarmSensor'e VPN aktifken gir
+        engineWithVpn.QueuePlayerInput(1, Direction.Right);
+        var afterSafeSensor = engineWithVpn.StepTick(0.12);
+
+        Assert.Equal(new GridPosition(3, 1), afterSafeSensor.Players[0].Position);
+        Assert.Equal(0, afterSafeSensor.AlertCount);
+        Assert.DoesNotContain("alert", afterSafeSensor.TickSoundCues);
+        Assert.Equal(BotState.Patrol, afterSafeSensor.Bots[0].State);
+    }
+
+    [Fact]
+    public void StepTick_SlowZone_SlowsWithoutOverclock_AndIsIgnoredWithOverclock()
+    {
+        Assert.Equal('%', GridSymbols.FromTileType(TileType.SlowZone));
+
+        // 1. Overclock kapalıyken SlowZone -> sonraki 1 hareket tick'inde yavaşlar
+        var engine = CreateEngine(new TestSlowZoneMapGenerator());
+        engine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-slow-zone"));
+
+        // (1,1) -> (2,1) SlowZone'a gir
+        engine.QueuePlayerInput(1, Direction.Right);
+        var enteredSlow = engine.StepTick(0.12);
+        Assert.Equal(new GridPosition(2, 1), enteredSlow.Players[0].Position);
+        Assert.Contains(enteredSlow.TerminalEvents, e => e.Message.Contains("Firewall yavaşlatma ağı"));
+
+        // Sonraki hareket tick'i yavaşlama nedeniyle atlanmalı (hala (2,1))
+        engine.QueuePlayerInput(1, Direction.Right);
+        var slowedTick = engine.StepTick(0.12);
+        Assert.Equal(new GridPosition(2, 1), slowedTick.Players[0].Position);
+
+        // Bir sonraki hareket tick'inde normal ilerleyebilmeli ((3,1))
+        engine.QueuePlayerInput(1, Direction.Right);
+        var resumedTick = engine.StepTick(0.12);
+        Assert.Equal(new GridPosition(3, 1), resumedTick.Players[0].Position);
+
+        // 2. Overclock aktifken SlowZone -> hiç yavaşlamaz
+        var overclockEngine = CreateEngine(new TestSlowZoneWithOverclockMapGenerator());
+        overclockEngine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-slow-zone-overclock"));
+
+        // (1,1) -> (2,1) Overclock al
+        overclockEngine.QueuePlayerInput(1, Direction.Right);
+        var afterOverclock = overclockEngine.StepTick(0.12);
+        Assert.True(afterOverclock.Players[0].IsOverclockActive);
+
+        // (2,1) -> (3,1) SlowZone'a gir
+        overclockEngine.QueuePlayerInput(1, Direction.Right);
+        var onSlowWithOverclock = overclockEngine.StepTick(0.12);
+        Assert.Equal(new GridPosition(3, 1), onSlowWithOverclock.Players[0].Position);
+
+        // Sonraki tick'te hemen (4,1)'e ilerleyebilmeli
+        overclockEngine.QueuePlayerInput(1, Direction.Right);
+        var afterSlowWithOverclock = overclockEngine.StepTick(0.12);
+        Assert.Equal(new GridPosition(4, 1), afterSlowWithOverclock.Players[0].Position);
+    }
+
+    [Fact]
+    public void StepTick_ShockTrap_PenalizesAndFreezesWhenActive_AndIsSafeWhenInactive()
+    {
+        Assert.Equal('^', GridSymbols.FromTileType(TileType.ShockTrap));
+
+        // 1. Lazer aktifken (IsShockActive == false) -> ShockTrap güvenle geçilir
+        var safeEngine = CreateEngine(new TestShockTrapMapGenerator());
+        var initialState = safeEngine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-shock-trap"));
+
+        Assert.True(initialState.IsLaserActive);
+        Assert.False(initialState.IsShockActive);
+
+        // (1,1) -> (2,1) sunucu hackle (+250 puan)
+        safeEngine.QueuePlayerInput(1, Direction.Right);
+        var afterServer = safeEngine.StepTick(0.12);
+        Assert.Equal(250, afterServer.Players[0].Score);
+
+        // (2,1) -> (3,1) ShockTrap kapalıyken geç -> puan düşmez, sonraki tick hareket edebilir
+        safeEngine.QueuePlayerInput(1, Direction.Right);
+        var safeStep = safeEngine.StepTick(0.12);
+        Assert.Equal(new GridPosition(3, 1), safeStep.Players[0].Position);
+        Assert.Equal(250, safeStep.Players[0].Score);
+        Assert.DoesNotContain("emp", safeStep.TickSoundCues);
+
+        safeEngine.QueuePlayerInput(1, Direction.Right);
+        var nextSafeStep = safeEngine.StepTick(0.12);
+        Assert.Equal(new GridPosition(4, 1), nextSafeStep.Players[0].Position);
+
+        // 2. Lazer kapalıyken (IsShockActive == true) -> -150 puan + 1 sn şok
+        var activeEngine = CreateEngine(new TestShockTrapMapGenerator());
+        activeEngine.InitializeNewGame(new NewGameRequestDto(
+            Mode: GameMode.SinglePlayer,
+            Difficulty: DifficultyLevel.Easy,
+            MapKey: "test-shock-trap"));
+
+        // (1,1) -> (2,1) sunucu hackle (+250 puan)
+        activeEngine.QueuePlayerInput(1, Direction.Right);
+        var state = activeEngine.StepTick(0.12);
+        Assert.Equal(250, state.Players[0].Score);
+
+        // Tick 20'ye kadar bekle -> IsLaserActive == false, IsShockActive == true
+        while (!state.IsShockActive)
+        {
+            state = activeEngine.StepTick(0.12);
+        }
+
+        Assert.False(state.IsLaserActive);
+        Assert.True(state.IsShockActive);
+
+        // (2,1) -> (3,1) aktif ShockTrap'e bas -> 250 - 150 = 100 puan, 1 sn şok
+        activeEngine.QueuePlayerInput(1, Direction.Right);
+        var shockedState = activeEngine.StepTick(0.12);
+
+        Assert.Equal(new GridPosition(3, 1), shockedState.Players[0].Position);
+        Assert.Equal(100, shockedState.Players[0].Score);
+        Assert.Contains("emp", shockedState.TickSoundCues);
+        Assert.Contains(
+            shockedState.TerminalEvents,
+            e => e.Message == "⚡ Elektro-şok tuzağı! (-150 puan, 1 sn şok)");
+
+        // Şok altındayken hemen hareket edememeli
+        activeEngine.QueuePlayerInput(1, Direction.Right);
+        var frozenState = activeEngine.StepTick(0.12);
+        Assert.Equal(new GridPosition(3, 1), frozenState.Players[0].Position);
+
+        // 1 saniye (9 * 0.12 = 1.08 sn) geçtikten sonra hareket edebilmeli
+        for (int i = 0; i < 8; i++)
+        {
+            activeEngine.StepTick(0.12);
+        }
+
+        activeEngine.QueuePlayerInput(1, Direction.Right);
+        var unfrozenState = activeEngine.StepTick(0.12);
+        Assert.Equal(new GridPosition(4, 1), unfrozenState.Players[0].Position);
+    }
+
     private static CyberHeistGameEngine CreateEngine(IMapGenerator mapGenerator)
     {
         var pathfinder = new AStarPathfinder();
@@ -1169,6 +1397,190 @@ public sealed class CyberHeistGameEngineTests
             return new GeneratedMap(
                 "test-bonus-cache",
                 "Test Bonus Cache",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(6, 1),
+                [],
+                [],
+                5);
+        }
+    }
+
+    private sealed class TestAlarmSensorMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-alarm-sensor", "Test Alarm Sensor", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[10, 3];
+            for (int x = 0; x < 10; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 9 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.DataServer;
+            tiles[3, 1] = TileType.AlarmSensor;
+            tiles[8, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-alarm-sensor",
+                "Test Alarm Sensor",
+                10,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(8, 1),
+                [new GridPosition(7, 1)],
+                [new GridPosition(7, 1)],
+                5);
+        }
+    }
+
+    private sealed class TestAlarmSensorWithVpnMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-alarm-sensor-vpn", "Test Alarm Sensor VPN", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[10, 3];
+            for (int x = 0; x < 10; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 9 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.VpnPickup;
+            tiles[3, 1] = TileType.AlarmSensor;
+            tiles[8, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-alarm-sensor-vpn",
+                "Test Alarm Sensor VPN",
+                10,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(8, 1),
+                [new GridPosition(7, 1)],
+                [new GridPosition(7, 1)],
+                5);
+        }
+    }
+
+    private sealed class TestSlowZoneMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-slow-zone", "Test Slow Zone", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.SlowZone;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-slow-zone",
+                "Test Slow Zone",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(6, 1),
+                [],
+                [],
+                5);
+        }
+    }
+
+    private sealed class TestSlowZoneWithOverclockMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-slow-zone-overclock", "Test Slow Zone Overclock", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.OverclockPickup;
+            tiles[3, 1] = TileType.SlowZone;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-slow-zone-overclock",
+                "Test Slow Zone Overclock",
+                8,
+                3,
+                tiles,
+                new GridPosition(1, 1),
+                new GridPosition(1, 1),
+                new GridPosition(6, 1),
+                [],
+                [],
+                5);
+        }
+    }
+
+    private sealed class TestShockTrapMapGenerator : IMapGenerator
+    {
+        public IReadOnlyList<MapTemplateInfo> GetAvailableMaps() =>
+            [new MapTemplateInfo("test-shock-trap", "Test Shock Trap", "Test")];
+
+        public GeneratedMap Generate(string mapKey, int levelNumber = 1)
+        {
+            var tiles = new TileType[8, 3];
+            for (int x = 0; x < 8; x++)
+            {
+                for (int y = 0; y < 3; y++)
+                {
+                    tiles[x, y] = (x == 0 || x == 7 || y == 0 || y == 2)
+                        ? TileType.Wall
+                        : TileType.Corridor;
+                }
+            }
+
+            tiles[2, 1] = TileType.DataServer;
+            tiles[3, 1] = TileType.ShockTrap;
+            tiles[6, 1] = TileType.ExitLocked;
+
+            return new GeneratedMap(
+                "test-shock-trap",
+                "Test Shock Trap",
                 8,
                 3,
                 tiles,

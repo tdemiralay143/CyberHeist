@@ -16,6 +16,9 @@ public static class GridSymbols
     public const char LaserBarrier = '=';
     public const char OverclockPickup = '+';
     public const char BonusCache = '♦';
+    public const char AlarmSensor = '!';
+    public const char SlowZone = '%';
+    public const char ShockTrap = '^';
     public const char PlayerOne = '@';
     public const char PlayerTwoOrRival = '&';
     public const char SecurityBot = 'B';
@@ -36,6 +39,9 @@ public static class GridSymbols
         TileType.LaserBarrier => LaserBarrier,
         TileType.OverclockPickup => OverclockPickup,
         TileType.BonusCache => BonusCache,
+        TileType.AlarmSensor => AlarmSensor,
+        TileType.SlowZone => SlowZone,
+        TileType.ShockTrap => ShockTrap,
         _ => Corridor
     };
 }

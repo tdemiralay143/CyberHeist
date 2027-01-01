@@ -20,7 +20,9 @@
         .DefaultIfEmpty(0)
         .Max();
     bool isVpnActive = activeVpnSeconds > 0.05;
-    bool isVpnEnding = isVpnActive && activeVpnSeconds <= 1.6;
+    double vpnMax = Math.Max(1.0, State.MaxVpnDurationSeconds);
+    double vpnPercent = Math.Clamp((activeVpnSeconds / vpnMax) * 100.0, 0, 100);
+    bool isVpnEnding = isVpnActive && activeVpnSeconds <= 1.8;
 
     <div class="ch-board-shell @BoardEffectClass">
         <div class="ch-board-wrapper board-crt ch-board-hud @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
@@ -31,8 +33,20 @@
                 <div class="ch-vpn-alert-strip @(isVpnEnding ? "ch-vpn-alert-ending" : string.Empty)"
                      style="position: absolute; top: 8px; left: 12px; z-index: 11; pointer-events: none; margin: 0;"
                      role="status" aria-live="polite">
-                    <span class="ch-vpn-dot" aria-hidden="true"></span>
-                    @(isVpnEnding ? "⏳ VPN BİTİYOR" : "🛡 VPN GİZLİLİK") — @activeVpnSeconds.ToString("F1", CultureInfo.InvariantCulture) sn
+                    <div class="ch-vpn-alert-row">
+                        <span class="ch-vpn-dot" aria-hidden="true"></span>
+                        @if (isVpnEnding)
+                        {
+                            <span>⚠ VPN'İNİZ BİTİYOR! — @activeVpnSeconds.ToString("F1", CultureInfo.InvariantCulture) sn</span>
+                        }
+                        else
+                        {
+                            <span>🛡 VPN GİZLİLİK — @activeVpnSeconds.ToString("F1", CultureInfo.InvariantCulture) sn</span>
+                        }
+                    </div>
+                    <div class="ch-vpn-bar-track" aria-hidden="true">
+                        <div class="ch-vpn-bar-fill" style="@($"width: {vpnPercent.ToString("F1", CultureInfo.InvariantCulture)}%;")"></div>
+                    </div>
                 </div>
             }
 
@@ -52,7 +66,7 @@
                     @for (int x = 0; x < State.Width; x++)
                     {
                         var pos = new GridPosition(x, y);
-                        var cell = ResolveCell(pos, State.Tiles[x, y], State.IsLaserActive, playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
+                        var cell = ResolveCell(pos, State.Tiles[x, y], State.IsLaserActive, State.IsShockActive, playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
                         <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
                             @if (UseVisualSprites && !string.IsNullOrEmpty(cell.SpritePath))
                             {
@@ -168,11 +182,29 @@
                 <span class="ch-legend-slot"><img src="images/sprites/overclock.svg" alt="Overclock" class="ch-legend-icon" /></span>
                 <span class="ch-legend-text">Overclock</span>
             </div>
+            @if (State.ChapterNumber >= 2)
+            {
+                <div class="ch-legend-chip ch-legend-red">
+                    <span class="ch-legend-slot"><img src="images/sprites/sensor.svg" alt="Hareket Sensörü" class="ch-legend-icon" /></span>
+                    <span class="ch-legend-text">Sensör</span>
+                </div>
+            }
             @if (State.ChapterNumber >= 3)
             {
+                <div class="ch-legend-chip ch-legend-cyan">
+                    <span class="ch-legend-slot"><img src="images/sprites/slow-zone.svg" alt="Firewall Yavaşlatma" class="ch-legend-icon" /></span>
+                    <span class="ch-legend-text">Firewall</span>
+                </div>
                 <div class="ch-legend-chip ch-legend-gold">
                     <span class="ch-legend-slot"><img src="images/sprites/bonus-cache.svg" alt="Şifreli Veri Kasası" class="ch-legend-icon" /></span>
                     <span class="ch-legend-text">Veri Kasası</span>
+                </div>
+            }
+            @if (State.ChapterNumber >= 5)
+            {
+                <div class="ch-legend-chip ch-legend-gold">
+                    <span class="ch-legend-slot"><img src="images/sprites/shock-trap-on.svg" alt="Şok Tuzağı" class="ch-legend-icon" /></span>
+                    <span class="ch-legend-text">Şok</span>
                 </div>
             }
         }
@@ -198,9 +230,18 @@
             <div class="ch-legend-chip ch-legend-purple"><span class="ch-legend-slot" style="color: var(--ch-neon-purple);">@GridSymbols.Portal</span><span class="ch-legend-text">Portal</span></div>
             <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.LaserBarrier</span><span class="ch-legend-text">Lazer</span></div>
             <div class="ch-legend-chip ch-legend-gold"><span class="ch-legend-slot text-warning">@GridSymbols.OverclockPickup</span><span class="ch-legend-text">Overclock</span></div>
+            @if (State.ChapterNumber >= 2)
+            {
+                <div class="ch-legend-chip ch-legend-red"><span class="ch-legend-slot text-danger">@GridSymbols.AlarmSensor</span><span class="ch-legend-text">Sensör</span></div>
+            }
             @if (State.ChapterNumber >= 3)
             {
+                <div class="ch-legend-chip ch-legend-cyan"><span class="ch-legend-slot text-info">@GridSymbols.SlowZone</span><span class="ch-legend-text">Firewall</span></div>
                 <div class="ch-legend-chip ch-legend-gold"><span class="ch-legend-slot text-warning">@GridSymbols.BonusCache</span><span class="ch-legend-text">Veri Kasası</span></div>
+            }
+            @if (State.ChapterNumber >= 5)
+            {
+                <div class="ch-legend-chip ch-legend-gold"><span class="ch-legend-slot text-warning">@GridSymbols.ShockTrap</span><span class="ch-legend-text">Şok</span></div>
             }
         }
 
@@ -325,6 +366,7 @@
         GridPosition pos,
         TileType tile,
         bool isLaserActive,
+        bool isShockActive,
         Dictionary<GridPosition, PlayerRenderDto> players,
         Dictionary<GridPosition, BotRenderDto> bots,
         Dictionary<GridPosition, FootprintRenderDto> footprints,
@@ -436,6 +478,11 @@
                 : new CellVisual(GridSymbols.LaserBarrier, $"ch-tile-laser-off{heatSuffix}", "images/sprites/laser-off.svg", "Pasif Lazer Bariyeri"),
             TileType.OverclockPickup => new CellVisual(GridSymbols.OverclockPickup, $"ch-tile-overclock{heatSuffix}", "images/sprites/overclock.svg", "Overclock Turbo", "sprite-overclock-pulse"),
             TileType.BonusCache => new CellVisual(GridSymbols.BonusCache, $"ch-tile-bonus-cache{heatSuffix}", "images/sprites/bonus-cache.svg", "Şifreli Veri Kasası", "sprite-bonus-cache-pulse"),
+            TileType.AlarmSensor => new CellVisual(GridSymbols.AlarmSensor, $"ch-tile-sensor{heatSuffix}", "images/sprites/sensor.svg", "Hareket Sensörü", "sprite-pulse-fast"),
+            TileType.SlowZone => new CellVisual(GridSymbols.SlowZone, $"ch-tile-slow-zone{heatSuffix}", "images/sprites/slow-zone.svg", "Firewall Yavaşlatma Bölgesi", "sprite-pulse-soft"),
+            TileType.ShockTrap => isShockActive
+                ? new CellVisual(GridSymbols.ShockTrap, $"ch-tile-shock-on{heatSuffix}", "images/sprites/shock-trap-on.svg", "Aktif Elektrik Şok Tuzağı", "sprite-pulse-fast")
+                : new CellVisual(GridSymbols.ShockTrap, $"ch-tile-shock-off{heatSuffix}", "images/sprites/shock-trap-off.svg", "Pasif Şok Tuzağı"),
             _ => new CellVisual(GridSymbols.Corridor, $"ch-tile-corridor{heatSuffix}")
         };
     }

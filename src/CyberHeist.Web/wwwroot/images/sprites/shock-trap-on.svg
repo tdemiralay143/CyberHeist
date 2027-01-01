@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <radialGradient id="st-bg" cx="50%" cy="50%" r="58%">
+      <stop offset="0%" stop-color="#3d3006"/>
+      <stop offset="65%" stop-color="#11263d"/>
+      <stop offset="100%" stop-color="#091224"/>
+    </radialGradient>
+    <linearGradient id="st-arc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe600"/>
+      <stop offset="52%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <filter id="st-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="3" y="3" width="26" height="26" rx="4" fill="url(#st-bg)" stroke="url(#st-arc)" stroke-width="1.6"/>
+  <circle cx="7" cy="7" r="2.1" fill="#00f0ff" stroke="#ffffff" stroke-width="0.7" filter="url(#st-glow)"/>
+  <circle cx="25" cy="7" r="2.1" fill="#00f0ff" stroke="#ffffff" stroke-width="0.7" filter="url(#st-glow)"/>
+  <circle cx="7" cy="25" r="2.1" fill="#00f0ff" stroke="#ffffff" stroke-width="0.7" filter="url(#st-glow)"/>
+  <circle cx="25" cy="25" r="2.1" fill="#00f0ff" stroke="#ffffff" stroke-width="0.7" filter="url(#st-glow)"/>
+  <polyline points="7,7 12,11 10,14 16,16 21,12 25,7" fill="none" stroke="#00f0ff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#st-glow)"/>
+  <polyline points="7,25 13,20 16,16 20,21 25,25" fill="none" stroke="#00f0ff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#st-glow)"/>
+  <polygon points="17.8,6.5 10.8,17 15.8,17 13.8,25.5 21.4,14.6 16.4,14.6" fill="url(#st-arc)" stroke="#ffffff" stroke-width="0.8" filter="url(#st-glow)"/>
+</svg>

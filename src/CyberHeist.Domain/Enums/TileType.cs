@@ -13,5 +13,8 @@ public enum TileType
     Portal = 8,
     LaserBarrier = 9,
     OverclockPickup = 10,
-    BonusCache = 11
+    BonusCache = 11,
+    AlarmSensor = 12,
+    SlowZone = 13,
+    ShockTrap = 14
 }
