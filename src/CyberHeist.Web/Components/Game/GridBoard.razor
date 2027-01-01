@@ -28,7 +28,7 @@
         <div class="ch-board-wrapper board-crt ch-board-hud @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
             <span class="ch-hud-corners-bottom" aria-hidden="true"></span>
 
-            @if (isVpnActive)
+            @if (!ShowOverlay && isVpnActive)
             {
                 <div class="ch-vpn-alert-strip @(isVpnEnding ? "ch-vpn-alert-ending" : string.Empty)"
                      style="position: absolute; top: 8px; left: 12px; z-index: 11; pointer-events: none; margin: 0;"
@@ -50,7 +50,7 @@
                 </div>
             }
 
-            @if (State.IsRedAlert)
+            @if (!ShowOverlay && State.IsRedAlert)
             {
                 <div class="ch-red-alert-strip"
                      style="position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 11; pointer-events: none; margin: 0;"

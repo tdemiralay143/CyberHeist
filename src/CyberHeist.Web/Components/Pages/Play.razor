@@ -285,23 +285,6 @@ else
             </OverlayContent>
         </GridBoard>
 
-        @* TEK SATIRLIK SADE SON SİSTEM OLAYI TICKER'I *@
-        @if (latestEvent is not null)
-        {
-            <div class="ch-event-ticker ch-event-ticker-@latestEvent.Severity mt-2 font-monospace" role="status" aria-live="polite">
-                <span class="ch-event-ticker-prefix">&gt;_</span>
-                <span class="ch-event-ticker-ts">[@latestEvent.Timestamp]</span>
-                <span class="ch-event-ticker-msg text-truncate">@latestEvent.Message</span>
-            </div>
-        }
-        else if (!string.IsNullOrEmpty(_state.StatusMessage))
-        {
-            <div class="ch-event-ticker ch-event-ticker-info mt-2 font-monospace" role="status" aria-live="polite">
-                <span class="ch-event-ticker-prefix">&gt;_</span>
-                <span class="ch-event-ticker-msg text-truncate">@_state.StatusMessage</span>
-            </div>
-        }
-
         <MobileDPad OnMove="HandleTouchMove"
                     OnTogglePause="TogglePause"
                     OnToggleAiPaths="ToggleAiPaths"
@@ -310,6 +293,23 @@ else
                     IsPaused="isPaused"
                     ShowAiPaths="_state.ShowAiPaths"
                     Disabled="_isCountingDown || isGameOver || _isSaveModalOpen" />
+
+        @* TEK SATIRLIK SADE SON SİSTEM OLAYI TICKER'I (Masaüstü / Tablet) *@
+        @if (latestEvent is not null)
+        {
+            <div class="ch-event-ticker ch-event-ticker-@latestEvent.Severity d-none d-md-flex mt-2 font-monospace" role="status" aria-live="polite">
+                <span class="ch-event-ticker-prefix">&gt;_</span>
+                <span class="ch-event-ticker-ts">[@latestEvent.Timestamp]</span>
+                <span class="ch-event-ticker-msg text-truncate">@latestEvent.Message</span>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(_state.StatusMessage))
+        {
+            <div class="ch-event-ticker ch-event-ticker-info d-none d-md-flex mt-2 font-monospace" role="status" aria-live="polite">
+                <span class="ch-event-ticker-prefix">&gt;_</span>
+                <span class="ch-event-ticker-msg text-truncate">@_state.StatusMessage</span>
+            </div>
+        }
 
         <div class="d-none d-lg-block mt-2 text-center small text-secondary">
             @if (_state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)

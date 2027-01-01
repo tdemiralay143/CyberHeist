@@ -4052,3 +4052,235 @@ h1:focus {
         animation: none !important;
     }
 }
+
+/* =========================================================
+   CyberHeist Mobil Turbo Modu (<= 768px):
+   - Sıfır GPU kasma (backdrop-filter, mix-blend-mode, drop-shadow, scanline kapalı)
+   - Tek ekrana sığan sade düzen (HUD + Harita + D-Pad, legend gizli)
+   - Taşmayan tam ekran Görev Sonucu Overlay'i
+   ========================================================= */
+.ch-mobile-pad-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+@media (max-width: 991.98px) {
+    /* Mobilde / tablette 14 kalemlik uzun sembol listesi D-Pad'i aşağı itmesin */
+    .ch-legend-grid {
+        display: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    /* 1. Ağır GPU efektlerini mobilde tamamen kapat (60 FPS akıcılık) */
+    .ch-cyber-bg-mesh,
+    .board-crt::after,
+    .ch-board-hud::before,
+    .ch-hud-corners-bottom {
+        display: none !important;
+    }
+
+    .ch-slim-topbar,
+    .ch-action-strip,
+    .ch-board-overlay,
+    .ch-vpn-alert-strip,
+    .ch-red-alert-strip,
+    .ch-skill-toast,
+    .ch-mission-report {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .ch-grid {
+        contain: layout style paint;
+        gap: 1px !important;
+    }
+
+    .ch-cell {
+        contain: layout style paint;
+        width: calc((100vw - 26px) / 21) !important;
+        height: calc((100vw - 26px) / 21) !important;
+        max-width: 24px !important;
+        max-height: 24px !important;
+        font-size: clamp(0.58rem, 2.5vw, 0.85rem) !important;
+        border-radius: 2px !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        transition: none !important;
+    }
+
+    .ch-game-stage[data-chapter] .ch-tile-wall {
+        background-color: var(--ch-sector-wall-bg, #132544) !important;
+        box-shadow: none !important;
+    }
+
+    .ch-game-stage[data-chapter] .ch-tile-wall .sprite-icon {
+        mix-blend-mode: normal !important;
+        opacity: 0.62 !important;
+    }
+
+    .ch-game-stage[data-chapter] .ch-tile-corridor {
+        background: #081021 !important;
+        box-shadow: none !important;
+    }
+
+    .sprite-icon,
+    .sprite-pulse-soft,
+    .sprite-pulse-fast,
+    .sprite-bonus-cache-pulse {
+        animation: none !important;
+        filter: none !important;
+    }
+
+    .ch-game-stage[data-chapter] .ch-board-wrapper,
+    .ch-game-stage[data-chapter] .ch-board-hud {
+        padding: 4px !important;
+        border-radius: 0.5rem !important;
+        box-shadow: none !important;
+        background: #060c1a !important;
+    }
+
+    /* 2. Üst bar, container ve navbar'ı telefonda inceleştir (tek ekrana sığsın) */
+    .ch-app-shell > main {
+        padding-top: 0.35rem !important;
+        padding-bottom: 0.5rem !important;
+    }
+
+    .ch-container {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+
+    .navbar {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+    }
+
+    .ch-footer {
+        display: none !important;
+    }
+
+    .ch-game-stage {
+        width: 100% !important;
+    }
+
+    .ch-slim-topbar {
+        padding: 0.28rem 0.42rem !important;
+        gap: 0.28rem !important;
+        margin-bottom: 0.35rem !important;
+        box-shadow: none !important;
+        background: #0b1428 !important;
+    }
+
+    .ch-slim-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.22rem !important;
+    }
+
+    .ch-slim-right {
+        width: 100%;
+        margin-left: 0 !important;
+        justify-content: space-between;
+        gap: 0.22rem !important;
+    }
+
+    .ch-slim-btn {
+        height: 28px !important;
+        padding: 0 0.4rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    /* 3. Yan yana kompakt oyun kumandası (D-Pad sol, EMP/Duraklat/YZ sağ) */
+    .cyber-dpad-panel {
+        margin-top: 0.45rem !important;
+        padding: 0.55rem 0.65rem !important;
+        background: #0a1326 !important;
+        border: 1px solid rgba(0, 240, 255, 0.28) !important;
+        border-radius: 0.65rem !important;
+        box-shadow: none !important;
+    }
+
+    .cyber-dpad {
+        grid-template-columns: repeat(3, 46px) !important;
+        grid-template-rows: repeat(3, 46px) !important;
+        gap: 5px !important;
+        flex-shrink: 0;
+    }
+
+    .cyber-dpad-btn {
+        width: 46px !important;
+        height: 46px !important;
+        font-size: 1.2rem !important;
+        border-radius: 0.55rem !important;
+        box-shadow: none !important;
+    }
+
+    .cyber-dpad-actions {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none !important;
+    }
+
+    .cyber-action-btn {
+        min-height: 44px !important;
+        font-size: 0.82rem !important;
+        padding: 0.35rem 0.5rem !important;
+    }
+
+    /* 4. Görev Tamamlandı / Bağlantı Kesildi kartı mobilde tam ekran modal olsun (kesilmesin) */
+    .ch-board-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 1060 !important;
+        padding: 0.85rem !important;
+        background: rgba(4, 9, 20, 0.92) !important;
+        border-radius: 0 !important;
+        overflow-y: auto !important;
+    }
+
+    .ch-mission-overlay-card {
+        width: 100% !important;
+        max-width: 400px !important;
+        max-height: 92dvh !important;
+        padding: 1rem 1rem 1.1rem !important;
+        overflow-y: auto !important;
+    }
+
+    .ch-mission-overlay-card .rank-badge-lg {
+        min-width: 54px !important;
+        height: 54px !important;
+        padding: 0.25rem 0.45rem !important;
+    }
+
+    .ch-mission-overlay-card .rank-badge-lg .rank-badge-grade {
+        font-size: 1.35rem !important;
+    }
+
+    .ch-mission-overlay-card .ch-mission-title {
+        font-size: 1.15rem !important;
+    }
+
+    .ch-mission-overlay-card .ch-stat-mini {
+        padding: 0.42rem 0.55rem !important;
+    }
+
+    .ch-mission-overlay-card .ch-stat-mini-value {
+        font-size: 0.98rem !important;
+    }
+
+    .ch-mission-overlay-card .ch-achievements-wrap {
+        padding: 0.55rem 0.65rem !important;
+        margin-bottom: 0.75rem !important;
+    }
+
+    .ch-vpn-alert-strip,
+    .ch-red-alert-strip {
+        font-size: 0.64rem !important;
+        padding: 0.16rem 0.48rem !important;
+        top: 5px !important;
+    }
+}
