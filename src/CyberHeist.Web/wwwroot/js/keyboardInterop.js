@@ -1,5 +1,13 @@
 window.cyberHeistKeyboard = (function () {
     let keydownHandler = null;
+    let touchStartHandler = null;
+    let touchMoveHandler = null;
+    let touchEndHandler = null;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchActiveOnBoard = false;
+
+    const SWIPE_THRESHOLD_PX = 22;
 
     function isEditableTarget(target) {
         if (!target) {
@@ -20,6 +28,10 @@ window.cyberHeistKeyboard = (function () {
             || tag === 'BUTTON'
             || tag === 'A'
             || target.isContentEditable;
+    }
+
+    function isInsideGameBoard(target) {
+        return Boolean(target && typeof target.closest === 'function' && target.closest('.ch-board-wrapper'));
     }
 
     return {
@@ -66,7 +78,57 @@ window.cyberHeistKeyboard = (function () {
                 });
             };
 
+            // Mobil dokunmatik parmak kaydırma (Swipe) desteği
+            touchStartHandler = function (event) {
+                if (!event.touches || event.touches.length !== 1) {
+                    touchActiveOnBoard = false;
+                    return;
+                }
+                if (!isInsideGameBoard(event.target) || isInteractiveElement(event.target)) {
+                    touchActiveOnBoard = false;
+                    return;
+                }
+                touchActiveOnBoard = true;
+                touchStartX = event.touches[0].clientX;
+                touchStartY = event.touches[0].clientY;
+            };
+
+            touchMoveHandler = function (event) {
+                if (!touchActiveOnBoard || !event.touches || event.touches.length !== 1) {
+                    return;
+                }
+                const dx = event.touches[0].clientX - touchStartX;
+                const dy = event.touches[0].clientY - touchStartY;
+                if (Math.abs(dx) < SWIPE_THRESHOLD_PX && Math.abs(dy) < SWIPE_THRESHOLD_PX) {
+                    return;
+                }
+
+                event.preventDefault();
+                let swipeKey;
+                if (Math.abs(dx) >= Math.abs(dy)) {
+                    swipeKey = dx > 0 ? 'd' : 'a';
+                } else {
+                    swipeKey = dy > 0 ? 's' : 'w';
+                }
+
+                // Sürekli kaydırma için yeni başlangıç noktasını güncelle
+                touchStartX = event.touches[0].clientX;
+                touchStartY = event.touches[0].clientY;
+
+                dotNetRef.invokeMethodAsync('HandleKeyDown', swipeKey).catch(function () {
+                    // Bileşen dispose edildiyse sessizce yoksay
+                });
+            };
+
+            touchEndHandler = function () {
+                touchActiveOnBoard = false;
+            };
+
             window.addEventListener('keydown', keydownHandler, { passive: false });
+            window.addEventListener('touchstart', touchStartHandler, { passive: true });
+            window.addEventListener('touchmove', touchMoveHandler, { passive: false });
+            window.addEventListener('touchend', touchEndHandler, { passive: true });
+            window.addEventListener('touchcancel', touchEndHandler, { passive: true });
         },
 
         unregister: function () {
@@ -74,6 +136,20 @@ window.cyberHeistKeyboard = (function () {
                 window.removeEventListener('keydown', keydownHandler);
                 keydownHandler = null;
             }
+            if (touchStartHandler) {
+                window.removeEventListener('touchstart', touchStartHandler);
+                touchStartHandler = null;
+            }
+            if (touchMoveHandler) {
+                window.removeEventListener('touchmove', touchMoveHandler);
+                touchMoveHandler = null;
+            }
+            if (touchEndHandler) {
+                window.removeEventListener('touchend', touchEndHandler);
+                window.removeEventListener('touchcancel', touchEndHandler);
+                touchEndHandler = null;
+            }
+            touchActiveOnBoard = false;
         }
     };
 })();

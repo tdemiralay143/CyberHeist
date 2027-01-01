@@ -1,38 +1,52 @@
-<div class="cyber-dpad-panel d-lg-none mt-3" role="region" aria-label="Dokunmatik oyun kontrolleri">
-    <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-3">
+@implements IAsyncDisposable
+
+<div class="cyber-dpad-panel d-lg-none mt-2" role="region" aria-label="Dokunmatik oyun kontrolleri">
+    <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
         <div class="cyber-dpad" role="group" aria-label="Yön tuşları">
             <span aria-hidden="true"></span>
             <button type="button"
-                    class="cyber-dpad-btn"
+                    class="cyber-dpad-btn @(_heldDirection == Direction.Up ? "cyber-dpad-btn-held" : string.Empty)"
                     aria-label="Yukarı hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onclick="() => HandleDirectionClickAsync(Direction.Up)">
+                    @onpointerdown="() => StartHoldMoveAsync(Direction.Up)"
+                    @onpointerup="StopHoldMove"
+                    @onpointercancel="StopHoldMove"
+                    @onpointerleave="StopHoldMove">
                 ↑
             </button>
             <span aria-hidden="true"></span>
 
             <button type="button"
-                    class="cyber-dpad-btn"
+                    class="cyber-dpad-btn @(_heldDirection == Direction.Left ? "cyber-dpad-btn-held" : string.Empty)"
                     aria-label="Sola hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onclick="() => HandleDirectionClickAsync(Direction.Left)">
+                    @onpointerdown="() => StartHoldMoveAsync(Direction.Left)"
+                    @onpointerup="StopHoldMove"
+                    @onpointercancel="StopHoldMove"
+                    @onpointerleave="StopHoldMove">
                 ←
             </button>
             <span class="cyber-dpad-center" aria-hidden="true">◎</span>
             <button type="button"
-                    class="cyber-dpad-btn"
+                    class="cyber-dpad-btn @(_heldDirection == Direction.Right ? "cyber-dpad-btn-held" : string.Empty)"
                     aria-label="Sağa hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onclick="() => HandleDirectionClickAsync(Direction.Right)">
+                    @onpointerdown="() => StartHoldMoveAsync(Direction.Right)"
+                    @onpointerup="StopHoldMove"
+                    @onpointercancel="StopHoldMove"
+                    @onpointerleave="StopHoldMove">
                 →
             </button>
 
             <span aria-hidden="true"></span>
             <button type="button"
-                    class="cyber-dpad-btn"
+                    class="cyber-dpad-btn @(_heldDirection == Direction.Down ? "cyber-dpad-btn-held" : string.Empty)"
                     aria-label="Aşağı hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onclick="() => HandleDirectionClickAsync(Direction.Down)">
+                    @onpointerdown="() => StartHoldMoveAsync(Direction.Down)"
+                    @onpointerup="StopHoldMove"
+                    @onpointercancel="StopHoldMove"
+                    @onpointerleave="StopHoldMove">
                 ↓
             </button>
             <span aria-hidden="true"></span>
@@ -67,11 +81,18 @@
                     @(ShowAiPaths ? "◈ YZ Yolu" : "◇ YZ Yolu")
                 </button>
             </div>
+
+            <div class="text-center text-secondary font-monospace" style="font-size: 0.68rem;">
+                👆 Haritada parmak kaydır (Swipe) veya yön tuşuna basılı tut
+            </div>
         </div>
     </div>
 </div>
 
 @code {
+    private CancellationTokenSource? _holdCts;
+    private Direction? _heldDirection;
+
     [Parameter]
     public EventCallback<Direction> OnMove { get; set; }
 
@@ -98,14 +119,60 @@
 
     private bool CanTriggerEmp => !Disabled && !IsPaused && EmpCharges > 0;
 
-    private Task HandleDirectionClickAsync(Direction direction)
+    protected override void OnParametersSet()
     {
         if (Disabled || IsPaused)
         {
-            return Task.CompletedTask;
+            StopHoldMove();
+        }
+    }
+
+    private async Task StartHoldMoveAsync(Direction direction)
+    {
+        if (Disabled || IsPaused)
+        {
+            return;
         }
 
-        return OnMove.InvokeAsync(direction);
+        StopHoldMove();
+        _heldDirection = direction;
+        await OnMove.InvokeAsync(direction);
+
+        var cts = new CancellationTokenSource();
+        _holdCts = cts;
+        _ = RunHoldLoopAsync(direction, cts.Token);
+    }
+
+    private async Task RunHoldLoopAsync(Direction direction, CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(130));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (Disabled || IsPaused)
+                {
+                    break;
+                }
+
+                await InvokeAsync(() => OnMove.InvokeAsync(direction));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Parmak bırakıldı veya bileşen kapandı
+        }
+    }
+
+    private void StopHoldMove()
+    {
+        _heldDirection = null;
+        if (_holdCts is not null)
+        {
+            _holdCts.Cancel();
+            _holdCts.Dispose();
+            _holdCts = null;
+        }
     }
 
     private Task HandleTriggerEmpClickAsync()
@@ -116,5 +183,11 @@
         }
 
         return OnTriggerEmp.InvokeAsync();
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        StopHoldMove();
+        return ValueTask.CompletedTask;
     }
 }
