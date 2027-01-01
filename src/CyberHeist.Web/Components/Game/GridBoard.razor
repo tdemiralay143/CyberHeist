@@ -536,7 +536,11 @@
             TileType.ShockTrap => isShockActive
                 ? new CellVisual(GridSymbols.ShockTrap, $"ch-tile-shock-on{heatSuffix}", "images/sprites/shock-trap-on.svg", "Aktif Elektrik Şok Tuzağı", "sprite-pulse-fast")
                 : new CellVisual(GridSymbols.ShockTrap, $"ch-tile-shock-off{heatSuffix}", "images/sprites/shock-trap-off.svg", "Pasif Şok Tuzağı"),
-            _ => new CellVisual(GridSymbols.Corridor, $"ch-tile-corridor{heatSuffix}")
+            _ => string.IsNullOrEmpty(heatSuffix)
+                ? CorridorCellVisual
+                : new CellVisual(GridSymbols.Corridor, $"ch-tile-corridor{heatSuffix}")
         };
     }
+
+    private static readonly CellVisual CorridorCellVisual = new(GridSymbols.Corridor, "ch-tile-corridor");
 }

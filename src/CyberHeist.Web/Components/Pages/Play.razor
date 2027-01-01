@@ -390,6 +390,9 @@ else
     private PeriodicTimer? _timer;
     private Task? _loopTask;
     private DotNetObjectReference<Play>? _dotNetRef;
+    private Direction? _heldDirectionP1;
+    private Direction? _heldDirectionP2;
+    private int _tickInFlight;
 
     protected override async Task OnInitializedAsync()
     {
@@ -509,6 +512,7 @@ else
 
         if (wasdDir.HasValue)
         {
+            _heldDirectionP1 = wasdDir.Value;
             GameEngine.QueuePlayerInput(1, wasdDir.Value);
             return;
         }
@@ -525,8 +529,63 @@ else
         if (arrowDir.HasValue)
         {
             int targetPlayerId = _state.Mode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric ? 2 : 1;
+            if (targetPlayerId == 2)
+            {
+                _heldDirectionP2 = arrowDir.Value;
+            }
+            else
+            {
+                _heldDirectionP1 = arrowDir.Value;
+            }
             GameEngine.QueuePlayerInput(targetPlayerId, arrowDir.Value);
         }
+    }
+
+    [JSInvokable]
+    public void HandleKeyUp(string key)
+    {
+        Direction? wasdDir = key switch
+        {
+            "w" or "W" => Direction.Up,
+            "s" or "S" => Direction.Down,
+            "a" or "A" => Direction.Left,
+            "d" or "D" => Direction.Right,
+            _ => null
+        };
+
+        if (wasdDir.HasValue && _heldDirectionP1 == wasdDir.Value)
+        {
+            _heldDirectionP1 = null;
+            return;
+        }
+
+        Direction? arrowDir = key switch
+        {
+            "ArrowUp" => Direction.Up,
+            "ArrowDown" => Direction.Down,
+            "ArrowLeft" => Direction.Left,
+            "ArrowRight" => Direction.Right,
+            _ => null
+        };
+
+        if (arrowDir.HasValue)
+        {
+            if (_heldDirectionP2 == arrowDir.Value)
+            {
+                _heldDirectionP2 = null;
+            }
+            if (_heldDirectionP1 == arrowDir.Value)
+            {
+                _heldDirectionP1 = null;
+            }
+        }
+    }
+
+    [JSInvokable]
+    public void ClearHeldDirections()
+    {
+        _heldDirectionP1 = null;
+        _heldDirectionP2 = null;
     }
 
     private void HandleTouchMove(Direction direction)
@@ -551,6 +610,8 @@ else
         {
             await CancelCountdownAsync();
             await StopGameLoopAsync();
+            _heldDirectionP1 = null;
+            _heldDirectionP2 = null;
 
             int maxUnlocked = GetMaxUnlockedLevel(request.Mode, request.Difficulty);
             int clampedLevel = Math.Clamp(request.LevelNumber, 1, maxUnlocked);
@@ -724,6 +785,8 @@ else
 
             await CancelCountdownAsync();
             await StopGameLoopAsync();
+            _heldDirectionP1 = null;
+            _heldDirectionP2 = null;
 
             _state = GameEngine.RestoreFromSnapshot(snapshot, heatmap);
             ClearSkillToast();
@@ -787,27 +850,47 @@ else
             {
                 while (await timer.WaitForNextTickAsync(token))
                 {
+                    // Önceki kare hâlâ işleniyorsa üst üste yığılıp kasma yapmasın
+                    if (Interlocked.CompareExchange(ref _tickInFlight, 1, 0) != 0)
+                    {
+                        continue;
+                    }
+
                     bool shouldExitLoop = false;
 
-                    await InvokeAsync(async () =>
+                    try
                     {
-                        if (_state is null)
+                        await InvokeAsync(async () =>
                         {
-                            return;
-                        }
+                            if (_state is null)
+                            {
+                                return;
+                            }
 
-                        if (_state.Status is GameStatus.Won or GameStatus.Lost)
-                        {
-                            shouldExitLoop = true;
-                            return;
-                        }
+                            if (_state.Status is GameStatus.Won or GameStatus.Lost)
+                            {
+                                _heldDirectionP1 = null;
+                                _heldDirectionP2 = null;
+                                shouldExitLoop = true;
+                                return;
+                            }
 
-                        if (_state.Status != GameStatus.Running)
-                        {
-                            return;
-                        }
+                            if (_state.Status != GameStatus.Running)
+                            {
+                                return;
+                            }
 
-                        _state = GameEngine.StepTick(TickDeltaSeconds);
+                            if (_heldDirectionP1.HasValue)
+                            {
+                                GameEngine.QueuePlayerInput(1, _heldDirectionP1.Value);
+                            }
+
+                            if (_heldDirectionP2.HasValue)
+                            {
+                                GameEngine.QueuePlayerInput(2, _heldDirectionP2.Value);
+                            }
+
+                            _state = GameEngine.StepTick(TickDeltaSeconds);
 
                         if (_boardEffectTicksRemaining > 0)
                         {
@@ -880,8 +963,13 @@ else
                             return;
                         }
 
-                        StateHasChanged();
-                    });
+                            StateHasChanged();
+                        });
+                    }
+                    finally
+                    {
+                        Volatile.Write(ref _tickInFlight, 0);
+                    }
 
                     if (shouldExitLoop)
                     {

@@ -1,28 +1,28 @@
 window.cyberHeistKeyboard = (function () {
     let keydownHandler = null;
+    let keyupHandler = null;
+    let blurHandler = null;
     let touchStartHandler = null;
     let touchMoveHandler = null;
     let touchEndHandler = null;
     let dpadDownHandler = null;
     let dpadUpHandler = null;
-    let dpadIntervalId = null;
     let activeDpadBtn = null;
+    let activeDpadKey = null;
+    let activeDotNetRef = null;
     let touchStartX = 0;
     let touchStartY = 0;
     let touchActiveOnBoard = false;
     let lastSwipeTime = 0;
-    let lastRepeatKeyTime = 0;
-    let lastRepeatKey = '';
 
     const SWIPE_THRESHOLD_PX = 24;
-    const SWIPE_COOLDOWN_MS = 110;
-    const DPAD_REPEAT_MS = 145;
-    const KEY_REPEAT_COOLDOWN_MS = 120;
+    const SWIPE_COOLDOWN_MS = 120;
 
     function stopDpadHold() {
-        if (dpadIntervalId !== null) {
-            window.clearInterval(dpadIntervalId);
-            dpadIntervalId = null;
+        if (activeDpadKey && activeDotNetRef) {
+            const keyToRelease = activeDpadKey;
+            activeDpadKey = null;
+            activeDotNetRef.invokeMethodAsync('HandleKeyUp', keyToRelease).catch(function () { });
         }
         if (activeDpadBtn) {
             activeDpadBtn.classList.remove('cyber-dpad-btn-held');
@@ -58,6 +58,7 @@ window.cyberHeistKeyboard = (function () {
     return {
         register: function (dotNetRef) {
             this.unregister();
+            activeDotNetRef = dotNetRef;
 
             keydownHandler = function (event) {
                 const key = event.key;
@@ -70,9 +71,7 @@ window.cyberHeistKeyboard = (function () {
                     if (event.repeat) {
                         return;
                     }
-                    dotNetRef.invokeMethodAsync('HandleKeyDown', ' ').catch(function () {
-                        // Bileşen dispose edildiyse sessizce yoksay
-                    });
+                    dotNetRef.invokeMethodAsync('HandleKeyDown', ' ').catch(function () { });
                     return;
                 }
 
@@ -91,22 +90,30 @@ window.cyberHeistKeyboard = (function () {
                 }
 
                 event.preventDefault();
-                if ((key === 'p' || key === 'P') && event.repeat) {
+                // Tuşa basılı tutulduğunda tekrarlayan OS repeat paketlerini GÖNDERME!
+                // Sunucu keyup gelene kadar karakteri her tick'te akıcı yürütür (0 ağ yığılması).
+                if (event.repeat) {
                     return;
                 }
 
-                // Aynı yön tuşuna basılı tutarken 30 kez/sn SignalR selini engelle (yeni yön anında gider)
-                const now = performance.now();
-                const normalizedKey = key.length === 1 ? key.toLowerCase() : key;
-                if (event.repeat && normalizedKey === lastRepeatKey && (now - lastRepeatKeyTime) < KEY_REPEAT_COOLDOWN_MS) {
+                dotNetRef.invokeMethodAsync('HandleKeyDown', key).catch(function () { });
+            };
+
+            keyupHandler = function (event) {
+                const key = event.key;
+                const moveKeys = [
+                    'w', 'W', 'a', 'A', 's', 'S', 'd', 'D',
+                    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
+                ];
+                if (!moveKeys.includes(key)) {
                     return;
                 }
-                lastRepeatKey = normalizedKey;
-                lastRepeatKeyTime = now;
+                dotNetRef.invokeMethodAsync('HandleKeyUp', key).catch(function () { });
+            };
 
-                dotNetRef.invokeMethodAsync('HandleKeyDown', key).catch(function () {
-                    // Bileşen dispose edildiyse sessizce yoksay
-                });
+            blurHandler = function () {
+                stopDpadHold();
+                dotNetRef.invokeMethodAsync('ClearHeldDirections').catch(function () { });
             };
 
             // Mobil dokunmatik parmak kaydırma (Swipe) desteği
@@ -161,7 +168,7 @@ window.cyberHeistKeyboard = (function () {
                 touchActiveOnBoard = false;
             };
 
-            // Sıfır gecikmeli istemci tarafı D-Pad (Blazor SignalR pointer gidiş-gelişi yok)
+            // Sıfır gecikmeli istemci tarafı D-Pad (basınca 1 paket, bırakınca 1 paket — 0 SignalR seli)
             dpadDownHandler = function (event) {
                 const btn = event.target && typeof event.target.closest === 'function'
                     ? event.target.closest('[data-dpad-key]')
@@ -176,16 +183,10 @@ window.cyberHeistKeyboard = (function () {
                 event.preventDefault();
                 stopDpadHold();
                 activeDpadBtn = btn;
+                activeDpadKey = dirKey;
                 btn.classList.add('cyber-dpad-btn-held');
 
                 dotNetRef.invokeMethodAsync('HandleKeyDown', dirKey).catch(function () { });
-                dpadIntervalId = window.setInterval(function () {
-                    if (!activeDpadBtn || activeDpadBtn.disabled) {
-                        stopDpadHold();
-                        return;
-                    }
-                    dotNetRef.invokeMethodAsync('HandleKeyDown', dirKey).catch(function () { });
-                }, DPAD_REPEAT_MS);
             };
 
             dpadUpHandler = function () {
@@ -193,6 +194,8 @@ window.cyberHeistKeyboard = (function () {
             };
 
             window.addEventListener('keydown', keydownHandler, { passive: false });
+            window.addEventListener('keyup', keyupHandler, { passive: true });
+            window.addEventListener('blur', blurHandler, { passive: true });
             window.addEventListener('touchstart', touchStartHandler, { passive: true });
             window.addEventListener('touchmove', touchMoveHandler, { passive: false });
             window.addEventListener('touchend', touchEndHandler, { passive: true });
@@ -200,14 +203,22 @@ window.cyberHeistKeyboard = (function () {
             window.addEventListener('pointerdown', dpadDownHandler, { passive: false });
             window.addEventListener('pointerup', dpadUpHandler, { passive: true });
             window.addEventListener('pointercancel', dpadUpHandler, { passive: true });
-            window.addEventListener('blur', dpadUpHandler, { passive: true });
         },
 
         unregister: function () {
             stopDpadHold();
+            activeDotNetRef = null;
             if (keydownHandler) {
                 window.removeEventListener('keydown', keydownHandler);
                 keydownHandler = null;
+            }
+            if (keyupHandler) {
+                window.removeEventListener('keyup', keyupHandler);
+                keyupHandler = null;
+            }
+            if (blurHandler) {
+                window.removeEventListener('blur', blurHandler);
+                blurHandler = null;
             }
             if (touchStartHandler) {
                 window.removeEventListener('touchstart', touchStartHandler);
@@ -229,7 +240,6 @@ window.cyberHeistKeyboard = (function () {
             if (dpadUpHandler) {
                 window.removeEventListener('pointerup', dpadUpHandler);
                 window.removeEventListener('pointercancel', dpadUpHandler);
-                window.removeEventListener('blur', dpadUpHandler);
                 dpadUpHandler = null;
             }
             touchActiveOnBoard = false;
