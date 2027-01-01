@@ -28,7 +28,9 @@
 
             @if (isVpnActive)
             {
-                <div class="ch-vpn-alert-strip @(isVpnEnding ? "ch-vpn-alert-ending" : string.Empty)" role="status" aria-live="polite">
+                <div class="ch-vpn-alert-strip @(isVpnEnding ? "ch-vpn-alert-ending" : string.Empty)"
+                     style="position: absolute; top: 8px; left: 12px; z-index: 11; pointer-events: none; margin: 0;"
+                     role="status" aria-live="polite">
                     <span class="ch-vpn-dot" aria-hidden="true"></span>
                     @(isVpnEnding ? "⏳ VPN BİTİYOR" : "🛡 VPN GİZLİLİK") — @activeVpnSeconds.ToString("F1", CultureInfo.InvariantCulture) sn
                 </div>
@@ -36,7 +38,9 @@
 
             @if (State.IsRedAlert)
             {
-                <div class="ch-red-alert-strip" role="status" aria-live="polite">
+                <div class="ch-red-alert-strip"
+                     style="position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 11; pointer-events: none; margin: 0;"
+                     role="status" aria-live="polite">
                     <span class="ch-alert-dot" aria-hidden="true"></span>
                     ⚠ GÜVENLİK ALARMI — TAKİP AKTİF
                 </div>
