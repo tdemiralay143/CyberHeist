@@ -83,72 +83,30 @@ window.cyberHeistSplash = (function () {
             return;
         }
 
-        const enterBtn = document.getElementById('ch-breach-enter-btn');
-        let started = false;
-
-        function startBreachSequence() {
-            if (started) {
-                return;
-            }
-            started = true;
-
-            el.classList.remove('ch-intro-waiting');
-            el.removeEventListener('click', onSplashClick);
-            window.removeEventListener('keydown', onSplashKeyDown);
-
-            if (enterBtn) {
-                enterBtn.disabled = true;
-            }
-
-            // Kullanıcı tıklaması anında ses motoru 100% kilit açılmış olarak çalar
+        window.requestAnimationFrame(function () {
+            el.classList.add('ch-intro-active');
             try {
                 if (window.cyberHeistSound && typeof window.cyberHeistSound.playSound === 'function') {
                     window.cyberHeistSound.playSound('intro_breach');
                 }
             } catch (_) {
-                // Sessizce devam et
+                // Tarayıcı autoplay kısıtı varsa sessizce devam et
             }
+        });
 
-            window.requestAnimationFrame(function () {
-                el.classList.add('ch-intro-active');
-            });
-
-            schedule(function () {
-                if (statusEl) {
-                    statusEl.textContent = '✓ ACCESS GRANTED';
-                }
-                el.classList.add('ch-breach-granted');
-            }, GRANTED_AT_MS);
-
-            schedule(function () {
-                el.classList.add('ch-intro-exit');
-                schedule(function () {
-                    removeSplashElement(el);
-                    try {
-                        if (window.cyberHeistSound && typeof window.cyberHeistSound.startMusic === 'function') {
-                            window.cyberHeistSound.startMusic();
-                        }
-                    } catch (_) {
-                        // Sessizce geç
-                    }
-                }, EXIT_TRANSITION_MS);
-            }, EXIT_AT_MS);
-        }
-
-        function onSplashClick() {
-            startBreachSequence();
-        }
-
-        function onSplashKeyDown(ev) {
-            if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                startBreachSequence();
+        schedule(function () {
+            if (statusEl) {
+                statusEl.textContent = '✓ ACCESS GRANTED';
             }
-        }
+            el.classList.add('ch-breach-granted');
+        }, GRANTED_AT_MS);
 
-        el.classList.add('ch-intro-waiting');
-        el.addEventListener('click', onSplashClick);
-        window.addEventListener('keydown', onSplashKeyDown);
+        schedule(function () {
+            el.classList.add('ch-intro-exit');
+            schedule(function () {
+                removeSplashElement(el);
+            }, EXIT_TRANSITION_MS);
+        }, EXIT_AT_MS);
     }
 
     function bindNavigationHooks() {

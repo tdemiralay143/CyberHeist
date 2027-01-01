@@ -1080,6 +1080,11 @@ window.cyberHeistSound = (function () {
                 }
 
                 case 'intro_breach': {
+                    if (ctx.state === 'suspended') {
+                        // Yeni alan adında tarayıcı ilk tıklama olmadan otomatik sesi engelliyorsa
+                        // sonradan ana sayfaya tıklayınca gecikmeli çalmaması için atla
+                        break;
+                    }
                     // Açılış sinematik sızma sesi: derin tarama yükselişi + 0.68s'de ACCESS GRANTED akoru
                     playGlassMicroClick(ctx, 0.05, 1650, 0.02);
                     playCleanTone(ctx, {
@@ -1413,10 +1418,6 @@ window.cyberHeistSound = (function () {
         globalListenersInstalled = true;
 
         const onFirstGesture = function () {
-            const splash = document.getElementById('ch-intro-splash');
-            if (splash && !splash.hidden) {
-                return;
-            }
             tryAutoStartAmbient();
         };
         document.addEventListener('pointerdown', onFirstGesture, { passive: true });
