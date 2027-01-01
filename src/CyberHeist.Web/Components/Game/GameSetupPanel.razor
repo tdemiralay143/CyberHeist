@@ -269,6 +269,8 @@
     private string _secondPlayerName = string.Empty;
     private int _selectedLevel = 1;
     private int _activeChapterIndex;
+    private bool _hasManualLevelSelection;
+    private int _lastSyncedMaxUnlocked;
 
     private int CurrentMaxUnlockedLevel =>
         Math.Clamp(GetMaxUnlockedLevel?.Invoke(_selectedMode, _selectedDifficulty) ?? 1, 1, DataCenterMapGenerator.MaxLevel);
@@ -293,6 +295,14 @@
     protected override void OnParametersSet()
     {
         int maxUnlocked = CurrentMaxUnlockedLevel;
+        if (!_hasManualLevelSelection && maxUnlocked != _lastSyncedMaxUnlocked)
+        {
+            _selectedLevel = maxUnlocked;
+            _activeChapterIndex = (_selectedLevel - 1) / 10;
+            _lastSyncedMaxUnlocked = maxUnlocked;
+            return;
+        }
+
         if (_selectedLevel > maxUnlocked)
         {
             _selectedLevel = maxUnlocked;
@@ -303,11 +313,10 @@
     private void OnModeOrDifficultyChanged()
     {
         int maxUnlocked = CurrentMaxUnlockedLevel;
-        if (_selectedLevel > maxUnlocked)
-        {
-            _selectedLevel = maxUnlocked;
-            _activeChapterIndex = (_selectedLevel - 1) / 10;
-        }
+        _hasManualLevelSelection = false;
+        _selectedLevel = maxUnlocked;
+        _activeChapterIndex = (_selectedLevel - 1) / 10;
+        _lastSyncedMaxUnlocked = maxUnlocked;
     }
 
     private void PreviousChapter()
@@ -339,6 +348,7 @@
             return;
         }
 
+        _hasManualLevelSelection = true;
         _selectedLevel = Math.Clamp(level, 1, maxUnlocked);
         _activeChapterIndex = (_selectedLevel - 1) / 10;
     }
