@@ -70,7 +70,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "CyberHeist.Web" }));
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "CyberHeist.Web", build = "static-assets-v2" }));
 
 app.MapPost("/Account/Logout", async (
     HttpContext httpContext,
