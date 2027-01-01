@@ -4285,10 +4285,14 @@ h1:focus {
     }
 }
 
-/* Saf CSS Siber Duvar Hücresi (130+ <img> yerine tek CSS dokusu -> 0 kasma) */
+/* Saf CSS Siber Duvar Hücresi: Masaüstünde detaylı wall-tile.svg dokusu (0 ekstra <img> düğümü!) */
 .ch-tile-wall {
     background-image:
+        url('../images/sprites/wall-tile.svg'),
         linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%, rgba(0, 0, 0, 0.25) 100%);
+    background-size: 90% 90%, 100% 100%;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
 }
 
 /* Dikey Telefonda Kenardan Kenara Maksimum Harita Boyutu (0px yan boşluk) */
