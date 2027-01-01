@@ -6,7 +6,7 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Blazor Web App](https://img.shields.io/badge/Frontend-Blazor%20%2B%20Bootstrap%205-7952B3?logo=bootstrap)](https://getbootstrap.com/)
 [![ASP.NET Core Web API](https://img.shields.io/badge/API-RESTful%20%2B%20JWT%20%2B%20Swagger-009688?logo=swagger)](https://swagger.io/)
-[![xUnit Tests](https://img.shields.io/badge/Tests-57%20Passed-2ea44f)](tests/CyberHeist.UnitTests)
+[![xUnit Tests](https://img.shields.io/badge/Tests-62%20Passed-2ea44f)](tests/CyberHeist.UnitTests)
 [![Campaign](https://img.shields.io/badge/Campaign-100%20Levels-00f0ff)](src/CyberHeist.Application/Engine/DataCenterMapGenerator.cs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -14,33 +14,37 @@
 
 ## 1. Proje Özeti
 
-**CyberHeist**, klasik **Pac-Man** temposunu **gizlilik (stealth)** ve **3 katmanlı yapay zekâ** mekanikleriyle birleştiren, **19 adet özel gradyanlı neon SVG oyun görseli** ile tek tıkla geçiş yapılabilen **Klasik ASCII** moduna sahip **100 seviyeli** bir veri merkezi sızma oyunudur.
+**CyberHeist**, klasik **Pac-Man** temposunu **gizlilik (stealth)** ve **3 katmanlı yapay zekâ** mekanikleriyle birleştiren, **24 adet özel gradyanlı neon SVG oyun görseli** ile tek tıkla geçiş yapılabilen **Klasik ASCII** moduna sahip **100 seviyeli** bir veri merkezi sızma oyunudur.
 
-Oyuncu bir **Etik Hacker (`@`)** olarak güvenlik botlarına (`B`) yakalanmadan veri merkezindeki **5 şifreli Veri Sunucusunu (`S`)** hackler; **VPN Maskesi**, **EMP Şoku**, **Siber Portal**, **Periyodik Lazer Bariyeri** ve **Turbo Overclock** mekaniklerini kullanarak tüm verileri topladıktan sonra yeşile dönen **Çıkış Kapısından (`E`)** kaçıp bölümü tamamlar.
+Oyuncu bir **Etik Hacker (`@`)** olarak güvenlik botlarına (`B`) yakalanmadan veri merkezindeki **5 şifreli Veri Sunucusunu (`S`)** hackler; **VPN Maskesi (canlı geri sayım çubuklu)**, **EMP Şoku**, **Siber Portal**, **Periyodik Lazer Bariyeri**, **Turbo Overclock**, **Şifreli Veri Kasası**, **Hareket Sensörü**, **Firewall Yavaşlatma Bölgesi** ve **Elektrik Şok Tuzağı** mekaniklerini kullanarak tüm verileri topladıktan sonra yeşile dönen **Çıkış Kapısından (`E`)** kaçıp bölümü tamamlar.
 
 ---
 
 ## 2. Temel Özellikler
 
-### 100 Seviyeli Progresif Kampanya & Bölüm Kilit Sistemi
-- **10 Tematik Bölge × 10 Seviye = 100 Seviye** (`Kolay`, `Orta` ve `Zor` zorluklarının her birinde bağımsız 100 seviye!).
-- **Sıralı Kilit Sistemi (`GET /api/leaderboard/progress`):** 1. bölümü tamamlamadan 2. bölüme (ve kilitli hiçbir sonraki bölüme) geçilemez; ilerleme kullanıcı ve mod/zorluk bazında veritabanında kalıcı olarak saklanır.
-- **Gitgide Zorlaşan Denge:** İlk 3 saniye güvenli başlangıç koruması + botların oyuncudan en az 10 kare uzakta doğması; seviye ilerledikçe bot sayısı (`25+`, `65+`), görüş menzili (`20+`, `50+`, `80+`), bot hızı, lazer temposu ve öğrenen devriye ağırlığı kademeli artar.
+### 100 Seviyeli Progresif Kampanya, 10 Renk Teması & Bölüm Kilit Sistemi
+- **10 Tematik Bölge × 10 Seviye = 100 Seviye** (`Kolay`, `Orta` ve `Zor` zorluklarının her birinde bağımsız 100 seviye!). Her 10 bölümde bir **harita renk teması** (`data-chapter="1..10"`), **arka plan müzik teması** ve **yeni engel/bonus mekanikleri** devreye girer.
+- **Sıralı Kilit Sistemi (`GET /api/leaderboard/progress`):** 1. bölümü tamamlamadan 2. bölüme (ve kilitli hiçbir sonraki bölüme) geçilemez; ilerleme kullanıcı ve mod/zorluk bazında veritabanında kalıcı olarak saklanır ve kampanya haritası açıldığında oyuncunun kaldığı son bölüme otomatik odaklanır.
+- **Gitgide Zorlaşan Denge:** İlk 3 saniye güvenli başlangıç koruması + botların oyuncudan en az 10 kare uzakta doğması; seviye ilerledikçe bot sayısı (`25+`, `65+`), görüş menzili (`20+`, `50+`, `80+`), bot hızı, lazer/şok temposu ve öğrenen devriye ağırlığı kademeli artar.
 
-### Görsel Modlar & Harita Öğeleri (19 Özel Neon SVG İkonu ↔ Klasik ASCII)
+### Görsel Modlar & Harita Öğeleri (24 Özel Neon SVG İkonu ↔ Klasik ASCII)
 | Sembol | Öğe | Açıklama |
 | :---: | :--- | :--- |
-| `#` | Duvar | Siber devre desenli geçilemez duvar ve görüş hattı engeli |
-| `@` | Etik Hacker (P1) | Camgöbeği (`#00f0ff`) — `WASD` / `Ok Tuşları` / Mobil D-Pad |
+| `#` | Duvar | Bölge rengine uyumlu geçilemez siber duvar ve görüş hattı engeli |
+| `@` | Etik Hacker (P1) | Camgöbeği (`#00f0ff`) — `WASD` / `Ok Tuşları` / Mobil Sağ-El D-Pad + Swipe |
 | `&` | 2. Oyuncu / Rakip YZ | Elektrik Magenta (`#ff2ea6`) — 2P modda `Ok Tuşları` + özel kullanıcı adı |
 | `B` | Güvenlik Botu | FSM durumuna göre 🟢 Devriye / 🟡 Şüpheli / 🔴 Takip / ⚡ Sersem |
 | `S` / `✓` | Veri Sunucusu | 5 adet şifreli sunucu; hepsi hacklenince çıkış kapısı açılır |
 | `X` / `E` | Çıkış Kapısı | `X`: Kilitli · `E`: Açık çıkış portalı (bölüm zaferi) |
-| `V` | VPN Maskesi | Zorluğa göre 4–6 sn bot görüşünü engeller ve ayak izi bırakmayı durdurur |
+| `V` | VPN Maskesi | Zorluğa göre 4–6 sn bot görüşünü engeller; sol üstte azalan geri sayım çubuğu ve **`⚠ VPN'İNİZ BİTİYOR!`** uyarısı gösterir |
 | `⚡` | EMP Şoku | `Space` / Mobil tuş ile 3 kare yarıçaptaki botları 3 sn sersemletir |
 | `O` | Siber Portal | İki bağlı portal düğümü arasında anında kuantum ışınlanma |
 | `=` | Lazer Bariyeri | Periyodik açılıp kapanan kırmızı plazma güvenlik bariyeri |
 | `+` | Turbo Overclock | +200 bonus puan, +0.5x kombo artışı ve 5 sn güçlendirme |
+| `$` | Şifreli Veri Kasası | Bölge 3+ (21+) bonus hazine; yüksek ekstra skor ve kombo kazandırır |
+| `!` | Hareket Sensörü | Bölge 2+ (11+) güvenlik engeli; basıldığında tüm botları o noktaya çeker |
+| `%` | Firewall Yavaşlatma | Bölge 3+ (21+) siber bölge; geçerken kısa süreli hız kısıtlaması uygular |
+| `^` | Elektrik Şok Tuzağı | Bölge 5+ (41+) periyodik yüksek voltaj engeli; aktifken geçilemez |
 | `~` / `·` | Ayak İzi & A\* Rotası | Dijital log izleri + **"YZ Yolunu Göster"** ve **"Isı Haritasını Göster"** |
 
 ### 3 Katmanlı Yapay Zekâ
@@ -48,11 +52,12 @@ Oyuncu bir **Etik Hacker (`@`)** olarak güvenlik botlarına (`B`) yakalanmadan 
 2. **A\* (A-Star) Yol Bulma:** `PriorityQueue` + Manhattan sezgiseli + aktif lazer engeli farkındalığı; **"YZ Yolunu Göster"** ile haritada canlı izlenir.
 3. **Öğrenen Devriye (Heatmap):** Oyuncunun sık geçtiği koridorlar `HeatmapEntries` tablosunda birikir; sonraki bölümlerde botlar bu bölgeleri daha sık kontrol eder ve **"Isı Haritasını Göster"** ile canlı görüntülenir.
 
-### 4 Oyun Modu, Atmosferik Ses Motoru & Başarımlar
+### 4 Oyun Modu, Mobil El Konsolu Deneyimi, Ses Motoru & Başarımlar
 - **Tek Kişilik (`SinglePlayer`)**, **2 Kişilik Lokal Veri Yarışı (`LocalTwoPlayer`)**, **2 Kişilik Asimetrik (`LocalAsymmetric` — Hacker vs Güvenlik Operatörü)** ve **Bilgisayara Karşı (`VsAi`)**.
-- **2. Oyuncu Kullanıcı Adı:** 2 kişilik modlarda girilen 2. oyuncu adı oyun içi mesajlarda ve Liderlik Tablosunda neon magenta **`vs <Oyuncu2>`** rozetiyle görünür.
-- **Karanlık Gerilim Web Audio Motoru (`soundInterop.js`):** Harici ses dosyası gerektirmeyen, prosedürel salon yankılı (`ConvolverNode`) 3 gerilim arka plan teması (her 10 bölümde otomatik değişir), site geneli mekanik tıklama sesleri, yüzen yetenek bildirimleri ve ölüm/zafer anında müziği anında kesen sinematik efektler.
-- **Görev Raporu, Rütbe (`S+ / A / B / C / F`) & Başarım Rozetleri:** Harita içi bulanık cam overlay üzerinde *Hayalet Sızmacı*, *Hız Canavarı*, *Kombo Kralı*, *EMP Taktisyeni* ve *S+ Efsanesi* madalyaları.
+- **2. Oyuncu Kullanıcı Adı:** 2 kişilik modlarda girilen 2. oyuncu adı oyun içi mesajlarda ve Liderlik Tablosunda neon magenta **`vs <Oyuncu2>`** rozetiyle görünür. Mobilde klavye gerektiren 2P modları için akıllı uyarı ve tek tıkla Tek Kişilik / Rakip YZ geçişi sunulur.
+- **Mobil 60 FPS Turbo Modu & Yatay El Konsolu:** Telefonda ağır GPU/ses efektleri (`backdrop-filter`, `ConvolverNode`, gereksiz duvar `<img>` düğümleri) otomatik kapatılır; dikey ve yatay modda **2-el ergonomisi** (sol elde `⚡ EMP / ⏸ / 🧭 YZ`, sağ elde sıfır-gecikmeli JS D-Pad + haritada kaydırma/Swipe) ve **`⛶` Tam Ekran** desteği ile akıcı mobil oynanış sağlanır.
+- **Karanlık Gerilim Web Audio Motoru (`soundInterop.js`):** Harici ses dosyası gerektirmeyen, masaüstünde prosedürel salon yankılı (`ConvolverNode`) 3 gerilim arka plan teması (her 10 bölümde otomatik değişir), ilk ziyaret siber güvenlik açılış animasyonu + özel imza sesi, site geneli mekanik tıklama sesleri ve ölüm/zafer anında müziği anında kesen sinematik efektler.
+- **Görev Raporu, Rütbe (`S+ / A / B / C / F`) & Başarım Rozetleri:** Harita içi bulanık cam overlay (mobilde tam ekran modal) üzerinde *Hayalet Sızmacı*, *Hız Canavarı*, *Kombo Kralı*, *EMP Taktisyeni* ve *S+ Efsanesi* madalyaları.
 
 ---
 
@@ -104,9 +109,9 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 ## 5. Kullanılan Teknolojiler ve Yapay Zekâ Araçları
 
 - **Backend & Oyun Motoru:** C# 13, .NET 10 (LTS), ASP.NET Core Web API, Entity Framework Core 10, ASP.NET Core Identity, JWT Bearer, Swashbuckle (Swagger/OpenAPI)
-- **Frontend:** Blazor Web App (Interactive Server + Static SSR), Bootstrap 5.3, Özel Karanlık/Neon CSS (`cyberheist.css`), 19 Neon SVG Sprite, Web Audio API Ses/Müzik Motoru (`soundInterop.js`), Minimal JS Klavye Interop (`keyboardInterop.js`)
+- **Frontend:** Blazor Web App (Interactive Server + Static SSR), Bootstrap 5.3, Özel Karanlık/Neon CSS (`cyberheist.css`), 24 Neon SVG Sprite, Web Audio API Ses/Müzik Motoru (`soundInterop.js`), Klavye + Mobil Swipe/D-Pad Interop (`keyboardInterop.js`)
 - **Veritabanı:** SQLite (yerel geliştirme) / PostgreSQL (canlı dağıtım uyumlu), Code-First Migrations (`InitialCreate`, `AddSecondPlayerNameToGameScores`), Idempotent `DbSeeder`
-- **Test & Kalite:** xUnit (**57 / 57** birim testi), Postman API Koleksiyonu
+- **Test & Kalite:** xUnit (**62 / 62** birim testi), Postman API Koleksiyonu
 - **Yapay Zekâ Araçları:** Antigravity IDE çoklu ajan orkestrasyonu (6 özel ajan, 5 skill, 5 rule)
 
 ---
@@ -160,7 +165,7 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 
 ## 9. Yapay Zeka Kullanım Beyanı
 
-Bu proje, **Antigravity IDE** üzerinde kurgulanan 6 ajanlı, 5 yetenekli ve 5 kurallı çoklu ajan mimarisi yardımıyla geliştirilmiştir. Mimari planlama, 100 seviyeli A\*/FSM/Öğrenen Devriye oyun motoru, RESTful API, Blazor + Bootstrap 5 neon arayüzü, Web Audio ses motoru ve 57 adet xUnit testinin üretiminde yapay zekâ desteği alınmış; tüm kodlar güvenlik denetçisi ajanı ve tarafımızca yapılan manuel inceleme, canlı test ve derleme süreçlerinden geçirilerek doğrulanmıştır. Geliştirme sürecindeki kritik promptlar ve müdahaleler [PROMPTS.md](PROMPTS.md) dosyasında eksiksiz paylaşılmıştır.
+Bu proje, **Antigravity IDE** üzerinde kurgulanan 6 ajanlı, 5 yetenekli ve 5 kurallı çoklu ajan mimarisi yardımıyla geliştirilmiştir. Mimari planlama, 100 seviyeli A\*/FSM/Öğrenen Devriye oyun motoru, RESTful API, Blazor + Bootstrap 5 neon masaüstü/mobil arayüzü, Web Audio ses motoru ve 62 adet xUnit testinin üretiminde yapay zekâ desteği alınmış; tüm kodlar güvenlik denetçisi ajanı ve tarafımızca yapılan manuel inceleme, gerçek cihaz (masaüstü + mobil) canlı testleri ve derleme süreçlerinden geçirilerek doğrulanmıştır. Geliştirme sürecindeki kritik promptlar ve müdahaleler [PROMPTS.md](PROMPTS.md) dosyasında eksiksiz paylaşılmıştır.
 
 ---
 

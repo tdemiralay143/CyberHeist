@@ -78,3 +78,20 @@ Bu belge, **CyberHeist (Veri Merkezi Sızma Oyunu)** projesinin **Antigravity ID
 - Gerçek çalışma günlüğünde yakalanan ASP.NET Core 10 positional `record` `[property: ...]` doğrulama istisnası (`RecordScoreRequestDto`, `SaveGameRequestDto`, `HeatmapCellDto`) düzeltildi.
 - `GridBoard` bulanık overlay'in oyun sürerken aktif kalması (`ShowOverlay="isGameOver"`), harita kenar kaydırma çubukları, kırmızı alarm şeridinin haritayı aşağı kaydırması (layout-shift) ve 2. Oyuncu renginin yeşil botlarla karışması (Elektrik Magenta `rival.svg`) canlı test sırasında tespit edilip giderildi.
 - Toplam **57 / 57 xUnit birim testi** ve **0 Uyarı / 0 Hata** ile tüm çözüm doğrulandı.
+
+---
+
+### Prompt #6 — 10 Bölge Tema/Engel Mekaniği, VPN Geri Sayım Çubuğu, Özel İmza Açılışı ve Mobil 60 FPS Optimizasyonu
+**Birebir Promptlar (Özet Zincir):**
+> `bir de her 10 bölümde bir renk teması değişip yeni özellikler gelsin...`  
+> `vpn çok iyi olmuş yalnız ben hani eksien bi çzigi oluyor ya sağdan sola. ondan istiyom. hatta iyice azaldığında vpniniz bitiyor diyip uyarı versin... bi de yeni levellere geçince yeni özellikler geldiği kadar yeni engeller de gelsin ve bu her 10 levele aklensin.`  
+> `olmamış ya arayüz çok karışık, aşşırı kasıyo ve çok garip duruyo baksana oynayamadım bile. düzelt bütün hepsini`  
+> `hala çok kasıyor ve yan çevirince saçmasapan bişeye dönüyo. bi de hareket ettiğimiz tuşları sağa alalım ya sol çok zor. tuş düzeni dikeyde 2 ele göre ayarlansın yatayda da saüa alalım`
+
+**Üretilen Çıktının Özeti:**
+- **10 Bölge Progresif Tema & Engel Sistemi:** `TileType` ve `DataCenterMapGenerator` genişletilerek 10 bölgede değişen renk temaları (`data-chapter="1..10"`), **Şifreli Veri Kasası**, **Hareket Sensörü**, **Firewall Yavaşlatma Bölgesi** ve **Elektrik Şok Tuzağı** eklendi; **62 / 62 xUnit testi** geçirildi.
+- **Sıfır-Kaymalı VPN Geri Sayım Çubuğu:** Harita sol üst köşesinde sağdan sola daralan VPN süre çubuğu ve son 1.8 saniyede **`⚠ VPN'İNİZ BİTİYOR!`** uyarısı eklendi.
+- **Mobil 60 FPS Turbo Modu & 2-El Konsol Düzeni:** Gerçek telefon testlerinde tespit edilen kasma kaynakları (mobilde 2.4 sn `ConvolverNode` yankı filtresi, 130+ duvar `<img>` DOM düğümü, Blazor `pointer` gidiş-gelişleri ve `backdrop-filter`) kaldırıldı; sağ elde JS tabanlı D-Pad, sol elde EMP/Duraklat/YZ ve yatay `100dvh` tam ekran düzeni kuruldu.
+
+**Manuel Müdahale / Düzeltmeler:**
+- Gerçek akıllı telefon ekran görüntüleri üzerinden (dikey ve yatay) 3 tur UX/performans testi yapılarak kesilen görev sonucu modalı tam ekran (`position: fixed`) haline getirildi, kampanya seçicinin son kalınan bölüme otomatik odaklanması sağlandı ve mobilde klavye gerektiren 2 kişilik mod için uyarı/hızlı geçiş eklendi.
