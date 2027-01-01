@@ -9,7 +9,8 @@ RUN dotnet restore src/CyberHeist.Web/CyberHeist.Web.csproj
 COPY src/CyberHeist.Domain/ src/CyberHeist.Domain/
 COPY src/CyberHeist.Application/ src/CyberHeist.Application/
 COPY src/CyberHeist.Web/ src/CyberHeist.Web/
-RUN dotnet publish src/CyberHeist.Web/CyberHeist.Web.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish src/CyberHeist.Web/CyberHeist.Web.csproj -c Release -o /app/publish \
+    && ls -la /app/publish/wwwroot/_framework/
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
