@@ -1653,29 +1653,37 @@ html, body {
 .ch-legend-grid {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.28rem 0.55rem;
+    padding: 0.42rem 0.72rem;
+    border-radius: 0.65rem;
+    background: linear-gradient(90deg, rgba(8, 15, 31, 0.88) 0%, rgba(12, 22, 44, 0.84) 50%, rgba(8, 15, 31, 0.88) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(31, 51, 88, 0.85);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .ch-legend-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.28rem 0.65rem 0.28rem 0.32rem;
-    background: linear-gradient(135deg, rgba(13, 24, 46, 0.92) 0%, rgba(7, 13, 28, 0.95) 100%);
-    border: 1px solid rgba(31, 51, 88, 0.9);
-    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    gap: 0.3rem;
+    padding: 0.14rem 0.38rem 0.14rem 0.18rem;
+    border-radius: 999px;
+    background: rgba(5, 11, 24, 0.55);
+    border: 1px solid rgba(31, 51, 88, 0.55);
+    transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .ch-legend-chip:hover {
     transform: translateY(-1px);
+    background: rgba(14, 28, 54, 0.82);
 }
 
 .ch-legend-slot {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2425,11 +2433,33 @@ html, body {
 }
 
 .ch-mission-overlay-card {
-    width: min(560px, 100%);
+    width: min(700px, 95%);
     max-height: 100%;
     overflow-y: auto;
     margin: auto;
-    padding: 1rem 1.15rem;
+    padding: 1.55rem 1.75rem;
+}
+
+.ch-mission-overlay-card .ch-mission-rank-medal {
+    width: 78px;
+    height: 78px;
+}
+
+.ch-mission-overlay-card .ch-mission-rank-val {
+    font-size: 1.9rem;
+}
+
+.ch-mission-overlay-card .ch-mission-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+}
+
+.ch-mission-overlay-card .ch-mission-stat-value {
+    font-size: 1.38rem;
+}
+
+.ch-mission-overlay-card .ch-mission-actions .btn {
+    padding: 0.55rem 1.15rem;
+    font-size: 0.92rem;
 }
 
 /* Tek Satırlık Sade Son Sistem Olayı Ticker'ı */
