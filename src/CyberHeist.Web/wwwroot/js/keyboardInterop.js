@@ -6,8 +6,10 @@ window.cyberHeistKeyboard = (function () {
     let touchStartX = 0;
     let touchStartY = 0;
     let touchActiveOnBoard = false;
+    let lastSwipeTime = 0;
 
-    const SWIPE_THRESHOLD_PX = 22;
+    const SWIPE_THRESHOLD_PX = 24;
+    const SWIPE_COOLDOWN_MS = 95;
 
     function isEditableTarget(target) {
         if (!target) {
@@ -104,6 +106,12 @@ window.cyberHeistKeyboard = (function () {
                 }
 
                 event.preventDefault();
+                const now = performance.now();
+                if (now - lastSwipeTime < SWIPE_COOLDOWN_MS) {
+                    return;
+                }
+                lastSwipeTime = now;
+
                 let swipeKey;
                 if (Math.abs(dx) >= Math.abs(dy)) {
                     swipeKey = dx > 0 ? 'd' : 'a';
@@ -150,6 +158,34 @@ window.cyberHeistKeyboard = (function () {
                 touchEndHandler = null;
             }
             touchActiveOnBoard = false;
+        },
+
+        toggleMobileFullscreen: async function () {
+            try {
+                if (!document.fullscreenElement) {
+                    if (document.documentElement.requestFullscreen) {
+                        await document.documentElement.requestFullscreen();
+                    }
+                    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                        try {
+                            await screen.orientation.lock('landscape');
+                        } catch (_) {
+                            // Bazı tarayıcılar yön kilidine izin vermez; kullanıcı telefonu çevirebilir
+                        }
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    }
+                    if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+                        try {
+                            screen.orientation.unlock();
+                        } catch (_) { }
+                    }
+                }
+            } catch (_) {
+                // Tam ekran desteklenmiyorsa sessizce yoksay
+            }
         }
     };
 })();

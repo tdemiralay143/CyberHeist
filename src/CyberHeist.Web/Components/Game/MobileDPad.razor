@@ -5,10 +5,10 @@
         <div class="cyber-dpad" role="group" aria-label="Yön tuşları">
             <span aria-hidden="true"></span>
             <button type="button"
-                    class="cyber-dpad-btn @(_heldDirection == Direction.Up ? "cyber-dpad-btn-held" : string.Empty)"
+                    class="cyber-dpad-btn"
                     aria-label="Yukarı hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMoveAsync(Direction.Up)"
+                    @onpointerdown="() => StartHoldMove(Direction.Up)"
                     @onpointerup="StopHoldMove"
                     @onpointercancel="StopHoldMove"
                     @onpointerleave="StopHoldMove">
@@ -17,10 +17,10 @@
             <span aria-hidden="true"></span>
 
             <button type="button"
-                    class="cyber-dpad-btn @(_heldDirection == Direction.Left ? "cyber-dpad-btn-held" : string.Empty)"
+                    class="cyber-dpad-btn"
                     aria-label="Sola hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMoveAsync(Direction.Left)"
+                    @onpointerdown="() => StartHoldMove(Direction.Left)"
                     @onpointerup="StopHoldMove"
                     @onpointercancel="StopHoldMove"
                     @onpointerleave="StopHoldMove">
@@ -28,10 +28,10 @@
             </button>
             <span class="cyber-dpad-center" aria-hidden="true">◎</span>
             <button type="button"
-                    class="cyber-dpad-btn @(_heldDirection == Direction.Right ? "cyber-dpad-btn-held" : string.Empty)"
+                    class="cyber-dpad-btn"
                     aria-label="Sağa hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMoveAsync(Direction.Right)"
+                    @onpointerdown="() => StartHoldMove(Direction.Right)"
                     @onpointerup="StopHoldMove"
                     @onpointercancel="StopHoldMove"
                     @onpointerleave="StopHoldMove">
@@ -40,10 +40,10 @@
 
             <span aria-hidden="true"></span>
             <button type="button"
-                    class="cyber-dpad-btn @(_heldDirection == Direction.Down ? "cyber-dpad-btn-held" : string.Empty)"
+                    class="cyber-dpad-btn"
                     aria-label="Aşağı hareket et"
                     disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMoveAsync(Direction.Down)"
+                    @onpointerdown="() => StartHoldMove(Direction.Down)"
                     @onpointerup="StopHoldMove"
                     @onpointercancel="StopHoldMove"
                     @onpointerleave="StopHoldMove">
@@ -87,10 +87,9 @@
 
 @code {
     private CancellationTokenSource? _holdCts;
-    private Direction? _heldDirection;
 
     [Parameter]
-    public EventCallback<Direction> OnMove { get; set; }
+    public Action<Direction>? OnMove { get; set; }
 
     [Parameter]
     public EventCallback OnTogglePause { get; set; }
@@ -123,7 +122,7 @@
         }
     }
 
-    private async Task StartHoldMoveAsync(Direction direction)
+    private void StartHoldMove(Direction direction)
     {
         if (Disabled || IsPaused)
         {
@@ -131,8 +130,7 @@
         }
 
         StopHoldMove();
-        _heldDirection = direction;
-        await OnMove.InvokeAsync(direction);
+        OnMove?.Invoke(direction);
 
         var cts = new CancellationTokenSource();
         _holdCts = cts;
@@ -141,7 +139,7 @@
 
     private async Task RunHoldLoopAsync(Direction direction, CancellationToken token)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(155));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(145));
         try
         {
             while (await timer.WaitForNextTickAsync(token))
@@ -151,7 +149,7 @@
                     break;
                 }
 
-                await InvokeAsync(() => OnMove.InvokeAsync(direction));
+                OnMove?.Invoke(direction);
             }
         }
         catch (OperationCanceledException)
@@ -162,18 +160,14 @@
 
     private void StopHoldMove()
     {
-        if (_heldDirection is null && _holdCts is null)
+        if (_holdCts is null)
         {
             return;
         }
 
-        _heldDirection = null;
-        if (_holdCts is not null)
-        {
-            _holdCts.Cancel();
-            _holdCts.Dispose();
-            _holdCts = null;
-        }
+        _holdCts.Cancel();
+        _holdCts.Dispose();
+        _holdCts = null;
     }
 
     private Task HandleTriggerEmpClickAsync()

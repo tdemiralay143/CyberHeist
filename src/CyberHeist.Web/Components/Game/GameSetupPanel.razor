@@ -47,6 +47,20 @@
 
             @if (_selectedMode is GameMode.LocalTwoPlayer or GameMode.LocalAsymmetric)
             {
+                <div class="col-12 d-lg-none">
+                    <div class="alert alert-warning py-2 px-3 mb-0 small d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+                        <span>💻 <strong>2 Kişilik Lokal</strong> mod çift klavye (WASD + Ok Tuşları) gerektirdiği için bilgisayarda oynanır.</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-dark fw-semibold" @onclick="() => { _selectedMode = GameMode.SinglePlayer; OnModeOrDifficultyChanged(); }">
+                                Tek Kişiliğe Geç
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-dark fw-semibold" @onclick="() => { _selectedMode = GameMode.VsAi; OnModeOrDifficultyChanged(); }">
+                                Rakip YZ'ye Geç
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="setup-second-player">2. Oyuncu Kullanıcı Adı</label>
                     <input id="setup-second-player"

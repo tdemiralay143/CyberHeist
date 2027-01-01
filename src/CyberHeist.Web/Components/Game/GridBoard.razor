@@ -68,9 +68,16 @@
                         var pos = new GridPosition(x, y);
                         var cell = ResolveCell(pos, State.Tiles[x, y], State.IsLaserActive, State.IsShockActive, playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
                         <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
-                            @if (UseVisualSprites && !string.IsNullOrEmpty(cell.SpritePath))
+                            @if (UseVisualSprites)
                             {
-                                <img src="@cell.SpritePath" alt="@cell.AltText" class="sprite-icon @cell.SpriteExtraClass" draggable="false" />
+                                if (!string.IsNullOrEmpty(cell.SpritePath))
+                                {
+                                    <img src="@cell.SpritePath" alt="@cell.AltText" class="sprite-icon @cell.SpriteExtraClass" draggable="false" />
+                                }
+                                else if (cell.Symbol != GridSymbols.Wall)
+                                {
+                                    @cell.Symbol
+                                }
                             }
                             else
                             {
@@ -465,7 +472,7 @@
 
         return tile switch
         {
-            TileType.Wall => new CellVisual(GridSymbols.Wall, "ch-tile-wall", "images/sprites/wall-tile.svg", "Duvar"),
+            TileType.Wall => new CellVisual(GridSymbols.Wall, "ch-tile-wall"),
             TileType.DataServer => new CellVisual(GridSymbols.DataServer, $"ch-tile-server{heatSuffix}", "images/sprites/server-locked.svg", "Veri Sunucusu", "sprite-pulse-soft"),
             TileType.HackedServer => new CellVisual(GridSymbols.HackedServer, $"ch-tile-hacked{heatSuffix}", "images/sprites/server-hacked.svg", "Hacklenmiş Sunucu"),
             TileType.ExitLocked => new CellVisual(GridSymbols.ExitLocked, $"ch-tile-exit-locked{heatSuffix}", "images/sprites/exit-locked.svg", "Kilitli Çıkış"),

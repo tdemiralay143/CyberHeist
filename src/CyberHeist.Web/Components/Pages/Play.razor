@@ -166,6 +166,13 @@ else
                     💾
                 </button>
                 <button type="button"
+                        class="ch-slim-btn ch-slim-btn-icon d-lg-none"
+                        title="Tam Ekran / Yatay Mod (Daha büyük oyun ekranı)"
+                        aria-label="Tam Ekran ve Yatay Mod"
+                        @onclick="ToggleMobileFullscreenAsync">
+                    ⛶
+                </button>
+                <button type="button"
                         class="ch-slim-btn ch-slim-btn-icon"
                         title="Yeni Oyun / Ayarlar"
                         aria-label="Yeni Oyun ve Ayarlar"
@@ -968,6 +975,18 @@ else
     private void HandleToggleVisualMode()
     {
         _useVisualSprites = !_useVisualSprites;
+    }
+
+    private async Task ToggleMobileFullscreenAsync()
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistKeyboard.toggleMobileFullscreen");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Sessizce geç
+        }
     }
 
     private async Task SetLevelMusicSafeAsync(int levelNumber)

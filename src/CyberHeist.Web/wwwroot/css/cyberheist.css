@@ -4284,3 +4284,166 @@ h1:focus {
         top: 5px !important;
     }
 }
+
+/* Saf CSS Siber Duvar Hücresi (130+ <img> yerine tek CSS dokusu -> 0 kasma) */
+.ch-tile-wall {
+    background-image:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%, rgba(0, 0, 0, 0.25) 100%);
+}
+
+/* Dikey Telefonda Kenardan Kenara Maksimum Harita Boyutu (0px yan boşluk) */
+@media (max-width: 768px) and (orientation: portrait) {
+    .ch-container {
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+    }
+
+    .ch-game-stage[data-chapter] .ch-board-wrapper,
+    .ch-game-stage[data-chapter] .ch-board-hud {
+        padding: 2px !important;
+        border-radius: 0.35rem !important;
+    }
+
+    .ch-grid {
+        gap: 0px !important;
+    }
+
+    .ch-cell {
+        width: calc((100vw - 10px) / 21) !important;
+        height: calc((100vw - 10px) / 21) !important;
+        max-width: 24px !important;
+        max-height: 24px !important;
+        border-radius: 1px !important;
+    }
+
+    .cyber-dpad-btn:active:not(:disabled) {
+        background: rgba(0, 240, 255, 0.3) !important;
+        border-color: var(--ch-neon-cyan) !important;
+        color: #ffffff !important;
+    }
+}
+
+/* YATAY TELEFON KONSOL MODU (Switch/PSP gibi: Sol D-Pad | Orta DEV HARİTA | Sağ Aksiyonlar) */
+@media (orientation: landscape) and (max-height: 540px) {
+    .navbar,
+    .ch-footer,
+    .ch-cyber-bg-mesh,
+    .board-crt::after,
+    .ch-board-hud::before,
+    .ch-hud-corners-bottom,
+    .ch-legend-grid {
+        display: none !important;
+    }
+
+    .ch-app-shell > main {
+        padding: 2px 0 !important;
+    }
+
+    .ch-container {
+        max-width: 100% !important;
+        padding: 0 6px !important;
+    }
+
+    .ch-game-stage {
+        width: 100% !important;
+        display: grid;
+        grid-template-columns: 148px 1fr 122px;
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "topbar topbar topbar"
+            "leftpad board rightpad";
+        align-items: center;
+        column-gap: 6px;
+        row-gap: 2px;
+    }
+
+    .ch-game-stage > .ch-slim-topbar {
+        grid-area: topbar;
+        width: 100% !important;
+        margin-bottom: 0 !important;
+        padding: 2px 6px !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        background: #0b1428 !important;
+    }
+
+    .ch-game-stage > .ch-board-shell {
+        grid-area: board;
+        justify-self: center;
+    }
+
+    .ch-game-stage > .cyber-dpad-panel {
+        display: contents !important;
+    }
+
+    .ch-mobile-pad-row {
+        display: contents !important;
+    }
+
+    .ch-mobile-pad-row > .cyber-dpad {
+        grid-area: leftpad;
+        justify-self: center;
+        grid-template-columns: repeat(3, 44px) !important;
+        grid-template-rows: repeat(3, 44px) !important;
+        gap: 4px !important;
+    }
+
+    .ch-mobile-pad-row > .cyber-dpad-actions {
+        grid-area: rightpad;
+        width: 100% !important;
+    }
+
+    .cyber-dpad-btn {
+        width: 44px !important;
+        height: 44px !important;
+        font-size: 1.15rem !important;
+        box-shadow: none !important;
+    }
+
+    .ch-grid {
+        contain: layout style paint;
+        gap: 1px !important;
+    }
+
+    /* Yatay ekranda harita yüksekliğe göre ~2 KAT BÜYÜR! */
+    .ch-cell {
+        contain: layout style paint;
+        width: min(calc((100dvh - 58px) / 15), calc((100vw - 295px) / 21)) !important;
+        height: min(calc((100dvh - 58px) / 15), calc((100vw - 295px) / 21)) !important;
+        max-width: 34px !important;
+        max-height: 34px !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        transition: none !important;
+    }
+
+    .ch-game-stage[data-chapter] .ch-board-wrapper,
+    .ch-game-stage[data-chapter] .ch-board-hud {
+        padding: 3px !important;
+        box-shadow: none !important;
+        background: #060c1a !important;
+    }
+
+    .sprite-icon,
+    .sprite-pulse-soft,
+    .sprite-pulse-fast,
+    .sprite-bonus-cache-pulse {
+        animation: none !important;
+        filter: none !important;
+    }
+
+    .ch-board-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 1060 !important;
+        padding: 0.5rem !important;
+        background: rgba(4, 9, 20, 0.92) !important;
+        backdrop-filter: none !important;
+    }
+
+    .ch-mission-overlay-card {
+        max-height: 94dvh !important;
+        padding: 0.75rem 1rem !important;
+        overflow-y: auto !important;
+    }
+}
