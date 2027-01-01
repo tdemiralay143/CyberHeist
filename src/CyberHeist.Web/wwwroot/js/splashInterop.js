@@ -83,30 +83,65 @@ window.cyberHeistSplash = (function () {
             return;
         }
 
-        window.requestAnimationFrame(function () {
-            el.classList.add('ch-intro-active');
+        const enterBtn = document.getElementById('ch-breach-enter-btn');
+        let started = false;
+
+        function startBreachSequence() {
+            if (started) {
+                return;
+            }
+            started = true;
+
+            el.classList.remove('ch-intro-waiting');
+            el.removeEventListener('click', onSplashClick);
+            window.removeEventListener('keydown', onSplashKeyDown);
+
+            if (enterBtn) {
+                enterBtn.disabled = true;
+            }
+
+            // Kullanıcı tıklaması anında ses motoru 100% kilit açılmış olarak çalar
             try {
                 if (window.cyberHeistSound && typeof window.cyberHeistSound.playSound === 'function') {
                     window.cyberHeistSound.playSound('intro_breach');
                 }
             } catch (_) {
-                // Tarayıcı autoplay kısıtı varsa sessizce devam et
+                // Sessizce devam et
             }
-        });
 
-        schedule(function () {
-            if (statusEl) {
-                statusEl.textContent = '✓ ACCESS GRANTED';
-            }
-            el.classList.add('ch-breach-granted');
-        }, GRANTED_AT_MS);
+            window.requestAnimationFrame(function () {
+                el.classList.add('ch-intro-active');
+            });
 
-        schedule(function () {
-            el.classList.add('ch-intro-exit');
             schedule(function () {
-                removeSplashElement(el);
-            }, EXIT_TRANSITION_MS);
-        }, EXIT_AT_MS);
+                if (statusEl) {
+                    statusEl.textContent = '✓ ACCESS GRANTED';
+                }
+                el.classList.add('ch-breach-granted');
+            }, GRANTED_AT_MS);
+
+            schedule(function () {
+                el.classList.add('ch-intro-exit');
+                schedule(function () {
+                    removeSplashElement(el);
+                }, EXIT_TRANSITION_MS);
+            }, EXIT_AT_MS);
+        }
+
+        function onSplashClick() {
+            startBreachSequence();
+        }
+
+        function onSplashKeyDown(ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                startBreachSequence();
+            }
+        }
+
+        el.classList.add('ch-intro-waiting');
+        el.addEventListener('click', onSplashClick);
+        window.addEventListener('keydown', onSplashKeyDown);
     }
 
     function bindNavigationHooks() {
