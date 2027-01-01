@@ -42,9 +42,8 @@ window.cyberHeistSplash = (function () {
             return;
         }
         el.hidden = true;
-        if (el.parentNode) {
-            el.parentNode.removeChild(el);
-        }
+        el.style.display = 'none';
+        el.setAttribute('aria-hidden', 'true');
     }
 
     function runIfNeeded() {
