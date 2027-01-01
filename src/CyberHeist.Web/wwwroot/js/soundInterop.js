@@ -640,6 +640,19 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
             return;
         }
 
+        // Tarayıcı AudioContext'i henüz uyandırmadıysa zamanlayıcı başlatma (seslerin birikip bozulmasını önler)
+        if (ctx.state === 'suspended') {
+            ctx.resume().then(function () {
+                if (ctx.state === 'running' && musicEnabled && !autoAmbientSuppressed && !musicPlaying) {
+                    startMusicInternal(fadeSeconds);
+                }
+            }).catch(function () {
+                // İlk tıklamada onFirstGesture tarafından temizce başlatılacak
+            });
+            syncNavAudioUi();
+            return;
+        }
+
         const tier = getLevelTier(currentLevel);
         const theme = LEVEL_THEMES[tier] || LEVEL_THEMES[0];
 
@@ -1472,14 +1485,30 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
             playSoundInternal('ui_click');
         }, { passive: true });
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', syncNavAudioUi);
-        } else {
+        const onPageReady = function () {
             syncNavAudioUi();
+            tryAutoStartAmbient();
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', onPageReady);
+        } else {
+            onPageReady();
+        }
+
+        const attachBlazorAudioHook = function () {
+            if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
+                window.Blazor.addEventListener('enhancedload', onPageReady);
+            }
+        };
+        if (window.Blazor) {
+            attachBlazorAudioHook();
+        } else {
+            window.addEventListener('load', attachBlazorAudioHook, { once: true });
         }
 
         window.addEventListener('popstate', function () {
-            window.setTimeout(syncNavAudioUi, 80);
+            window.setTimeout(onPageReady, 80);
         });
     }
 
