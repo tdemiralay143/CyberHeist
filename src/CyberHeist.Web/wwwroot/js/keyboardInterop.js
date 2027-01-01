@@ -3,6 +3,10 @@ window.cyberHeistKeyboard = (function () {
     let touchStartHandler = null;
     let touchMoveHandler = null;
     let touchEndHandler = null;
+    let dpadDownHandler = null;
+    let dpadUpHandler = null;
+    let dpadIntervalId = null;
+    let activeDpadBtn = null;
     let touchStartX = 0;
     let touchStartY = 0;
     let touchActiveOnBoard = false;
@@ -10,6 +14,18 @@ window.cyberHeistKeyboard = (function () {
 
     const SWIPE_THRESHOLD_PX = 24;
     const SWIPE_COOLDOWN_MS = 95;
+    const DPAD_REPEAT_MS = 125;
+
+    function stopDpadHold() {
+        if (dpadIntervalId !== null) {
+            window.clearInterval(dpadIntervalId);
+            dpadIntervalId = null;
+        }
+        if (activeDpadBtn) {
+            activeDpadBtn.classList.remove('cyber-dpad-btn-held');
+            activeDpadBtn = null;
+        }
+    }
 
     function isEditableTarget(target) {
         if (!target) {
@@ -132,14 +148,50 @@ window.cyberHeistKeyboard = (function () {
                 touchActiveOnBoard = false;
             };
 
+            // Sıfır gecikmeli istemci tarafı D-Pad (Blazor SignalR pointer gidiş-gelişi yok)
+            dpadDownHandler = function (event) {
+                const btn = event.target && typeof event.target.closest === 'function'
+                    ? event.target.closest('[data-dpad-key]')
+                    : null;
+                if (!btn || btn.disabled) {
+                    return;
+                }
+                const dirKey = btn.getAttribute('data-dpad-key');
+                if (!dirKey) {
+                    return;
+                }
+                event.preventDefault();
+                stopDpadHold();
+                activeDpadBtn = btn;
+                btn.classList.add('cyber-dpad-btn-held');
+
+                dotNetRef.invokeMethodAsync('HandleKeyDown', dirKey).catch(function () { });
+                dpadIntervalId = window.setInterval(function () {
+                    if (!activeDpadBtn || activeDpadBtn.disabled) {
+                        stopDpadHold();
+                        return;
+                    }
+                    dotNetRef.invokeMethodAsync('HandleKeyDown', dirKey).catch(function () { });
+                }, DPAD_REPEAT_MS);
+            };
+
+            dpadUpHandler = function () {
+                stopDpadHold();
+            };
+
             window.addEventListener('keydown', keydownHandler, { passive: false });
             window.addEventListener('touchstart', touchStartHandler, { passive: true });
             window.addEventListener('touchmove', touchMoveHandler, { passive: false });
             window.addEventListener('touchend', touchEndHandler, { passive: true });
             window.addEventListener('touchcancel', touchEndHandler, { passive: true });
+            window.addEventListener('pointerdown', dpadDownHandler, { passive: false });
+            window.addEventListener('pointerup', dpadUpHandler, { passive: true });
+            window.addEventListener('pointercancel', dpadUpHandler, { passive: true });
+            window.addEventListener('blur', dpadUpHandler, { passive: true });
         },
 
         unregister: function () {
+            stopDpadHold();
             if (keydownHandler) {
                 window.removeEventListener('keydown', keydownHandler);
                 keydownHandler = null;
@@ -156,6 +208,16 @@ window.cyberHeistKeyboard = (function () {
                 window.removeEventListener('touchend', touchEndHandler);
                 window.removeEventListener('touchcancel', touchEndHandler);
                 touchEndHandler = null;
+            }
+            if (dpadDownHandler) {
+                window.removeEventListener('pointerdown', dpadDownHandler);
+                dpadDownHandler = null;
+            }
+            if (dpadUpHandler) {
+                window.removeEventListener('pointerup', dpadUpHandler);
+                window.removeEventListener('pointercancel', dpadUpHandler);
+                window.removeEventListener('blur', dpadUpHandler);
+                dpadUpHandler = null;
             }
             touchActiveOnBoard = false;
         },

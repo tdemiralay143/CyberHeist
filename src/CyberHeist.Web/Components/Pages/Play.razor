@@ -842,11 +842,11 @@ else
                                     var cuesWithPickup = new List<string>(_state.TickSoundCues.Count + 1);
                                     cuesWithPickup.AddRange(_state.TickSoundCues);
                                     cuesWithPickup.Add("skill_pickup");
-                                    await PlaySoundCuesAsync(cuesWithPickup);
+                                    _ = PlaySoundCuesAsync(cuesWithPickup);
                                 }
                                 else
                                 {
-                                    await PlaySoundCuesAsync(_state.TickSoundCues);
+                                    _ = PlaySoundCuesAsync(_state.TickSoundCues);
                                 }
                             }
                         }

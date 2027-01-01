@@ -129,20 +129,24 @@ window.cyberHeistSound = (function () {
             compressor.attack.setValueAtTime(0.008, audioCtx.currentTime);
             compressor.release.setValueAtTime(0.22, audioCtx.currentTime);
 
-            // 2.4 sn Sinematik Salon Yankısı
+            // 2.4 sn Sinematik Salon Yankısı (Mobilde CPU kasmaması için ağır ConvolverNode atlanır)
+            const isMobileAudio = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
             reverbSend = audioCtx.createGain();
-            reverbSend.gain.setValueAtTime(0.62, audioCtx.currentTime);
-
-            reverbNode = audioCtx.createConvolver();
-            reverbNode.buffer = buildCinematicReverbImpulse(audioCtx);
+            reverbSend.gain.setValueAtTime(isMobileAudio ? 0.16 : 0.62, audioCtx.currentTime);
 
             reverbFilter = audioCtx.createBiquadFilter();
             reverbFilter.type = 'lowpass';
             reverbFilter.frequency.setValueAtTime(2600, audioCtx.currentTime);
             reverbFilter.Q.setValueAtTime(0.55, audioCtx.currentTime);
 
-            reverbSend.connect(reverbNode);
-            reverbNode.connect(reverbFilter);
+            if (isMobileAudio) {
+                reverbSend.connect(reverbFilter);
+            } else {
+                reverbNode = audioCtx.createConvolver();
+                reverbNode.buffer = buildCinematicReverbImpulse(audioCtx);
+                reverbSend.connect(reverbNode);
+                reverbNode.connect(reverbFilter);
+            }
             reverbFilter.connect(masterGain);
 
             musicGain = audioCtx.createGain();

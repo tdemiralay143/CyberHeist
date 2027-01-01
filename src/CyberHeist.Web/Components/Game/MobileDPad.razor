@@ -1,58 +1,6 @@
-@implements IAsyncDisposable
-
 <div class="cyber-dpad-panel d-lg-none mt-2" role="region" aria-label="Dokunmatik oyun kontrolleri">
     <div class="ch-mobile-pad-row">
-        <div class="cyber-dpad" role="group" aria-label="Yön tuşları">
-            <span aria-hidden="true"></span>
-            <button type="button"
-                    class="cyber-dpad-btn"
-                    aria-label="Yukarı hareket et"
-                    disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMove(Direction.Up)"
-                    @onpointerup="StopHoldMove"
-                    @onpointercancel="StopHoldMove"
-                    @onpointerleave="StopHoldMove">
-                ↑
-            </button>
-            <span aria-hidden="true"></span>
-
-            <button type="button"
-                    class="cyber-dpad-btn"
-                    aria-label="Sola hareket et"
-                    disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMove(Direction.Left)"
-                    @onpointerup="StopHoldMove"
-                    @onpointercancel="StopHoldMove"
-                    @onpointerleave="StopHoldMove">
-                ←
-            </button>
-            <span class="cyber-dpad-center" aria-hidden="true">◎</span>
-            <button type="button"
-                    class="cyber-dpad-btn"
-                    aria-label="Sağa hareket et"
-                    disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMove(Direction.Right)"
-                    @onpointerup="StopHoldMove"
-                    @onpointercancel="StopHoldMove"
-                    @onpointerleave="StopHoldMove">
-                →
-            </button>
-
-            <span aria-hidden="true"></span>
-            <button type="button"
-                    class="cyber-dpad-btn"
-                    aria-label="Aşağı hareket et"
-                    disabled="@(Disabled || IsPaused)"
-                    @onpointerdown="() => StartHoldMove(Direction.Down)"
-                    @onpointerup="StopHoldMove"
-                    @onpointercancel="StopHoldMove"
-                    @onpointerleave="StopHoldMove">
-                ↓
-            </button>
-            <span aria-hidden="true"></span>
-        </div>
-
-        <div class="cyber-dpad-actions d-flex flex-column gap-2" role="group" aria-label="Hızlı oyun aksiyonları">
+        <div class="cyber-dpad-actions d-flex flex-column gap-2" role="group" aria-label="Sol el aksiyon tuşları">
             <button type="button"
                     class="btn cyber-action-btn @(CanTriggerEmp ? "cyber-action-btn-emp-ready" : "cyber-action-btn-emp-empty") w-100"
                     aria-label="EMP şoku tetikle, kalan şarj @EmpCharges"
@@ -82,12 +30,48 @@
                 </button>
             </div>
         </div>
+
+        <div class="cyber-dpad" role="group" aria-label="Sağ el yön tuşları">
+            <span aria-hidden="true"></span>
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    data-dpad-key="w"
+                    aria-label="Yukarı hareket et"
+                    disabled="@(Disabled || IsPaused)">
+                ↑
+            </button>
+            <span aria-hidden="true"></span>
+
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    data-dpad-key="a"
+                    aria-label="Sola hareket et"
+                    disabled="@(Disabled || IsPaused)">
+                ←
+            </button>
+            <span class="cyber-dpad-center" aria-hidden="true">◎</span>
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    data-dpad-key="d"
+                    aria-label="Sağa hareket et"
+                    disabled="@(Disabled || IsPaused)">
+                →
+            </button>
+
+            <span aria-hidden="true"></span>
+            <button type="button"
+                    class="cyber-dpad-btn"
+                    data-dpad-key="s"
+                    aria-label="Aşağı hareket et"
+                    disabled="@(Disabled || IsPaused)">
+                ↓
+            </button>
+            <span aria-hidden="true"></span>
+        </div>
     </div>
 </div>
 
 @code {
-    private CancellationTokenSource? _holdCts;
-
     [Parameter]
     public Action<Direction>? OnMove { get; set; }
 
@@ -114,62 +98,6 @@
 
     private bool CanTriggerEmp => !Disabled && !IsPaused && EmpCharges > 0;
 
-    protected override void OnParametersSet()
-    {
-        if (Disabled || IsPaused)
-        {
-            StopHoldMove();
-        }
-    }
-
-    private void StartHoldMove(Direction direction)
-    {
-        if (Disabled || IsPaused)
-        {
-            return;
-        }
-
-        StopHoldMove();
-        OnMove?.Invoke(direction);
-
-        var cts = new CancellationTokenSource();
-        _holdCts = cts;
-        _ = RunHoldLoopAsync(direction, cts.Token);
-    }
-
-    private async Task RunHoldLoopAsync(Direction direction, CancellationToken token)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(145));
-        try
-        {
-            while (await timer.WaitForNextTickAsync(token))
-            {
-                if (Disabled || IsPaused)
-                {
-                    break;
-                }
-
-                OnMove?.Invoke(direction);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Parmak bırakıldı veya bileşen kapandı
-        }
-    }
-
-    private void StopHoldMove()
-    {
-        if (_holdCts is null)
-        {
-            return;
-        }
-
-        _holdCts.Cancel();
-        _holdCts.Dispose();
-        _holdCts = null;
-    }
-
     private Task HandleTriggerEmpClickAsync()
     {
         if (!CanTriggerEmp)
@@ -178,11 +106,5 @@
         }
 
         return OnTriggerEmp.InvokeAsync();
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        StopHoldMove();
-        return ValueTask.CompletedTask;
     }
 }
