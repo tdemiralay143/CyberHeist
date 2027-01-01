@@ -1,7 +1,8 @@
 # 🕵️‍♂️ CyberHeist — Veri Merkezi Sızma Oyunu (Pac-Man + Gizlilik)
 
-> **Canlı Demo (Frontend):** `[Canlı Frontend URL — Render/Railway Deploy sonrası eklenecek]` *(Yerel: `http://localhost:5018`)*  
-> **Canlı API / Swagger:** `[Canlı API / Swagger URL — Render/Railway Deploy sonrası eklenecek]` *(Yerel: `http://localhost:5218/swagger`)*
+> 🌐 **Canlı Demo (Frontend):** [https://cyberheist-web.onrender.com](https://cyberheist-web.onrender.com)  
+> 🔌 **Canlı API / Swagger:** [https://cyberheist-api.onrender.com/swagger](https://cyberheist-api.onrender.com/swagger)  
+> *(Not: Render ücretsiz planında ilk açılışta uyku modundan uyanması 30–50 saniye sürebilir. Demo hesaplar — **User:** `hacker@cyberheist.local` / `Hacker1234!` · **Admin:** `admin@cyberheist.local` / `Admin1234!`)*
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Blazor Web App](https://img.shields.io/badge/Frontend-Blazor%20%2B%20Bootstrap%205-7952B3?logo=bootstrap)](https://getbootstrap.com/)
