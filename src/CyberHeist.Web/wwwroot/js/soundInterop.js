@@ -1,4 +1,4 @@
-window.cyberHeistSound = (function () {
+window.cyberHeistSound = window.cyberHeistSound || (function () {
     const STORAGE_AMBIENT = 'ch_audio_ambient';
     const STORAGE_SFX = 'ch_audio_sfx';
 
