@@ -11,4 +11,7 @@ public interface IAuthApiClient
     Task<ApiResult<AuthResponseDto>> RegisterAsync(
         RegisterRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<ApiResult<AuthResponseDto>> GuestLoginAsync(
+        CancellationToken cancellationToken = default);
 }

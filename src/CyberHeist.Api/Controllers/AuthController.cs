@@ -16,15 +16,18 @@ public sealed class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         IJwtTokenService jwtTokenService,
+        IConfiguration configuration,
         ILogger<AuthController> logger)
     {
         _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
         _jwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -141,6 +144,40 @@ public sealed class AuthController : ControllerBase
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
         var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, roles);
 
+        return Ok(new AuthResponseDto(
+            token,
+            expiresAtUtc,
+            user.Id,
+            user.Email ?? string.Empty,
+            user.DisplayName,
+            roles));
+    }
+
+    [HttpPost("guest-login")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AuthResponseDto>> GuestLogin()
+    {
+        string demoEmail = _configuration["Seed:UserEmail"] ?? "hacker@cyberheist.local";
+        var user = await _userManager.FindByEmailAsync(demoEmail.Trim());
+        if (user is null)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Misafir Hesabı Bulunamadı",
+                Detail = "Demo misafir hesabı şu anda aktif değil. Lütfen kayıt olun veya kendi hesabınızla giriş yapın."
+            });
+        }
+
+        var roles = (await _userManager.GetRolesAsync(user)).ToList();
+        if (roles.Contains(AppRoles.Admin, StringComparer.OrdinalIgnoreCase))
+        {
+            return Forbid();
+        }
+
+        var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, roles);
         return Ok(new AuthResponseDto(
             token,
             expiresAtUtc,
