@@ -177,7 +177,7 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 
 ## 8. Demo Videosu
 
-- 🎬 **Canlı Oynanış, Yapay Zekâ (A\* + FSM + Isı Haritası) ve Swagger API Demo Videosu:** [https://streamable.com/mnf89j](https://streamable.com/mnf89j)
+- 🎬 **Canlı Oynanış Demo Videosu:** [https://streamable.com/mnf89j](https://streamable.com/mnf89j)
 
 ---
 
