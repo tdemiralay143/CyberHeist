@@ -150,11 +150,27 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 
 ## 7. Masaüstü ve Mobil Ekran Görüntüleri
 
-> Ekran görüntülerini `assets/` klasörüne aşağıdaki dosya adlarıyla eklediğinizde doğrudan burada görüntülenecektir ([assets/README.md](assets/README.md)):
-> - Masaüstü Ana Sayfa: `assets/desktop-home.png`
-> - Masaüstü Oyun & Canlı A\* Yolu: `assets/desktop-game-ai-path.png`
-> - Admin Paneli & Swagger: `assets/desktop-admin-swagger.png`
-> - Mobil Görünüm & Dokunmatik D-Pad: `assets/mobile-game-dpad.png`
+### Masaüstü Görünümü (Web & RESTful API / Swagger)
+| Açılış Ekranı (`tuççe PRESENTS · 2027`) | Ana Oyun Lobisi & Canlı Mini Arena |
+| :---: | :---: |
+| ![Açılış Ekranı](assets/desktop-splash.jpg) | ![Ana Oyun Lobisi](assets/desktop-home.jpg) |
+
+| 100 Seviyeli Kampanya Haritası | Canlı Oynanış & EMP Bildirimi |
+| :---: | :---: |
+| ![Kampanya Haritası](assets/desktop-campaign.jpg) | ![Canlı Oynanış](assets/desktop-gameplay.jpg) |
+
+| Görev Tamamlandı (Operasyon Raporu) | Liderlik Tablosu |
+| :---: | :---: |
+| ![Operasyon Raporu](assets/desktop-victory.jpg) | ![Liderlik Tablosu](assets/desktop-leaderboard.jpg) |
+
+| Canlı RESTful API — Swagger / OpenAPI |
+| :---: |
+| ![Swagger UI](assets/desktop-swagger.png) |
+
+### Mobil Görünümü (Dikey D-Pad & Yatay El Konsolu Modu)
+| Mobil Ana Lobi | Mobil Dikey Oyun & Ortalanmış D-Pad | Mobil Yatay El Konsolu Modu |
+| :---: | :---: | :---: |
+| ![Mobil Ana Lobi](assets/mobile-home.jpg) | ![Mobil Dikey Oyun](assets/mobile-game-portrait.jpg) | ![Mobil Yatay Konsol](assets/mobile-game-landscape.jpg) |
 
 ---
 
