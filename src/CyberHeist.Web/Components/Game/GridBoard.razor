@@ -8,7 +8,6 @@
     double vpnMax = Math.Max(1.0, State.MaxVpnDurationSeconds);
     double vpnPercent = Math.Clamp((activeVpnSeconds / vpnMax) * 100.0, 0, 100);
     bool isVpnEnding = isVpnActive && activeVpnSeconds <= 1.8;
-    int totalCells = State.Width * State.Height;
 
     <div class="ch-board-shell @BoardEffectClass">
         <div class="ch-board-wrapper board-crt ch-board-hud @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
@@ -46,12 +45,7 @@
                 </div>
             }
 
-            <div id="ch-main-grid" class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
-                @for (int i = 0; i < totalCells; i++)
-                {
-                    <span class="ch-cell ch-tile-corridor"></span>
-                }
-            </div>
+            <div id="ch-main-grid" class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası"></div>
 
             @if (!string.IsNullOrEmpty(ToastTitle))
             {
@@ -352,7 +346,8 @@
     {
         try
         {
-            await JsRuntime.InvokeVoidAsync("cyberHeistBoard.patchCells", "ch-main-grid", deltas, UseVisualSprites);
+            int totalCells = _prevWidth * _prevHeight;
+            await JsRuntime.InvokeVoidAsync("cyberHeistBoard.patchCells", "ch-main-grid", totalCells, deltas, UseVisualSprites);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
         {

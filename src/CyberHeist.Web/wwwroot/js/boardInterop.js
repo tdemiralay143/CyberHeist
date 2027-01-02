@@ -7,15 +7,29 @@ window.cyberHeistBoard = window.cyberHeistBoard || (function () {
     }
 
     return {
-        // Yalnızca değişen ~5-12 hücreyi doğrudan DOM üzerinde günceller (0 innerHTML, 0 Blazor 315-hücre diff'i)
-        patchCells: function (gridId, deltas, useVisualSprites) {
-            if (!Array.isArray(deltas) || deltas.length === 0) {
-                return;
-            }
+        // 315 hücreyi 1 kez JS'de oluşturur; sonraki her karede yalnızca değişen ~5-12 hücreyi günceller
+        // (Blazor sanal DOM'u hücrelere hiç dokunmadığı için geri sayım/alarm/VPN geçişlerinde asla silinmez!)
+        patchCells: function (gridId, totalCells, deltas, useVisualSprites) {
             const grid = document.getElementById(gridId);
             if (!grid) {
                 return;
             }
+
+            if (grid.children.length !== totalCells) {
+                grid.textContent = '';
+                const frag = document.createDocumentFragment();
+                for (let k = 0; k < totalCells; k++) {
+                    const sp = document.createElement('span');
+                    sp.className = 'ch-cell ch-tile-corridor';
+                    frag.appendChild(sp);
+                }
+                grid.appendChild(frag);
+            }
+
+            if (!Array.isArray(deltas) || deltas.length === 0) {
+                return;
+            }
+
             const children = grid.children;
             const len = children.length;
 
