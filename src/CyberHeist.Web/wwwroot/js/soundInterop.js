@@ -1548,7 +1548,18 @@ window.cyberHeistSound = window.cyberHeistSound || (function () {
         if (!splash) {
             return false;
         }
-        return !splash.hidden && splash.style.display !== 'none';
+        if (!splash.hidden && splash.style.display !== 'none') {
+            return true;
+        }
+        // Splash DOM'da var ama splashInterop henüz açmadıysa (ilk ziyaret) müziği erken başlatma
+        try {
+            if (window.sessionStorage.getItem('cyberheist_intro_seen') !== '1') {
+                return true;
+            }
+        } catch (_) {
+            // Sessizce geç
+        }
+        return false;
     }
 
     function tryAutoStartAmbient() {
