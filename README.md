@@ -2,7 +2,8 @@
 
 > 🌐 **Canlı Demo (Frontend):** [https://cyberheist-web.onrender.com](https://cyberheist-web.onrender.com)  
 > 🔌 **Canlı API / Swagger:** [https://cyberheist-api.onrender.com/swagger](https://cyberheist-api.onrender.com/swagger)  
-> *(Not: Render ücretsiz planında ilk açılışta uyku modundan uyanması 30–50 saniye sürebilir. Demo hesaplar — **User:** `hacker@cyberheist.local` / `Hacker1234!` · **Admin:** `admin@cyberheist.local` / `Admin1234!`)*
+> 🎬 **Demo Videosu:** [https://streamable.com/edqs6w](https://streamable.com/edqs6w)  
+> *(Not: Render ücretsiz planında ilk açılışta uyku modundan uyanması 30–50 saniye sürebilir. Giriş ekranından **⚡ Misafir Olarak Tek Tıkla Gir** ile kayıt olmadan oynayabilirsiniz.)*
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Blazor Web App](https://img.shields.io/badge/Frontend-Blazor%20%2B%20Bootstrap%205-7952B3?logo=bootstrap)](https://getbootstrap.com/)
@@ -125,7 +126,7 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 ### Adımlar
 1. **Depoyu klonlayın:**
    ```powershell
-   git clone <REPO_URL>
+   git clone https://github.com/tdemiralay/CyberHeist.git
    cd CyberHeist
    ```
 2. **Yerel yapılandırma dosyalarını oluşturun:**
@@ -174,9 +175,9 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 
 ---
 
-## 8. Demo Videosu (60–90 Saniye)
+## 8. Demo Videosu
 
-- **Demo Video / GIF Bağlantısı:** `[YouTube Liste Dışı / Google Drive Demo Linki — Canlı yayın sonrası eklenecek]`
+- 🎬 **Canlı Oynanış, Yapay Zekâ (A\* + FSM + Isı Haritası) ve Swagger API Demo Videosu:** [https://streamable.com/edqs6w](https://streamable.com/edqs6w)
 
 ---
 
