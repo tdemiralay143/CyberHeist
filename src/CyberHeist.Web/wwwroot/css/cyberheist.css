@@ -5060,9 +5060,9 @@ h1:focus {
 
 @media (max-width: 991.98px) {
     .ch-lobby-corner-sig {
-        top: 12px;
-        right: 16px;
-        height: 17px;
+        position: static;
+        margin: 0 0 0.6rem auto;
+        height: 18px;
     }
 }
 
