@@ -680,22 +680,18 @@ h1:focus {
 @keyframes ch-sprite-pulse-soft {
     0%, 100% {
         transform: scale(1);
-        filter: drop-shadow(0 0 2px rgba(0, 240, 255, 0.35));
     }
     50% {
-        transform: scale(1.07);
-        filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.75));
+        transform: scale(1.06);
     }
 }
 
 @keyframes ch-sprite-pulse-fast {
     0%, 100% {
         transform: scale(1);
-        filter: drop-shadow(0 0 3px rgba(255, 56, 100, 0.5));
     }
     50% {
-        transform: scale(1.1);
-        filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.85));
+        transform: scale(1.08);
     }
 }
 
@@ -3944,17 +3940,19 @@ h1:focus {
     background-color: var(--ch-sector-wall-bg);
     border-color: var(--ch-sector-wall-border);
     color: color-mix(in srgb, var(--ch-sector-accent) 62%, #6c88b8);
-    box-shadow: inset 0 0 8px color-mix(in srgb, var(--ch-sector-accent) 18%, transparent);
-}
-
-.ch-game-stage[data-chapter] .ch-tile-wall .sprite-icon {
-    opacity: 0.72;
-    mix-blend-mode: luminosity;
 }
 
 .ch-game-stage[data-chapter] .ch-tile-corridor {
-    background: radial-gradient(circle at center, var(--ch-sector-corridor-tint) 0%, rgba(8, 14, 28, 0.96) 100%);
-    box-shadow: inset 0 0 5px color-mix(in srgb, var(--ch-sector-accent) 10%, transparent);
+    background: #081021;
+}
+
+.ch-grid {
+    contain: layout style paint;
+}
+
+.ch-cell {
+    contain: layout style paint;
+    transition: none;
 }
 
 /* Şifreli Veri Kasası (TileType.BonusCache) Altın-Camgöbeği Kristal Parıltısı */
@@ -3973,11 +3971,9 @@ h1:focus {
 @keyframes ch-bonus-cache-shimmer {
     0%, 100% {
         transform: scale(1);
-        filter: drop-shadow(0 0 3px rgba(255, 209, 102, 0.75));
     }
     50% {
-        transform: scale(1.12);
-        filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.92)) drop-shadow(0 0 12px rgba(255, 209, 102, 0.75));
+        transform: scale(1.1);
     }
 }
 

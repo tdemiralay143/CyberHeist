@@ -1,25 +1,14 @@
 @using System.Globalization
+@inject IJSRuntime JsRuntime
 
 @if (State is not null && State.Width > 0 && State.Height > 0)
 {
-    var playerLookup = BuildPlayerLookup(State.Players);
-    var botLookup = BuildBotLookup(State.Bots);
-    var footprintLookup = BuildFootprintLookup(State.Footprints);
-    var aiPathLookup = BuildAiPathLookup(State);
-    var heatmapLookup = BuildHeatmapLookup(State);
-    double activeVpnSeconds = 0;
-    for (int i = 0; i < State.Players.Count; i++)
-    {
-        var pl = State.Players[i];
-        if (!pl.IsCaught && !pl.HasExited && pl.VpnRemainingSeconds > activeVpnSeconds)
-        {
-            activeVpnSeconds = pl.VpnRemainingSeconds;
-        }
-    }
+    double activeVpnSeconds = GetActiveVpnSeconds(State);
     bool isVpnActive = activeVpnSeconds > 0.05;
     double vpnMax = Math.Max(1.0, State.MaxVpnDurationSeconds);
     double vpnPercent = Math.Clamp((activeVpnSeconds / vpnMax) * 100.0, 0, 100);
     bool isVpnEnding = isVpnActive && activeVpnSeconds <= 1.8;
+    int totalCells = State.Width * State.Height;
 
     <div class="ch-board-shell @BoardEffectClass">
         <div class="ch-board-wrapper board-crt ch-board-hud @(State.IsRedAlert ? "board-red-alert" : string.Empty) text-center">
@@ -57,31 +46,10 @@
                 </div>
             }
 
-            <div class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
-                @for (int y = 0; y < State.Height; y++)
+            <div id="ch-main-grid" class="ch-grid" style="grid-template-columns: repeat(@State.Width, auto);" aria-label="Veri merkezi oyun haritası">
+                @for (int i = 0; i < totalCells; i++)
                 {
-                    @for (int x = 0; x < State.Width; x++)
-                    {
-                        var pos = new GridPosition(x, y);
-                        var cell = ResolveCell(pos, State.Tiles[x, y], State.IsLaserActive, State.IsShockActive, playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
-                        <span class="ch-cell @cell.CssClass" style="@cell.InlineStyle">
-                            @if (UseVisualSprites)
-                            {
-                                if (!string.IsNullOrEmpty(cell.SpritePath))
-                                {
-                                    <img src="@cell.SpritePath" alt="@cell.AltText" class="sprite-icon @cell.SpriteExtraClass" draggable="false" />
-                                }
-                                else if (cell.Symbol != GridSymbols.Wall)
-                                {
-                                    @cell.Symbol
-                                }
-                            }
-                            else
-                            {
-                                @cell.Symbol
-                            }
-                        </span>
-                    }
+                    <span class="ch-cell ch-tile-corridor"></span>
                 }
             </div>
 
@@ -315,6 +283,141 @@
         string SpriteExtraClass = "",
         string? InlineStyle = null);
 
+    private sealed record CellDeltaDto(int i, string c, string s, string? p, string? x, string? o);
+
+    private CellVisual[]? _prevCells;
+    private bool _prevUseVisualSprites;
+    private int _prevWidth;
+    private int _prevHeight;
+    private bool _hasRenderedOnce;
+    private bool _needsChromeRender = true;
+    private string _lastChromeKey = string.Empty;
+    private List<CellDeltaDto>? _pendingDeltas;
+
+    protected override void OnParametersSet()
+    {
+        if (State is null || State.Width <= 0 || State.Height <= 0)
+        {
+            _needsChromeRender = true;
+            return;
+        }
+
+        double vpnSec = GetActiveVpnSeconds(State);
+        int vpnTenth = vpnSec > 0.05 ? (int)Math.Round(vpnSec * 10.0) : 0;
+        string chromeKey = $"{State.Width}x{State.Height}|{State.ChapterNumber}|{State.Mode}|{State.ShowHeatmap}|{UseVisualSprites}|{State.IsRedAlert}|{vpnTenth}|{BoardEffectClass}|{CountdownText}|{IsCountdownGo}|{ToastTitle}|{ToastVersion}|{ShowOverlay}";
+
+        bool dimsChanged = _prevWidth != State.Width || _prevHeight != State.Height;
+        if (!_hasRenderedOnce || dimsChanged || !string.Equals(_lastChromeKey, chromeKey, StringComparison.Ordinal))
+        {
+            _lastChromeKey = chromeKey;
+            _needsChromeRender = true;
+        }
+        else
+        {
+            _needsChromeRender = false;
+        }
+
+        bool fullCellSync = dimsChanged || _prevCells is null || _prevUseVisualSprites != UseVisualSprites;
+        _prevWidth = State.Width;
+        _prevHeight = State.Height;
+        _prevUseVisualSprites = UseVisualSprites;
+
+        _pendingDeltas = ComputeCellDeltas(State, fullCellSync);
+    }
+
+    protected override bool ShouldRender() => _needsChromeRender;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_hasRenderedOnce && !_needsChromeRender && _pendingDeltas is { Count: > 0 })
+        {
+            var deltas = _pendingDeltas;
+            _pendingDeltas = null;
+            await DispatchCellDeltasAsync(deltas);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        _hasRenderedOnce = true;
+        if (_pendingDeltas is { Count: > 0 })
+        {
+            var deltas = _pendingDeltas;
+            _pendingDeltas = null;
+            await DispatchCellDeltasAsync(deltas);
+        }
+    }
+
+    private async Task DispatchCellDeltasAsync(List<CellDeltaDto> deltas)
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("cyberHeistBoard.patchCells", "ch-main-grid", deltas, UseVisualSprites);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Devre kapandıysa veya prerender aşamasındaysa sessizce geç
+        }
+    }
+
+    private List<CellDeltaDto> ComputeCellDeltas(GameStateDto state, bool forceAll)
+    {
+        int total = state.Width * state.Height;
+        if (_prevCells is null || _prevCells.Length != total)
+        {
+            _prevCells = new CellVisual[total];
+            forceAll = true;
+        }
+
+        var playerLookup = BuildPlayerLookup(state.Players);
+        var botLookup = BuildBotLookup(state.Bots);
+        var footprintLookup = BuildFootprintLookup(state.Footprints);
+        var aiPathLookup = BuildAiPathLookup(state);
+        var heatmapLookup = BuildHeatmapLookup(state);
+
+        var deltas = new List<CellDeltaDto>(forceAll ? total : 24);
+        int idx = 0;
+        for (int y = 0; y < state.Height; y++)
+        {
+            for (int x = 0; x < state.Width; x++)
+            {
+                var pos = new GridPosition(x, y);
+                var cell = ResolveCell(pos, state.Tiles[x, y], state.IsLaserActive, state.IsShockActive, playerLookup, botLookup, footprintLookup, aiPathLookup, heatmapLookup);
+
+                if (forceAll || !cell.Equals(_prevCells[idx]))
+                {
+                    _prevCells[idx] = cell;
+                    deltas.Add(new CellDeltaDto(
+                        idx,
+                        cell.CssClass,
+                        cell.Symbol.ToString(),
+                        cell.SpritePath,
+                        string.IsNullOrEmpty(cell.SpriteExtraClass) ? null : cell.SpriteExtraClass,
+                        cell.InlineStyle));
+                }
+
+                idx++;
+            }
+        }
+
+        return deltas;
+    }
+
+    private static double GetActiveVpnSeconds(GameStateDto state)
+    {
+        double max = 0;
+        for (int i = 0; i < state.Players.Count; i++)
+        {
+            var pl = state.Players[i];
+            if (!pl.IsCaught && !pl.HasExited && pl.VpnRemainingSeconds > max)
+            {
+                max = pl.VpnRemainingSeconds;
+            }
+        }
+
+        return max;
+    }
+
     private static readonly Dictionary<GridPosition, BotState> EmptyAiPaths = new();
     private static readonly Dictionary<GridPosition, string> EmptyHeatmap = new();
 
@@ -511,8 +614,8 @@
             if (footprints.TryGetValue(pos, out var fp))
             {
                 double opacity = Math.Clamp(fp.RemainingSeconds / 6.0, 0.22, 1.0);
-                string style = $"opacity: {opacity.ToString("0.00", CultureInfo.InvariantCulture)};";
-                return new CellVisual(GridSymbols.Footprint, $"ch-footprint{heatSuffix}", InlineStyle: style);
+                string opacityVal = opacity.ToString("0.00", CultureInfo.InvariantCulture);
+                return new CellVisual(GridSymbols.Footprint, $"ch-footprint{heatSuffix}", InlineStyle: opacityVal);
             }
         }
 
