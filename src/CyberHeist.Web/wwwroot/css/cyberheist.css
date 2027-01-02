@@ -5043,6 +5043,34 @@ h1:focus {
     text-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
 }
 
+/* Ana Sayfa Oyun Lobisi Tuççe İmza Şeridi */
+.ch-lobby-creator-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.32rem 0.85rem 0.32rem 0.65rem;
+    border-radius: 0.6rem;
+    background: rgba(0, 240, 255, 0.06);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.06);
+}
+
+.ch-lobby-creator-img {
+    height: 24px;
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.75));
+}
+
+.ch-lobby-creator-tag {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #9cb8d8;
+    border-left: 1px solid rgba(0, 240, 255, 0.28);
+    padding-left: 0.65rem;
+}
+
 /* Holografik Işık Taramalı OYUNA BAŞLA Butonu */
 .ch-lobby-play-btn {
     position: relative;
