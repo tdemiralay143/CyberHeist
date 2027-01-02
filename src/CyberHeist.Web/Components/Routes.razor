@@ -10,9 +10,13 @@
                         <p class="text-secondary mb-4">
                             Bu alana erişmek için Etik Hacker hesabınızla oturum açmanız gerekiyor.
                         </p>
-                        <div class="d-flex justify-content-center gap-2">
-                            <a href="/Account/Login" class="btn btn-info fw-semibold">Giriş Yap</a>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <a href="/Account/Login" class="btn btn-info text-dark fw-semibold">Giriş Yap</a>
                             <a href="/Account/Register" class="btn btn-outline-light">Kayıt Ol</a>
+                            <form method="post" action="/Account/GuestLogin" class="m-0">
+                                <AntiforgeryToken />
+                                <button type="submit" class="btn btn-outline-success fw-semibold">⚡ Misafir Olarak Oyna</button>
+                            </form>
                         </div>
                     </div>
                 </div>
