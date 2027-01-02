@@ -126,7 +126,8 @@ app.MapPost("/Account/GuestLogin", async (
 
 app.MapPost("/Account/Logout", async (
     HttpContext httpContext,
-    IAntiforgery antiforgery) =>
+    IAntiforgery antiforgery,
+    IAuthApiClient authApiClient) =>
 {
     try
     {
@@ -135,6 +136,14 @@ app.MapPost("/Account/Logout", async (
     catch (AntiforgeryValidationException)
     {
         return Results.BadRequest();
+    }
+
+    string? email = httpContext.User.FindFirstValue(ClaimTypes.Email);
+    string? accessToken = httpContext.User.FindFirstValue("access_token");
+    if (!string.IsNullOrWhiteSpace(accessToken)
+        && string.Equals(email?.Trim(), "hacker@cyberheist.local", StringComparison.OrdinalIgnoreCase))
+    {
+        await authApiClient.ResetGuestSessionAsync(accessToken, httpContext.RequestAborted);
     }
 
     await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

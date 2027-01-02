@@ -14,4 +14,8 @@ public interface IAuthApiClient
 
     Task<ApiResult<AuthResponseDto>> GuestLoginAsync(
         CancellationToken cancellationToken = default);
+
+    Task<ApiResult> ResetGuestSessionAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default);
 }

@@ -43,4 +43,15 @@ public sealed class AuthApiClient : ApiClientBase, IAuthApiClient
             "api/auth/guest-login",
             cancellationToken: cancellationToken);
     }
+
+    public Task<ApiResult> ResetGuestSessionAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        return SendNoContentAsync(
+            HttpMethod.Post,
+            "api/auth/guest-reset",
+            bearerToken: accessToken,
+            cancellationToken: cancellationToken);
+    }
 }

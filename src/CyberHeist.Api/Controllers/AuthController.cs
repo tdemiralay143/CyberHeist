@@ -4,9 +4,11 @@ using CyberHeist.Api.Services;
 using CyberHeist.Application.DTOs.Auth;
 using CyberHeist.Domain.Constants;
 using CyberHeist.Infrastructure.Identity;
+using CyberHeist.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CyberHeist.Api.Controllers;
 
@@ -18,17 +20,20 @@ public sealed class AuthController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IConfiguration _configuration;
+    private readonly CyberHeistDbContext _dbContext;
     private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         IJwtTokenService jwtTokenService,
         IConfiguration configuration,
+        CyberHeistDbContext dbContext,
         ILogger<AuthController> logger)
     {
         _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
         _jwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -200,6 +205,9 @@ public sealed class AuthController : ControllerBase
             roles.Add(AppRoles.User);
         }
 
+        // Her yeni misafir oturumu temiz (Bölüm 1, sıfır skor/kayıt) başlar
+        await PurgeGuestDataAsync(user.Id, HttpContext.RequestAborted);
+
         var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, roles);
         return Ok(new AuthResponseDto(
             token,
@@ -208,6 +216,45 @@ public sealed class AuthController : ControllerBase
             user.Email ?? string.Empty,
             user.DisplayName,
             roles));
+    }
+
+    [HttpPost("guest-reset")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetGuestSession(CancellationToken cancellationToken)
+    {
+        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? email = User.FindFirstValue(ClaimTypes.Email);
+        string demoEmail = (_configuration["Seed:UserEmail"] ?? "hacker@cyberheist.local").Trim();
+
+        if (string.IsNullOrWhiteSpace(userId)
+            || string.IsNullOrWhiteSpace(email)
+            || !string.Equals(email.Trim(), demoEmail, StringComparison.OrdinalIgnoreCase)
+            || User.IsInRole(AppRoles.Admin))
+        {
+            return NoContent();
+        }
+
+        await PurgeGuestDataAsync(userId, cancellationToken);
+        return NoContent();
+    }
+
+    private async Task PurgeGuestDataAsync(string userId, CancellationToken cancellationToken)
+    {
+        await _dbContext.GameScores
+            .IgnoreQueryFilters()
+            .Where(s => s.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await _dbContext.GameSaves
+            .IgnoreQueryFilters()
+            .Where(s => s.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await _dbContext.HeatmapEntries
+            .IgnoreQueryFilters()
+            .Where(h => h.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     [HttpGet("me")]
