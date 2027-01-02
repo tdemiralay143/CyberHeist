@@ -2,7 +2,7 @@
 
 > 🌐 **Canlı Demo (Frontend):** [https://cyberheist-web.onrender.com](https://cyberheist-web.onrender.com)  
 > 🔌 **Canlı API / Swagger:** [https://cyberheist-api.onrender.com/swagger](https://cyberheist-api.onrender.com/swagger)  
-> 🎬 **Demo Videosu:** [https://streamable.com/edqs6w](https://streamable.com/edqs6w)  
+> 🎬 **Demo Videosu:** [https://streamable.com/mnf89j](https://streamable.com/mnf89j)  
 > *(Not: Render ücretsiz planında ilk açılışta uyku modundan uyanması 30–50 saniye sürebilir. Giriş ekranından **⚡ Misafir Olarak Tek Tıkla Gir** ile kayıt olmadan oynayabilirsiniz.)*
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
@@ -177,7 +177,7 @@ Proje kök dizinindeki [AGENTS.md](AGENTS.md) ve `.agents/` klasörü altında p
 
 ## 8. Demo Videosu
 
-- 🎬 **Canlı Oynanış, Yapay Zekâ (A\* + FSM + Isı Haritası) ve Swagger API Demo Videosu:** [https://streamable.com/edqs6w](https://streamable.com/edqs6w)
+- 🎬 **Canlı Oynanış, Yapay Zekâ (A\* + FSM + Isı Haritası) ve Swagger API Demo Videosu:** [https://streamable.com/mnf89j](https://streamable.com/mnf89j)
 
 ---
 
