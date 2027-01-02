@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using CyberHeist.Api.Services;
 using CyberHeist.Application.DTOs.Auth;
 using CyberHeist.Domain.Constants;
@@ -156,25 +157,47 @@ public sealed class AuthController : ControllerBase
     [HttpPost("guest-login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AuthResponseDto>> GuestLogin()
     {
-        string demoEmail = _configuration["Seed:UserEmail"] ?? "hacker@cyberheist.local";
-        var user = await _userManager.FindByEmailAsync(demoEmail.Trim());
+        string demoEmail = (_configuration["Seed:UserEmail"] ?? "hacker@cyberheist.local").Trim();
+        var user = await _userManager.FindByEmailAsync(demoEmail);
+
         if (user is null)
         {
-            return NotFound(new ProblemDetails
+            user = new ApplicationUser
             {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Misafir Hesabı Bulunamadı",
-                Detail = "Demo misafir hesabı şu anda aktif değil. Lütfen kayıt olun veya kendi hesabınızla giriş yapın."
-            });
+                UserName = demoEmail,
+                Email = demoEmail,
+                EmailConfirmed = true,
+                DisplayName = "Misafir Hacker",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            string randomSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)) + "aA1!";
+            var createResult = await _userManager.CreateAsync(user, randomSecret);
+            if (!createResult.Succeeded)
+            {
+                string errors = string.Join(" ", createResult.Errors.Select(e => e.Description));
+                _logger.LogError("Misafir hesabı otomatik oluşturulamadı: {Errors}", errors);
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Misafir Girişi Hatası",
+                    detail: "Misafir hesabı başlatılamadı. Lütfen tekrar deneyin.");
+            }
+
+            await _userManager.AddToRoleAsync(user, AppRoles.User);
         }
 
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
         if (roles.Contains(AppRoles.Admin, StringComparer.OrdinalIgnoreCase))
         {
             return Forbid();
+        }
+
+        if (roles.Count == 0)
+        {
+            await _userManager.AddToRoleAsync(user, AppRoles.User);
+            roles.Add(AppRoles.User);
         }
 
         var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, roles);
